@@ -19,6 +19,10 @@ use Throwable;
  * Sin rango explícito importa desde (hoy − INVENTARIO_LENGUAS_SYNC_DIAS_ATRAS)
  * hasta el día de operación (default: desde ayer).
  *
+ * Además, tras el pase por fechas, refresca el destino de TODO el stock local
+ * disponible (sin despachar, destino_local=false) leyendo la última asignación
+ * en SIRT (parte_producto_empresa → incluye programación / MxM, / CxC, etc.).
+ *
  * Guarda meta de la última sync en caché (hit_limit, watermark de ids) para
  * alertas en UI y pases incrementales / catch-up cuando se alcanza el tope
  * INGRESOS_LENGUAS_CONSULTA_LIMIT.
@@ -193,6 +197,17 @@ class InventarioLenguasSynchronizer
             $msg .= " Tope de consulta SIRT ({$limiteConsulta}): pueden faltar filas; suba INGRESOS_LENGUAS_CONSULTA_LIMIT o acote filtros.";
         }
 
+        $destinosActualizados = 0;
+        try {
+            $destinosActualizados = $this->refrescarDestinosStockDisponible($connection);
+            if ($destinosActualizados > 0) {
+                $msg .= " Destinos actualizados en stock: {$destinosActualizados}.";
+            }
+        } catch (Throwable $e) {
+            report($e);
+            $msg .= ' (No se pudo refrescar destinos del stock disponible.)';
+        }
+
         $this->guardarMeta([
             'last_sync_at' => now()->toIso8601String(),
             'last_message' => $msg,
@@ -202,6 +217,7 @@ class InventarioLenguasSynchronizer
             'max_insensibilizacion_id' => $maxId,
             'min_insensibilizacion_id' => $minId,
             'rango_key' => $rangoKey,
+            'destinos_actualizados' => $destinosActualizados,
             'success' => true,
         ]);
 
@@ -213,7 +229,82 @@ class InventarioLenguasSynchronizer
             'limite' => $limiteConsulta,
             'max_insensibilizacion_id' => $maxId,
             'min_insensibilizacion_id' => $minId,
+            'destinos_actualizados' => $destinosActualizados,
         ];
+    }
+
+    /**
+     * Relee en SIRT el destino vigente de lenguas locales aún disponibles
+     * (sin despachar) que no tengan override manual (destino_local).
+     * Así una reprogramación (p. ej. … / MxM) se refleja aunque el turno
+     * de faena ya esté fuera de la ventana de sync por fechas.
+     */
+    public function refrescarDestinosStockDisponible(?string $connection = null): int
+    {
+        if (! (bool) config('ingresos_lenguas.inventario_refrescar_destinos_stock', true)) {
+            return 0;
+        }
+
+        if (! $this->consultaSirt->externalPostgresEnabled()) {
+            return 0;
+        }
+
+        $connection = trim((string) ($connection ?: config('ingresos_lenguas.connection')));
+        if ($connection === '') {
+            return 0;
+        }
+
+        $chunk = max(20, min(500, (int) config('ingresos_lenguas.inventario_refrescar_destinos_chunk', 150)));
+        $actualizados = 0;
+
+        IngresoLenguaLocal::query()
+            ->sinDespachar()
+            ->where(function ($q): void {
+                $q->where('destino_local', false)->orWhereNull('destino_local');
+            })
+            ->orderBy('id')
+            ->select(['id', 'id_producto', 'destino'])
+            ->chunkById($chunk, function ($rows) use ($connection, &$actualizados): void {
+                $ids = $rows
+                    ->pluck('id_producto')
+                    ->map(static fn ($v): string => trim((string) $v))
+                    ->filter(static fn (string $v): bool => $v !== '')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if ($ids === []) {
+                    return;
+                }
+
+                $result = $this->consultaSirt->consultarDestinosPorIdProductos($connection, $ids);
+                if ($result['exception'] instanceof Throwable) {
+                    throw $result['exception'];
+                }
+
+                $map = $result['destinos'];
+                foreach ($rows as $row) {
+                    $pid = trim((string) $row->id_producto);
+                    if ($pid === '' || ! array_key_exists($pid, $map)) {
+                        continue;
+                    }
+                    $nuevo = $map[$pid];
+                    $nuevoNorm = $nuevo !== null ? trim((string) $nuevo) : '';
+                    $nuevoNorm = $nuevoNorm !== '' ? $nuevoNorm : null;
+                    $actual = $row->destino !== null ? trim((string) $row->destino) : null;
+                    $actual = $actual !== '' ? $actual : null;
+
+                    if ($actual === $nuevoNorm) {
+                        continue;
+                    }
+
+                    $row->destino = $nuevoNorm;
+                    $row->save();
+                    $actualizados++;
+                }
+            });
+
+        return $actualizados;
     }
 
     /**

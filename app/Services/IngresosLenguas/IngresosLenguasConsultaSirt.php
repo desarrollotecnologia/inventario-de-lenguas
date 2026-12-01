@@ -401,4 +401,87 @@ SQL;
             return ['rows' => [], 'exception' => $e, 'total_coincidentes' => 0];
         }
     }
+
+    /**
+     * Destino vigente en SIRT para un lote de id_producto (última asignación
+     * parte_producto_empresa, p. ej. tras programación MxM u otras siglas).
+     *
+     * @param  list<string>  $idProductos
+     * @return array{
+     *     destinos: array<string, string|null>,
+     *     exception: ?Throwable
+     * }
+     */
+    public function consultarDestinosPorIdProductos(string $connection, array $idProductos): array
+    {
+        $ids = [];
+        foreach ($idProductos as $id) {
+            $id = trim((string) $id);
+            if ($id !== '') {
+                $ids[$id] = true;
+            }
+        }
+        $ids = array_keys($ids);
+        if ($ids === []) {
+            return ['destinos' => [], 'exception' => null];
+        }
+
+        $idParteProducto = (int) config('ingresos_lenguas.id_parte_producto', 4);
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+
+        // Misma fórmula concat_ws que consultar(); ORDER BY t1.id DESC = asignación más reciente
+        // (incluye cambios de programación: / MxM, / CxC, etc.).
+        $sql = <<<SQL
+SELECT
+    p.id_producto::text AS id_producto,
+    concat_ws(
+        ' / ',
+        dest.nombre_destino,
+        dest.nombre_empresa,
+        dest.nombre_sucursal,
+        dest.direccion_sucursal
+    ) AS destino
+FROM (SELECT UNNEST(ARRAY[{$placeholders}]::text[]) AS id_producto) p
+LEFT JOIN LATERAL (
+    SELECT
+        t5.nombre AS nombre_destino,
+        t3.nombre AS nombre_empresa,
+        t4.nombre AS nombre_sucursal,
+        t4.direccion AS direccion_sucursal
+    FROM trazabilidad_proceso.parte_producto_empresa t1
+    INNER JOIN trazabilidad_proceso.parte_producto_empresa_local t2
+        ON t1.id = t2.id_parte_producto_empresa
+    INNER JOIN organizaciones.empresa t3
+        ON t1.id_empresa = t3.id
+    INNER JOIN organizaciones.sucursal t4
+        ON t2.id_local = t4.id
+    INNER JOIN trazabilidad_proceso.destino t5
+        ON t4.id_destino = t5.id
+    WHERE t1.id_parte_producto = ?
+        AND t1.id_producto::text = p.id_producto
+    ORDER BY t1.id DESC
+    LIMIT 1
+) dest ON true
+SQL;
+
+        try {
+            $rows = DB::connection($connection)->select($sql, array_merge($ids, [$idParteProducto]));
+            $map = [];
+            foreach ($rows as $row) {
+                $a = (array) $row;
+                $pid = trim((string) ($a['id_producto'] ?? ''));
+                if ($pid === '') {
+                    continue;
+                }
+                $destino = isset($a['destino']) ? trim((string) $a['destino']) : '';
+                $map[$pid] = $destino !== '' ? $destino : null;
+            }
+
+            return ['destinos' => $map, 'exception' => null];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['destinos' => [], 'exception' => $e];
+        }
+    }
 }

@@ -83,6 +83,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Refresco de destino en stock disponible
+    |--------------------------------------------------------------------------
+    |
+    | Tras el pase por ventana de fechas, relee en SIRT el destino vigente
+    | (última parte_producto_empresa: programación MxM, CxC, etc.) para todas
+    | las lenguas locales sin despachar con destino_local=false.
+    | 0 = desactivar. Tamaño de lote hacia SIRT (id_producto).
+    */
+    'inventario_refrescar_destinos_stock' => filter_var(
+        env('INVENTARIO_REFRESCAR_DESTINOS_STOCK', true),
+        FILTER_VALIDATE_BOOLEAN,
+    ),
+    'inventario_refrescar_destinos_chunk' => max(20, min(500, (int) env('INVENTARIO_REFRESCAR_DESTINOS_CHUNK', 150))),
+
+    /*
+    |--------------------------------------------------------------------------
     | Sync con la vista abierta (polling del navegador)
     |--------------------------------------------------------------------------
     |

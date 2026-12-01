@@ -32,7 +32,12 @@ Flujo de importación:
 1. Se consulta SIRT (rango de ref. turno). Sin fechas explícitas, la ventana
    por defecto es **desde ayer hasta hoy** (`INVENTARIO_LENGUAS_SYNC_DIAS_ATRAS=1`).
 2. Por cada fila con `insensibilizacion_id` se hace `updateOrCreate` en `ingreso_lenguas_locales`.
-3. El listado de inventario muestra filas con `despachado_at` nulo (disponibles).
+3. **Refresco de destinos del stock disponible:** para todas las lenguas locales
+   sin despachar con `destino_local = false`, se vuelve a leer en SIRT la última
+   asignación (`parte_producto_empresa`, p. ej. tras programación `/ MxM`, `/ CxC`,
+   etc.) y se actualiza `destino` aunque el turno ya esté fuera de la ventana de fechas.
+   Desactivar: `INVENTARIO_REFRESCAR_DESTINOS_STOCK=false`.
+4. El listado de inventario muestra filas con `despachado_at` nulo (disponibles).
 
 **Sacrificio de emergencia:** la consulta SIRT también incluye filas de
 `insensibilizacion` con `id_proceso = 40` y/o `id_puesto_trabajo = 7` aunque **no**
@@ -134,6 +139,8 @@ Definidas en `.env` / documentadas en `.env.example` y `config/ingresos_lenguas.
 | `INVENTARIO_LENGUAS_SYNC_INTERVAL` | Polling del navegador en segundos (`0` = solo al abrir). |
 | `INVENTARIO_LENGUAS_SCHEDULE_MINUTES` | Minutos entre sync de fondo (`0` = no programar). |
 | `INVENTARIO_LENGUAS_SYNC_DIAS_ATRAS` | Días hacia atrás en la sync sin rango explícito. **Default `1` = desde ayer hasta hoy.** `0` = solo el día de operación. |
+| `INVENTARIO_REFRESCAR_DESTINOS_STOCK` | Tras cada sync, actualizar destino de todo el stock disponible desde SIRT (default `true`). |
+| `INVENTARIO_REFRESCAR_DESTINOS_CHUNK` | Tamaño de lote de `id_producto` al consultar destinos (default `150`). |
 | `POSTGRES_*` / `COLBEEF_DB_*` | Credenciales de la conexión PostgreSQL SIRT. |
 
 También hace falta que la app pueda conectar a SIRT (`POSTGRES_HOST` o flags `POSTGRES_ENABLED` / `COLBEEF_DB_ENABLED` según `IngresosLenguasConsultaSirt::externalPostgresEnabled()`).

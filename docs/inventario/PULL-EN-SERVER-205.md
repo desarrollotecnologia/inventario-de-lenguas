@@ -23,6 +23,24 @@ php artisan route:clear
 php artisan modulos:sync-matriz
 ```
 
+### Destinos actualizados desde SIRT (programación MxM / etc.)
+
+Tras el pull de este cambio, **forzar una sync** para que el stock disponible tome el destino vigente de SIRT (incluye reprogramaciones tipo `/ MxM`, `/ CxC`, etc.), no solo la ventana ayer→hoy:
+
+```bash
+php artisan inventario:sync-lenguas
+```
+
+Opcional en `.env` (defaults ya correctos si no se define):
+
+```env
+INVENTARIO_REFRESCAR_DESTINOS_STOCK=true
+INVENTARIO_REFRESCAR_DESTINOS_CHUNK=150
+```
+
+- No pisa destinos editados a mano en **Destinos y etiquetas** (`destino_local=true`).
+- Doc: `docs/sincronizacion-inventario.md`
+
 `.env` del server:
 
 ```env
@@ -61,7 +79,9 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 ### Inventario
 
 - Filtros **Aplicar** / chips / Excel / sync con rutas same-origin (no dependen de `APP_URL` mal puesto).
-- Doc: `docs/inventario/filtro-id-producto-server.md`
+- Tras cada sync: refresco de **destino** de todo el stock disponible desde SIRT (programación).
+- Validar: un código reprogramado en SIRT (p. ej. termina en `/ MxM`) debe mostrar ese destino en Inventario / Destinos tras `inventario:sync-lenguas`.
+- Doc: `docs/inventario/filtro-id-producto-server.md` · `docs/sincronizacion-inventario.md`
 
 ### Decomisos
 
