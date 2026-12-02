@@ -17,6 +17,7 @@ No configures el `.env` del **205** con la IP `.11` ni con `127.0.0.1`.
 ```bash
 cd /ruta/del/proyecto   # inventario-de-lenguas en 192.168.20.205
 git pull origin main
+php artisan migrate --force
 php artisan config:clear
 php artisan view:clear
 php artisan route:clear
@@ -81,6 +82,8 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Filtros **Aplicar** / chips / Excel / sync con rutas same-origin (no dependen de `APP_URL` mal puesto).
 - Tras cada sync: refresco de **destino** de todo el stock disponible desde SIRT (programación).
 - Validar: un código reprogramado en SIRT (p. ej. termina en `/ MxM`) debe mostrar ese destino en Inventario / Destinos tras `inventario:sync-lenguas`.
+- **Ingreso de Devoluciones** (`/inventario-de-lenguas/devoluciones`): ingreso **manual** (operador, placa, conductor + códigos); quedan en inventario con chip/subrayado morado (morado+rojo si vencida) y vida útil visible.
+- Requiere migraciones `es_devolucion` / meta manual (`php artisan migrate`).
 - Doc: `docs/inventario/filtro-id-producto-server.md` · `docs/sincronizacion-inventario.md`
 
 ### Decomisos

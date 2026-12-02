@@ -16,6 +16,7 @@ use App\Http\Controllers\Desposte\DesposteFinalizarInventarioController;
 use App\Http\Controllers\EntregaConformidadController;
 use App\Http\Controllers\Ingresos\IngresosLenguasController;
 use App\Http\Controllers\Inventario\CambiosDestinosController;
+use App\Http\Controllers\Inventario\IngresoDevolucionesController;
 use App\Http\Controllers\Inventario\InventarioLenguasController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\ObservatorioController;
@@ -81,6 +82,15 @@ Route::middleware('auth')->group(function () {
             ->name('inventario.lenguas.excel');
         Route::post('/inventario-de-lenguas/importar-hoy', [InventarioLenguasController::class, 'importarDesdeHoy'])
             ->name('inventario.lenguas.importar_hoy');
+
+        Route::get('/inventario-de-lenguas/devoluciones', [IngresoDevolucionesController::class, 'index'])
+            ->name('inventario.devoluciones');
+        Route::post('/inventario-de-lenguas/devoluciones', [IngresoDevolucionesController::class, 'store'])
+            ->name('inventario.devoluciones.store');
+        Route::get('/inventario-de-lenguas/devoluciones/preview-codigo', [IngresoDevolucionesController::class, 'previewCodigo'])
+            ->name('inventario.devoluciones.preview');
+        Route::get('/inventario-de-lenguas/devoluciones/vehiculos-asignados', VehiculoAsignadoLookupController::class)
+            ->name('inventario.devoluciones.lookup');
     });
 
     Route::middleware('module:cambios_destinos')->group(function () {

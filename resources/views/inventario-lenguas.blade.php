@@ -268,7 +268,8 @@
                 margin-top: 0.1rem;
             }
             .chip-adicional,
-            .chip-salida {
+            .chip-salida,
+            .chip-devolucion {
                 display: inline-block;
                 margin-left: 0.35rem;
                 padding: 0.1rem 0.4rem;
@@ -286,6 +287,40 @@
             .chip-salida {
                 background: color-mix(in srgb, var(--brand-green) 28%, transparent);
                 color: #e8f6ef;
+            }
+            .chip-devolucion {
+                background: #7c3aed;
+                color: #f5f3ff;
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, #c4b5fd 55%, transparent);
+            }
+            tr.row-devolucion > td {
+                box-shadow: inset 0 -2px 0 color-mix(in srgb, #a78bfa 90%, #fff);
+            }
+            tr.row-devolucion .col-id-producto {
+                text-decoration: underline;
+                text-decoration-color: #c4b5fd;
+                text-decoration-thickness: 2px;
+                text-underline-offset: 3px;
+            }
+            /* Devolución vencida: subrayado morado + rojo (chip sigue morado) */
+            tr.row-devolucion.row-vencida > td {
+                box-shadow:
+                    inset 0 -2px 0 #c4b5fd,
+                    inset 0 -5px 0 color-mix(in srgb, #ff4d4d 90%, #fff);
+            }
+            tr.row-devolucion.row-vencida .col-id-producto {
+                text-decoration-line: underline;
+                text-decoration-style: solid;
+                text-decoration-color: #c4b5fd;
+                text-decoration-thickness: 2px;
+                text-underline-offset: 2px;
+                border-bottom: 2px solid #ff6b6b;
+                padding-bottom: 0.1rem;
+            }
+            tr.row-devolucion.row-vencida .chip-devolucion {
+                background: #7c3aed;
+                color: #f5f3ff;
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, #c4b5fd 55%, transparent);
             }
             .filter-field label {
                 display: block;
@@ -462,7 +497,10 @@
                     Muestra el total de <strong>Lenguas</strong> disponibles en el inventario.
                     </p>
             </div>
-            <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                <a class="link-menu" href="/inventario-de-lenguas/devoluciones">Ingreso de Devoluciones</a>
+                <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
+            </div>
         </header>
 
         <section

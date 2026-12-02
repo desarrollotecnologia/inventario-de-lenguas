@@ -20,6 +20,12 @@ class IngresoLenguaLocal extends Model
         'destino_local',
         'es_adicional',
         'es_salida',
+        'es_devolucion',
+        'id_vehiculo_asignado_devolucion',
+        'devolucion_ingresado_at',
+        'devolucion_operador',
+        'devolucion_placa',
+        'devolucion_conductor',
         'peso',
         'fecha_turno_referencia',
         'imported_at',
@@ -37,9 +43,12 @@ class IngresoLenguaLocal extends Model
             'peso' => 'float',
             'es_adicional' => 'boolean',
             'es_salida' => 'boolean',
+            'es_devolucion' => 'boolean',
             'destino_local' => 'boolean',
             'imported_at' => 'datetime',
             'despachado_at' => 'datetime',
+            'devolucion_ingresado_at' => 'datetime',
+            'id_vehiculo_asignado_devolucion' => 'integer',
         ];
     }
 

@@ -83,9 +83,14 @@
                         $diasVida = \App\Support\VencimientoLengua::diasHastaVencimiento($row->fecha_registro);
                         $esVencida = $diasVida !== null && $diasVida < 0;
                         $esPorVencer = $diasVida !== null && $diasVida >= 0 && $diasVida <= 1;
+                        $esDevolucion = ! empty($row->es_devolucion);
                         $celAlerta = $esVencida ? 'cel-vencida' : ($esPorVencer ? 'cel-por-vencer' : '');
                     @endphp
-                    <tr @class(['row-vencida' => $esVencida, 'row-por-vencer' => $esPorVencer])>
+                    <tr @class([
+                        'row-vencida' => $esVencida,
+                        'row-por-vencer' => $esPorVencer,
+                        'row-devolucion' => $esDevolucion,
+                    ])>
                         <td @class(['col-id-producto', $celAlerta => $celAlerta !== ''])>
                             {{ $row->id_producto }}
                             @if (! empty($row->es_adicional))
@@ -93,6 +98,9 @@
                             @endif
                             @if (! empty($row->es_salida))
                                 <span class="chip-salida">Salida</span>
+                            @endif
+                            @if ($esDevolucion)
+                                <span class="chip-devolucion">Devolución</span>
                             @endif
                         </td>
                         <td>{{ $row->fecha_registro?->format('Y-m-d') ?? '—' }}</td>
