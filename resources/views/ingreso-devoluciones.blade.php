@@ -93,7 +93,8 @@
                 margin-bottom: 0.3rem;
                 opacity: 0.85;
             }
-            .field input {
+            .field input,
+            .field textarea {
                 width: 100%;
                 padding: 0.5rem 0.65rem;
                 border-radius: 6px;
@@ -101,6 +102,10 @@
                 background: rgba(4, 14, 11, 0.92);
                 color: var(--text);
                 font: inherit;
+            }
+            .field textarea {
+                min-height: 4.5rem;
+                resize: vertical;
             }
             .combo {
                 position: relative;
@@ -228,7 +233,7 @@
                 <h1>Ingreso de Devoluciones</h1>
                 <p class="sub">
                     Escriba en operador, placa o conductor para filtrar y elegir de la lista.
-                    Luego agregue los códigos y confirme.
+                    Indique el motivo, agregue los códigos y confirme.
                 </p>
             </div>
             <div class="page-bar__actions">
@@ -243,6 +248,9 @@
             @endif
             @if (session('devoluciones_error'))
                 <p class="alert alert--err" role="alert">{{ session('devoluciones_error') }}</p>
+            @endif
+            @if ($errors->any())
+                <p class="alert alert--err" role="alert">{{ $errors->first() }}</p>
             @endif
 
             <form id="form-devoluciones" method="post" action="{{ route('inventario.devoluciones.store') }}" autocomplete="off">
@@ -296,6 +304,16 @@
                         />
                         <ul class="suggest" id="suggest-conductor" role="listbox" hidden></ul>
                     </div>
+                </div>
+                <div class="field">
+                    <label for="motivo">Motivo de la devolución</label>
+                    <textarea
+                        id="motivo"
+                        name="motivo"
+                        maxlength="500"
+                        required
+                        placeholder="Indique por qué se devuelve…"
+                    >{{ $motivo }}</textarea>
                 </div>
 
                 <h2 class="section-title">Códigos a ingresar</h2>

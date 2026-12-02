@@ -8,7 +8,13 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * Lecturas SIRT de vehículos ingresados como devolución y sus líneas de lengua.
+ * Soporte SIRT para devoluciones: datos de producto (preview/alta) y, si aplica,
+ * listados de vehículo/códigos en tablas vehiculo_asignado_devolucion.
+ *
+ * El UI actual de ingreso es manual; este servicio se usa sobre todo para
+ * `datosProductoParaInventario` al validar o crear códigos.
+ *
+ * @see docs/inventario/ingreso-devoluciones.md
  */
 final class DevolucionVehiculoConsultaSirt
 {

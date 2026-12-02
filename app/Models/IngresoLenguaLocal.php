@@ -26,6 +26,7 @@ class IngresoLenguaLocal extends Model
         'devolucion_operador',
         'devolucion_placa',
         'devolucion_conductor',
+        'devolucion_motivo',
         'peso',
         'fecha_turno_referencia',
         'imported_at',

@@ -82,9 +82,9 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Filtros **Aplicar** / chips / Excel / sync con rutas same-origin (no dependen de `APP_URL` mal puesto).
 - Tras cada sync: refresco de **destino** de todo el stock disponible desde SIRT (programación).
 - Validar: un código reprogramado en SIRT (p. ej. termina en `/ MxM`) debe mostrar ese destino en Inventario / Destinos tras `inventario:sync-lenguas`.
-- **Ingreso de Devoluciones** (`/inventario-de-lenguas/devoluciones`): ingreso **manual** (operador, placa, conductor + códigos); quedan en inventario con chip/subrayado morado (morado+rojo si vencida) y vida útil visible.
-- Requiere migraciones `es_devolucion` / meta manual (`php artisan migrate`).
-- Doc: `docs/inventario/filtro-id-producto-server.md` · `docs/sincronizacion-inventario.md`
+- **Ingreso de Devoluciones** (`/inventario-de-lenguas/devoluciones`): ingreso **manual** (operador, placa, conductor, **motivo** + códigos); chip/subrayado morado (morado+rojo si vencida); motivo en `title` del chip.
+- Requiere migraciones `es_devolucion` / meta manual / `devolucion_motivo` (`php artisan migrate`).
+- Doc: `docs/inventario/ingreso-devoluciones.md` · `docs/inventario/filtro-id-producto-server.md` · `docs/sincronizacion-inventario.md`
 
 ### Decomisos
 

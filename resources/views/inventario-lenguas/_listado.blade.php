@@ -100,7 +100,12 @@
                                 <span class="chip-salida">Salida</span>
                             @endif
                             @if ($esDevolucion)
-                                <span class="chip-devolucion">Devolución</span>
+                                <span
+                                    class="chip-devolucion"
+                                    @if (! empty($row->devolucion_motivo))
+                                        title="{{ $row->devolucion_motivo }}"
+                                    @endif
+                                >Devolución</span>
                             @endif
                         </td>
                         <td>{{ $row->fecha_registro?->format('Y-m-d') ?? '—' }}</td>

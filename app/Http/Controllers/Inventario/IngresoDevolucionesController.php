@@ -15,6 +15,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
+/**
+ * Ingreso manual de devoluciones al inventario local.
+ *
+ * Flujo: operador/placa (catálogo despacho), conductor (lookup SIRT), motivo obligatorio
+ * y códigos con preview de vida útil. Marca es_devolucion + meta devolucion_*.
+ *
+ * @see docs/inventario/ingreso-devoluciones.md
+ */
 class IngresoDevolucionesController extends Controller
 {
     public function __construct(
@@ -32,6 +40,7 @@ class IngresoDevolucionesController extends Controller
             'operador' => old('operador', ''),
             'placa' => old('placa', ''),
             'conductor' => old('conductor', ''),
+            'motivo' => old('motivo', ''),
             'operadorPlacaFilas' => $filas,
         ]);
     }
@@ -42,13 +51,17 @@ class IngresoDevolucionesController extends Controller
             'operador' => ['nullable', 'string', 'max:255'],
             'placa' => ['nullable', 'string', 'max:64'],
             'conductor' => ['nullable', 'string', 'max:255'],
+            'motivo' => ['required', 'string', 'max:500'],
             'codigos' => ['required', 'array', 'min:1', 'max:200'],
             'codigos.*' => ['required', 'string', 'max:120'],
+        ], [
+            'motivo.required' => 'Indique el motivo de la devolución.',
         ]);
 
         $operador = trim((string) ($validated['operador'] ?? ''));
         $placa = trim((string) ($validated['placa'] ?? ''));
         $conductor = trim((string) ($validated['conductor'] ?? ''));
+        $motivo = trim((string) ($validated['motivo'] ?? ''));
 
         $codigos = [];
         foreach ($validated['codigos'] as $raw) {
@@ -81,6 +94,7 @@ class IngresoDevolucionesController extends Controller
             'devolucion_operador' => $operador !== '' ? $operador : null,
             'devolucion_placa' => $placa !== '' ? $placa : null,
             'devolucion_conductor' => $conductor !== '' ? $conductor : null,
+            'devolucion_motivo' => $motivo !== '' ? $motivo : null,
         ];
 
         DB::transaction(function () use (
