@@ -79,14 +79,6 @@
             color: #f4fffa;
             white-space: nowrap;
         }
-        .inst-brand__sub {
-            margin: 0;
-            font-size: 0.62rem;
-            font-weight: 600;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: color-mix(in srgb, #7ce8ad 80%, #f4fffa);
-        }
         @media (max-width: 480px) {
             .inst-brand {
                 padding: 0 0.75rem;
@@ -104,9 +96,6 @@
             }
             .inst-brand__app {
                 font-size: 0.72rem;
-            }
-            .inst-brand__sub {
-                font-size: 0.58rem;
             }
         }
     </style>
@@ -131,7 +120,6 @@
         >
         <div class="inst-brand__text">
             <p class="inst-brand__app">Inventario de Lenguas</p>
-            <p class="inst-brand__sub">Colbeef</p>
         </div>
     </div>
 </div>
