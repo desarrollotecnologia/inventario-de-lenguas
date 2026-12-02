@@ -63,6 +63,14 @@
                 border: 1px solid color-mix(in srgb, var(--brand-rose) 45%, transparent);
                 background: color-mix(in srgb, var(--brand-rose) 8%, transparent);
             }
+            .link-menu--devolucion {
+                color: #c4b5fd;
+                border-color: #a78bfa;
+                background: transparent;
+            }
+            .link-menu--devolucion:hover {
+                background: color-mix(in srgb, #a78bfa 12%, transparent);
+            }
             .sheet {
                 max-width: 90rem;
                 margin: 0 auto;
@@ -498,7 +506,7 @@
                     </p>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
-                <a class="link-menu" href="/inventario-de-lenguas/devoluciones">Ingreso de Devoluciones</a>
+                <a class="link-menu link-menu--devolucion" href="/inventario-de-lenguas/devoluciones">Ingreso de Devoluciones</a>
                 <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
             </div>
         </header>
