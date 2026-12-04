@@ -83,8 +83,16 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Tras cada sync: refresco de **destino** de todo el stock disponible desde SIRT (programación).
 - Validar: un código reprogramado en SIRT (p. ej. termina en `/ MxM`) debe mostrar ese destino en Inventario / Destinos tras `inventario:sync-lenguas`.
 - **Ingreso de Devoluciones** (`/inventario-de-lenguas/devoluciones`): ingreso **manual** (operador, placa, conductor, **motivo** + códigos); chip/subrayado morado (morado+rojo si vencida); motivo en `title` del chip.
+- Chip de filtro **Devoluciones** en Inventario (`?devoluciones=1`) con badge de stock disponible.
 - Requiere migraciones `es_devolucion` / meta manual / `devolucion_motivo` (`php artisan migrate`).
 - Doc: `docs/inventario/ingreso-devoluciones.md` · `docs/inventario/filtro-id-producto-server.md` · `docs/sincronizacion-inventario.md`
+
+### Dashboard
+
+- KPI **Devoluciones** (6ª tarjeta) → inventario filtrado por devoluciones.
+- Paneles **Propietarios · por vencer** y **Propietarios · vencidas** (top 12, clic → inventario con propietario + rango).
+- Enlace contextual **← Volver** / **← Dashboard** en Inventario, Devoluciones, Despacho, Conformidad, Decomisos, Destinos e Historia.
+- Doc: `docs/inventario/dashboard.md`
 
 ### Decomisos
 
@@ -98,6 +106,7 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 
 - Checklist operativo completo: `docs/inventario/checklist-server.md`
 - Entrega de conformidad: alistamientos + despachos en tiempo real, fila NUEVA y modal interno de confirmación: `docs/entrega-conformidad.md`
+- Dashboard KPIs / propietarios / Volver: `docs/inventario/dashboard.md`
 - Deploy resumido: `docs/inventario/deploy-server-205.md`
 
 ---
@@ -105,9 +114,10 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 ## Validación mínima en producción (205)
 
 1. Entrar a `http://192.168.20.205:8007/`
-2. **Inventario** → filtrar un Id producto → **Aplicar** → URL con `?id_producto=...` en **205**
-3. **Decomisos** → escribir `2611` en Id producto → lista de sugerencias
-4. Tabla decomisos muestra **Fecha de beneficio**
-5. `php artisan route:list --name=decomisos` incluye `sugerencias_producto`
+2. **Dashboard** → KPI Devoluciones + paneles Propietarios por vencer / vencidas (clic abre inventario filtrado)
+3. **Inventario** → filtrar un Id producto → **Aplicar** → URL con `?id_producto=...` en **205**; chip **Devoluciones**; **← Volver** si se llegó desde Dashboard
+4. **Decomisos** → escribir `2611` en Id producto → lista de sugerencias
+5. Tabla decomisos muestra **Fecha de beneficio**
+6. `php artisan route:list --name=decomisos` incluye `sugerencias_producto`
 
 Si algo falla, revisar en este orden: Nginx `try_files` → `APP_URL=http://192.168.20.205:8007` → `view:clear` / `route:clear` → docs enlazados arriba.

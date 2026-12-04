@@ -47,10 +47,12 @@ Migraciones:
 
 En el server: `php artisan migrate --force`
 
-## Inventario (visual)
+## Inventario (visual y filtro)
 
-- Chip **Devolución** morado; `title` = motivo si existe.
+- Chip de fila **Devolución** morado; `title` = motivo si existe.
 - Subrayado morado en el código; si además está **vencida**: morado + rojo.
+- Chip de filtro **Devoluciones** (`?devoluciones=1`) con badge del stock disponible marcado `es_devolucion`.
+- Desde el Dashboard, el KPI **Devoluciones** abre el mismo filtro.
 
 ## Archivos clave
 

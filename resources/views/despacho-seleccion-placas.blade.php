@@ -369,6 +369,7 @@
             </div>
             <div class="page-bar__actions">
                 <a class="link-menu" href="{{ route('despacho.lenguas.manual') }}">Despacho manual</a>
+                @include('partials.link-volver')
                 <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
             </div>
         </header>

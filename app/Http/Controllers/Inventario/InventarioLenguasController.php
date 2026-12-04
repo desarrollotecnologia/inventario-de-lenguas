@@ -51,6 +51,7 @@ class InventarioLenguasController extends Controller
             'inventarioSyncMeta' => $syncMeta,
             'conteoAdicionales' => $conteosEtiquetas['adicionales'],
             'conteoSalidas' => $conteosEtiquetas['salidas'],
+            'conteoDevoluciones' => $conteosEtiquetas['devoluciones'],
         ];
 
         if ($payload['validator']->fails()) {
@@ -126,6 +127,7 @@ class InventarioLenguasController extends Controller
                 'limite' => $outcome['limite'] ?? null,
                 'conteo_adicionales' => $conteosEtiquetas['adicionales'],
                 'conteo_salidas' => $conteosEtiquetas['salidas'],
+                'conteo_devoluciones' => $conteosEtiquetas['devoluciones'],
                 'html' => view('inventario-lenguas._listado', [
                     'rows' => $payload['rows'],
                     'filters' => $payload['filters'],
@@ -154,6 +156,7 @@ class InventarioLenguasController extends Controller
             'vida_util',
             'por_vencer',
             'vencidas',
+            'devoluciones',
         ]);
         if ($request->boolean('por_vencer')) {
             $queryFiltros['por_vencer'] = 1;
@@ -177,6 +180,11 @@ class InventarioLenguasController extends Controller
             $queryFiltros['salidas'] = 1;
         } else {
             unset($queryFiltros['salidas']);
+        }
+        if ($request->boolean('devoluciones')) {
+            $queryFiltros['devoluciones'] = 1;
+        } else {
+            unset($queryFiltros['devoluciones']);
         }
 
         if ($outcome['success']) {
@@ -203,6 +211,7 @@ class InventarioLenguasController extends Controller
      *         destino: string,
      *         adicionales: string,
      *         salidas: bool,
+     *         devoluciones: bool,
      *         vida_util: string,
      *         por_vencer: bool,
      *         vencidas: bool,
@@ -230,7 +239,8 @@ class InventarioLenguasController extends Controller
         $adicionalesRaw = strtolower(substr($request->string('adicionales')->trim()->toString(), 0, 8));
         $soloAdicionales = $adicionalesRaw === 'si' || $request->boolean('adicionales');
         $soloSalidas = $request->boolean('salidas');
-        // Un solo filtro de etiqueta a la vez.
+        $soloDevoluciones = $request->boolean('devoluciones');
+        // Un solo filtro de etiqueta a la vez (adicional / salida).
         if ($soloAdicionales && $soloSalidas) {
             $soloSalidas = false;
         }
@@ -253,6 +263,7 @@ class InventarioLenguasController extends Controller
             'destino' => $destino,
             'adicionales' => $soloAdicionales ? 'si' : '',
             'salidas' => $soloSalidas,
+            'devoluciones' => $soloDevoluciones,
             'vida_util' => substr($request->string('vida_util')->trim()->toString(), 0, 32),
             'por_vencer' => $porVencer,
             'vencidas' => $vencidas,
@@ -265,6 +276,7 @@ class InventarioLenguasController extends Controller
             || $filters['destino'] !== ''
             || $soloAdicionales
             || $soloSalidas
+            || $soloDevoluciones
             || $filters['vida_util'] !== ''
             || $porVencer
             || $vencidas;
@@ -296,6 +308,7 @@ class InventarioLenguasController extends Controller
             $vencidas,
             $listadoLimit,
             $soloSalidas,
+            $soloDevoluciones,
         );
 
         $listadoEmptyHint = 'global';
@@ -398,6 +411,7 @@ class InventarioLenguasController extends Controller
         bool $vencidas = false,
         int $listadoLimit = 2000,
         bool $soloSalidas = false,
+        bool $soloDevoluciones = false,
     ): array {
         $op = $this->likeOperator();
         $patId = '%'.$idProducto.'%';
@@ -436,6 +450,9 @@ class InventarioLenguasController extends Controller
             ->when($soloSalidas, function ($q): void {
                 $q->where('es_salida', true);
             })
+            ->when($soloDevoluciones, function ($q): void {
+                $q->where('es_devolucion', true);
+            })
             ->when($porVencer, function ($q) use ($rangoPorVencer): void {
                 // Vencen hoy o mañana (0–1 días): fecha_registro entre hoy−4 y hoy−3.
                 $q->whereNotNull('fecha_registro')
@@ -472,7 +489,7 @@ class InventarioLenguasController extends Controller
     /**
      * Conteos de stock disponible por etiqueta (badges de filtros).
      *
-     * @return array{adicionales: int, salidas: int}
+     * @return array{adicionales: int, salidas: int, devoluciones: int}
      */
     private function conteosEtiquetasDisponibles(): array
     {
@@ -481,6 +498,7 @@ class InventarioLenguasController extends Controller
         return [
             'adicionales' => (int) (clone $base)->where('es_adicional', true)->count(),
             'salidas' => (int) (clone $base)->where('es_salida', true)->count(),
+            'devoluciones' => (int) (clone $base)->where('es_devolucion', true)->count(),
         ];
     }
 

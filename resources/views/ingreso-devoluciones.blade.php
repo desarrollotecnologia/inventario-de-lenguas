@@ -237,8 +237,9 @@
                 </p>
             </div>
             <div class="page-bar__actions">
+                @include('partials.link-volver')
                 <a class="link-menu" href="/inventario-de-lenguas">← Inventario</a>
-                <a class="link-menu" href="{{ route('menu') }}">Menú</a>
+                <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
             </div>
         </header>
 

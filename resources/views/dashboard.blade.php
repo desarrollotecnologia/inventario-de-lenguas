@@ -116,7 +116,53 @@
                 grid-column: 1 / -1;
                 display: grid;
                 gap: 0.85rem;
-                grid-template-columns: repeat(5, minmax(0, 1fr));
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+            }
+            .prop-list {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: grid;
+                gap: 0.45rem;
+                grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+            }
+            .prop-list a {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+                padding: 0.45rem 0.6rem;
+                border-radius: 0.55rem;
+                text-decoration: none;
+                color: inherit;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 22%, transparent);
+                background: rgba(0, 0, 0, 0.18);
+            }
+            .prop-list a:hover,
+            .prop-list a:focus-visible {
+                border-color: color-mix(in srgb, var(--warn) 55%, transparent);
+                background: color-mix(in srgb, var(--warn) 10%, transparent);
+                outline: none;
+            }
+            .prop-list .prop-name {
+                font-size: 0.84rem;
+                font-weight: 600;
+                line-height: 1.3;
+                word-break: break-word;
+            }
+            .prop-list .prop-count {
+                flex: 0 0 auto;
+                font-size: 0.78rem;
+                font-weight: 800;
+                color: var(--warn);
+            }
+            .prop-list--danger a:hover,
+            .prop-list--danger a:focus-visible {
+                border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+                background: color-mix(in srgb, var(--danger) 10%, transparent);
+            }
+            .prop-list--danger .prop-count {
+                color: var(--danger);
             }
             a.kpi {
                 display: flex;
@@ -194,6 +240,7 @@
             .span-4 { grid-column: span 4; }
             .span-7 { grid-column: span 7; }
             .span-8 { grid-column: span 8; }
+            .span-12 { grid-column: 1 / -1; }
             .pct-big {
                 margin: 0;
                 font-size: 2.4rem;
@@ -503,12 +550,15 @@
                 opacity: 1;
                 transform: translateY(0);
             }
+            @media (max-width: 1280px) {
+                .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            }
             @media (max-width: 1100px) {
                 .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             }
             @media (max-width: 980px) {
                 .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-                .span-5, .span-4, .span-7, .span-8 { grid-column: 1 / -1; }
+                .span-5, .span-4, .span-7, .span-8, .span-12 { grid-column: 1 / -1; }
             }
             @media (max-width: 560px) {
                 .kpi-grid { grid-template-columns: 1fr; }
@@ -570,6 +620,15 @@
                         <p class="cta">Ver vencidas →</p>
                     </div>
                 </a>
+                <a class="panel kpi" href="{{ route('inventario.lenguas', ['devoluciones' => 1]) }}">
+                    <div class="ring js-ring" data-target="{{ $devolucionesDisponibles > 0 ? min(100, max(8, (int) round(($devolucionesDisponibles / max(1, $inventarioTotal)) * 100))) : 0 }}" style="--ring: #a78bfa"><span class="js-ring-label">DEV</span></div>
+                    <div>
+                        <p class="num js-count" data-target="{{ (int) $devolucionesDisponibles }}">0</p>
+                        <p class="label">Devoluciones</p>
+                        <p class="hint">Lenguas disponibles ingresadas por devolución.</p>
+                        <p class="cta">Ver devoluciones →</p>
+                    </div>
+                </a>
                 <a class="panel kpi" href="{{ route('entrega.conformidad') }}">
                     <div class="ring js-ring" data-target="{{ $despachosMes > 0 ? 100 : 0 }}" style="--ring: var(--brand-rose)"><span class="js-ring-label">MES</span></div>
                     <div>
@@ -624,6 +683,58 @@
                         <strong>{{ number_format($vencidas) }}</strong>
                     </button>
                 </div>
+            </article>
+
+            <article class="panel span-12">
+                <h2>Propietarios · por vencer</h2>
+                @if (empty($propietariosPorVencer))
+                    <p class="hint" style="margin:0;font-size:0.82rem;opacity:0.78;line-height:1.45">
+                        No hay lenguas por vencer con propietario registrado.
+                    </p>
+                @else
+                    <p class="hint" style="margin:0 0 0.65rem;font-size:0.78rem;opacity:0.78;line-height:1.4">
+                        Top propietarios con stock que vence hoy o mañana. Clic para abrir inventario filtrado.
+                    </p>
+                    <ul class="prop-list">
+                        @foreach ($propietariosPorVencer as $item)
+                            <li>
+                                <a
+                                    href="{{ route('inventario.lenguas', ['por_vencer' => 1, 'propietario' => $item['propietario']]) }}"
+                                    title="Ver lenguas por vencer de {{ $item['propietario'] }}"
+                                >
+                                    <span class="prop-name">{{ $item['propietario'] }}</span>
+                                    <span class="prop-count">{{ number_format($item['total']) }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </article>
+
+            <article class="panel span-12">
+                <h2>Propietarios · vencidas</h2>
+                @if (empty($propietariosVencidas))
+                    <p class="hint" style="margin:0;font-size:0.82rem;opacity:0.78;line-height:1.45">
+                        No hay lenguas vencidas con propietario registrado.
+                    </p>
+                @else
+                    <p class="hint" style="margin:0 0 0.65rem;font-size:0.78rem;opacity:0.78;line-height:1.4">
+                        Top propietarios con stock ya vencido. Clic para abrir inventario filtrado.
+                    </p>
+                    <ul class="prop-list prop-list--danger">
+                        @foreach ($propietariosVencidas as $item)
+                            <li>
+                                <a
+                                    href="{{ route('inventario.lenguas', ['vencidas' => 1, 'propietario' => $item['propietario']]) }}"
+                                    title="Ver lenguas vencidas de {{ $item['propietario'] }}"
+                                >
+                                    <span class="prop-name">{{ $item['propietario'] }}</span>
+                                    <span class="prop-count">{{ number_format($item['total']) }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </article>
 
             <article class="panel span-8">

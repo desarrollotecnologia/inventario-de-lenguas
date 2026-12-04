@@ -51,6 +51,7 @@ Entrar siempre por: `http://192.168.20.205:8007/`
 |------|----------------|
 | Filtros Inventario (rutas relativas) | Este ajuste + `APP_URL` correcto |
 | Dashboard: ingresos últimos 5 días | Panel en dashboard (reemplaza “Importados sync”) |
+| Dashboard: KPI Devoluciones + paneles propietarios por vencer/vencidas + Volver | `docs/inventario/dashboard.md` |
 | Decomisos: sugerencias, Decomisado default, fecha beneficio | `docs/decomisos-manual.md` |
 | Nginx `try_files` (sugerencias/filtros en :8007) | `docs/inventario/nginx-query-string.md` |
 | Checklist post-pull producción | `docs/inventario/PULL-EN-SERVER-205.md` |

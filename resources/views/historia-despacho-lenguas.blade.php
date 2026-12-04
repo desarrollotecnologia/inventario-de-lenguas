@@ -470,7 +470,10 @@
                     <strong>Ver detalle</strong> para ver id de producto, propietario y destino de cada lengua.
                 </p>
             </div>
-            <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                @include('partials.link-volver')
+                <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
+            </div>
         </header>
 
         <section class="sheet">

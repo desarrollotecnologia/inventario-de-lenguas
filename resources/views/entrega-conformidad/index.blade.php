@@ -343,7 +343,10 @@
                     (código, descripción, fecha de beneficio del ingreso y destino).
                 </p>
             </div>
-            <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                @include('partials.link-volver')
+                <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
+            </div>
         </header>
 
         <section class="sheet">

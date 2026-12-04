@@ -474,6 +474,22 @@
                 background: #fff;
                 color: #0a3d2a;
             }
+            .btn-clear--devoluciones {
+                border-color: color-mix(in srgb, #a78bfa 55%, transparent);
+                color: #c4b5fd;
+            }
+            .btn-clear--devoluciones.is-active {
+                border-color: #a78bfa;
+                background: color-mix(in srgb, #a78bfa 16%, transparent);
+                color: #ede9fe;
+            }
+            .btn-clear--devoluciones .btn-clear__badge:not(.btn-clear__badge--zero) {
+                background: #7c3aed;
+            }
+            .btn-clear--devoluciones.is-active .btn-clear__badge:not(.btn-clear__badge--zero) {
+                background: #fff;
+                color: #5b21b6;
+            }
             .btn-excel {
                 display: inline-flex;
                 align-items: center;
@@ -507,6 +523,7 @@
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
                 <a class="link-menu link-menu--devolucion" href="/inventario-de-lenguas/devoluciones">Ingreso de Devoluciones</a>
+                @include('partials.link-volver')
                 <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
             </div>
         </header>
@@ -547,6 +564,7 @@
                 $viendoVencidas = ! empty($filters['vencidas']);
                 $viendoAdicionales = ($filters['adicionales'] ?? '') === 'si';
                 $viendoSalidas = ! empty($filters['salidas']);
+                $viendoDevoluciones = ! empty($filters['devoluciones']);
                 $tieneFechasAvanzadas = ($filters['fecha_desde'] ?? '') !== '' || ($filters['fecha_hasta'] ?? '') !== '';
                 $chipQueryBase = array_filter([
                     'id_producto' => $filters['id_producto'] ?? '',
@@ -564,6 +582,7 @@
                 @if ($viendoVencidas) data-vencidas="1" @endif
                 @if ($viendoAdicionales) data-adicionales="1" @endif
                 @if ($viendoSalidas) data-salidas="1" @endif
+                @if ($viendoDevoluciones) data-devoluciones="1" @endif
             >
                 @if ($viendoPorVencer)
                     <input type="hidden" name="por_vencer" value="1" id="inv-por-vencer-flag" />
@@ -576,6 +595,9 @@
                 @endif
                 @if ($viendoSalidas)
                     <input type="hidden" name="salidas" value="1" id="inv-salidas-flag" />
+                @endif
+                @if ($viendoDevoluciones)
+                    <input type="hidden" name="devoluciones" value="1" id="inv-devoluciones-flag" />
                 @endif
                 <div class="filters-grid filters-grid--single-row">
                     <div class="filter-field">
@@ -672,6 +694,7 @@
                     @php
                         $nAdi = (int) ($conteoAdicionales ?? 0);
                         $nSal = (int) ($conteoSalidas ?? 0);
+                        $nDev = (int) ($conteoDevoluciones ?? 0);
                     @endphp
                     <a
                         id="inv-chip-adicionales"
@@ -702,6 +725,21 @@
                             id="inv-badge-salidas"
                             @class(['btn-clear__badge', 'btn-clear__badge--zero' => $nSal === 0])
                         >{{ $nSal > 99 ? '99+' : $nSal }}</span>
+                    </a>
+                    <a
+                        id="inv-chip-devoluciones"
+                        class="btn-clear btn-clear--devoluciones {{ $viendoDevoluciones ? 'is-active' : '' }}"
+                        href="/inventario-de-lenguas?{{ http_build_query($chipQueryBase + ['devoluciones' => 1]) }}"
+                        title="Solo lenguas ingresadas como devolución: {{ $nDev }} disponible(s)"
+                        aria-current="{{ $viendoDevoluciones ? 'page' : 'false' }}"
+                        aria-label="Devoluciones, {{ $nDev }} disponible{{ $nDev === 1 ? '' : 's' }}"
+                        data-badge-kind="devoluciones"
+                    >
+                        Devoluciones
+                        <span
+                            id="inv-badge-devoluciones"
+                            @class(['btn-clear__badge', 'btn-clear__badge--zero' => $nDev === 0])
+                        >{{ $nDev > 99 ? '99+' : $nDev }}</span>
                     </a>
                     <a
                         class="btn-clear {{ $viendoPorVencer ? 'is-active' : '' }}"
@@ -871,6 +909,14 @@
                             'Salida (SAL.)',
                         );
                     }
+                    if (typeof data.conteo_devoluciones !== 'undefined') {
+                        updateEtiquetaBadge(
+                            'inv-chip-devoluciones',
+                            'inv-badge-devoluciones',
+                            data.conteo_devoluciones,
+                            'Devolución',
+                        );
+                    }
                 }
 
                 async function runSync() {
@@ -890,6 +936,7 @@
                         'destino',
                         'adicionales',
                         'salidas',
+                        'devoluciones',
                         'por_vencer',
                         'vencidas',
                     ];
@@ -909,7 +956,8 @@
                                 name === 'por_vencer' ||
                                 name === 'vencidas' ||
                                 name === 'adicionales' ||
-                                name === 'salidas'
+                                name === 'salidas' ||
+                                name === 'devoluciones'
                             ) {
                                 return;
                             }
@@ -937,6 +985,11 @@
                         filterValue('salidas') === '1'
                             ? '1'
                             : '';
+                    const pageDevoluciones =
+                        (filterForm && filterForm.getAttribute('data-devoluciones') === '1') ||
+                        filterValue('devoluciones') === '1'
+                            ? '1'
+                            : '';
                     if (pageVencidas === '1') {
                         syncUrl.searchParams.set('vencidas', '1');
                         syncUrl.searchParams.delete('por_vencer');
@@ -950,6 +1003,9 @@
                     } else if (pageSalidas === '1') {
                         syncUrl.searchParams.set('salidas', '1');
                         syncUrl.searchParams.delete('adicionales');
+                    }
+                    if (pageDevoluciones === '1') {
+                        syncUrl.searchParams.set('devoluciones', '1');
                     }
                     const body = new FormData();
                     body.append('_token', csrfToken());
@@ -975,6 +1031,12 @@
                         if (name === 'salidas') {
                             if (pageAdicionales !== 'si' && pageSalidas === '1') {
                                 body.append('salidas', '1');
+                            }
+                            return;
+                        }
+                        if (name === 'devoluciones') {
+                            if (pageDevoluciones === '1') {
+                                body.append('devoluciones', '1');
                             }
                             return;
                         }

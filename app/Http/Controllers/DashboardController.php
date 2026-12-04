@@ -38,7 +38,13 @@ class DashboardController extends Controller
         $finMes = $hoy->copy()->endOfMonth();
 
         $inventarioTotal = IngresoLenguaLocal::query()->sinDespachar()->count();
+        $devolucionesDisponibles = IngresoLenguaLocal::query()
+            ->sinDespachar()
+            ->where('es_devolucion', true)
+            ->count();
         $vencimiento = $this->conteosVencimiento($hoyYmd);
+        $propietariosPorVencer = $this->propietariosPorVencer($hoyYmd);
+        $propietariosVencidas = $this->propietariosVencidas($hoyYmd);
 
         $despachosMes = Despacho::query()
             ->whereBetween('realizado_at', [$inicioMes, $finMes])
@@ -82,6 +88,9 @@ class DashboardController extends Controller
         return view('dashboard', [
             'mesEtiqueta' => $inicioMes->copy()->locale('es')->translatedFormat('F Y'),
             'inventarioTotal' => $inventarioTotal,
+            'devolucionesDisponibles' => $devolucionesDisponibles,
+            'propietariosPorVencer' => $propietariosPorVencer,
+            'propietariosVencidas' => $propietariosVencidas,
             'porVencer' => $vencimiento['por_vencer'],
             'vencidas' => $vencimiento['vencidas'],
             'disponiblesOk' => $disponiblesOk,
@@ -203,6 +212,73 @@ SQL;
             'por_vencer' => $porVencer,
             'vencidas' => $vencidas,
         ];
+    }
+
+    /**
+     * Propietarios con lenguas por vencer (hoy/mañana), para contacto operativo.
+     *
+     * @return list<array{propietario: string, total: int}>
+     */
+    private function propietariosPorVencer(string $hoyYmd): array
+    {
+        $hoy = Carbon::parse($hoyYmd, VencimientoLengua::zona())->startOfDay();
+        $rango = VencimientoLengua::rangoFechaRegistroPorVencer($hoy);
+
+        return $this->agruparPropietariosInventario(function ($q) use ($rango): void {
+            $q->whereDate('fecha_registro', '>=', $rango['desde'])
+                ->whereDate('fecha_registro', '<=', $rango['hasta']);
+        });
+    }
+
+    /**
+     * Propietarios con lenguas ya vencidas en stock, para contacto operativo.
+     *
+     * @return list<array{propietario: string, total: int}>
+     */
+    private function propietariosVencidas(string $hoyYmd): array
+    {
+        $hoy = Carbon::parse($hoyYmd, VencimientoLengua::zona())->startOfDay();
+        $vencidasAntesDe = VencimientoLengua::fechaRegistroVencidasAntesDe($hoy);
+
+        return $this->agruparPropietariosInventario(function ($q) use ($vencidasAntesDe): void {
+            $q->whereDate('fecha_registro', '<', $vencidasAntesDe);
+        });
+    }
+
+    /**
+     * @param  callable(\Illuminate\Database\Eloquent\Builder): void  $scopeFecha
+     * @return list<array{propietario: string, total: int}>
+     */
+    private function agruparPropietariosInventario(callable $scopeFecha): array
+    {
+        $q = IngresoLenguaLocal::query()
+            ->sinDespachar()
+            ->whereNotNull('fecha_registro')
+            ->whereNotNull('propietario')
+            ->where('propietario', '!=', '');
+
+        $scopeFecha($q);
+
+        $rows = $q->selectRaw('propietario, COUNT(*) as total')
+            ->groupBy('propietario')
+            ->orderByDesc('total')
+            ->orderBy('propietario')
+            ->limit(12)
+            ->get();
+
+        $out = [];
+        foreach ($rows as $row) {
+            $nombre = trim((string) ($row->propietario ?? ''));
+            if ($nombre === '') {
+                continue;
+            }
+            $out[] = [
+                'propietario' => $nombre,
+                'total' => (int) ($row->total ?? 0),
+            ];
+        }
+
+        return $out;
     }
 
     /**
