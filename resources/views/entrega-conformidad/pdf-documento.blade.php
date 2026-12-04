@@ -183,7 +183,7 @@
                 @forelse ($lineas as $row)
                     @php
                         $fb = $row->fecha_registro !== null ? $row->fecha_registro->format('d/m/Y') : '—';
-                        $dest = $row->destino !== null && $row->destino !== '' ? $row->destino : '—';
+                        $dest = \App\Support\DestinoEntregaParser::destinoCortoParaDocumento($row->destino);
                     @endphp
                     <tr>
                         <td class="codigo-cell">{{ $row->id_producto }}</td>

@@ -47,4 +47,30 @@ final class DestinoEntregaParser
 
         return ['codigo' => $parts[0] ?? '—', 'direccion' => ''];
     }
+
+    /**
+     * Destino corto para el PDF de conformidad: código + dirección
+     * (ej. «01811 / CALLE 45 # 7OCC-17…»), sin ciudad ni plaza/empresa.
+     */
+    public static function destinoCortoParaDocumento(?string $destino): string
+    {
+        $raw = trim((string) $destino);
+        if ($raw === '') {
+            return '—';
+        }
+
+        $parsed = self::destinoYDireccion($raw);
+        $codigo = trim((string) ($parsed['codigo'] ?? ''));
+        $direccion = trim((string) ($parsed['direccion'] ?? ''));
+
+        if ($codigo === '' || $codigo === '—') {
+            return $raw;
+        }
+
+        if ($direccion === '' || $direccion === '—') {
+            return $codigo;
+        }
+
+        return $codigo.' / '.$direccion;
+    }
 }
