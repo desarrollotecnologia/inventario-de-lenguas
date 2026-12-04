@@ -29,12 +29,14 @@ final class DespachoAlistamientoEstado
         $payload['heartbeat_at'] = $now;
         $payload['activity_at'] = $payload['activity_at'] ?? null;
         $payload['activity_count'] = (int) ($payload['activity_count'] ?? 0);
+        $payload['lenguas_total'] = self::intFrom($meta, 'lenguas_total', (int) ($payload['lenguas_total'] ?? 0));
+        $payload['lenguas_alistadas'] = self::intFrom($meta, 'lenguas_alistadas', (int) ($payload['lenguas_alistadas'] ?? 0));
         $payload['status'] = 'alistando';
 
         self::putAndRemember($vehiculoId, $payload);
     }
 
-    public static function heartbeat(int $vehiculoId): void
+    public static function heartbeat(int $vehiculoId, array $progress = []): void
     {
         if ($vehiculoId <= 0) {
             return;
@@ -42,14 +44,23 @@ final class DespachoAlistamientoEstado
 
         $payload = Cache::get(self::key($vehiculoId));
         if (! is_array($payload)) {
-            return;
+            self::start($vehiculoId, $progress);
+            $payload = Cache::get(self::key($vehiculoId));
+            if (! is_array($payload)) {
+                return;
+            }
         }
 
         $payload['heartbeat_at'] = now()->toIso8601String();
+        $payload = self::mergeProgress($payload, $progress);
+        if (((int) ($payload['lenguas_alistadas'] ?? 0)) > 0 && empty($payload['activity_at'])) {
+            $payload['activity_at'] = $payload['heartbeat_at'];
+            $payload['activity_count'] = max(1, (int) ($payload['activity_count'] ?? 0));
+        }
         self::putAndRemember($vehiculoId, $payload);
     }
 
-    public static function activity(int $vehiculoId): void
+    public static function activity(int $vehiculoId, array $progress = []): void
     {
         if ($vehiculoId <= 0) {
             return;
@@ -57,13 +68,18 @@ final class DespachoAlistamientoEstado
 
         $payload = Cache::get(self::key($vehiculoId));
         if (! is_array($payload)) {
-            return;
+            self::start($vehiculoId, $progress);
+            $payload = Cache::get(self::key($vehiculoId));
+            if (! is_array($payload)) {
+                return;
+            }
         }
 
         $now = now()->toIso8601String();
         $payload['heartbeat_at'] = $now;
         $payload['activity_at'] = $now;
         $payload['activity_count'] = ((int) ($payload['activity_count'] ?? 0)) + 1;
+        $payload = self::mergeProgress($payload, $progress);
         self::putAndRemember($vehiculoId, $payload);
     }
 
@@ -111,6 +127,8 @@ final class DespachoAlistamientoEstado
 
             $payload['vehiculo_id'] = $id;
             $payload['activity_count'] = (int) ($payload['activity_count'] ?? 0);
+            $payload['lenguas_total'] = (int) ($payload['lenguas_total'] ?? 0);
+            $payload['lenguas_alistadas'] = (int) ($payload['lenguas_alistadas'] ?? 0);
             $rows[] = $payload;
             $aliveIds[] = $id;
         }
@@ -129,6 +147,23 @@ final class DespachoAlistamientoEstado
     private static function key(int $vehiculoId): string
     {
         return 'despacho.alistamiento.vehiculo.'.$vehiculoId;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  array<string, mixed>  $progress
+     * @return array<string, mixed>
+     */
+    private static function mergeProgress(array $payload, array $progress): array
+    {
+        if (array_key_exists('lenguas_total', $progress)) {
+            $payload['lenguas_total'] = max(0, (int) $progress['lenguas_total']);
+        }
+        if (array_key_exists('lenguas_alistadas', $progress)) {
+            $payload['lenguas_alistadas'] = max(0, (int) $progress['lenguas_alistadas']);
+        }
+
+        return $payload;
     }
 
     private static function putAndRemember(int $vehiculoId, array $payload): void
@@ -161,5 +196,13 @@ final class DespachoAlistamientoEstado
 
         return $v !== '' ? $v : $default;
     }
-}
 
+    private static function intFrom(array $meta, string $key, int $default): int
+    {
+        if (! array_key_exists($key, $meta)) {
+            return $default;
+        }
+
+        return max(0, (int) $meta[$key]);
+    }
+}

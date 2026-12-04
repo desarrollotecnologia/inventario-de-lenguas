@@ -104,6 +104,8 @@ class DespachoLenguasController extends Controller
             'placa' => $placaPrefill,
             'conductor' => $conductorPrefill,
             'user_name' => (string) ($request->user()?->name ?? ''),
+            'lenguas_total' => count($checklistLines),
+            'lenguas_alistadas' => 0,
         ]);
 
         return view('despacho-lenguas', array_merge($base, [

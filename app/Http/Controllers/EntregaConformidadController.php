@@ -75,6 +75,12 @@ class EntregaConformidadController extends Controller
             $openedAt = (string) ($a['opened_at'] ?? '');
             $sinAvance = empty($a['activity_at']) || ((int) ($a['activity_count'] ?? 0) <= 0);
 
+            $total = (int) ($a['lenguas_total'] ?? 0);
+            $alistadas = (int) ($a['lenguas_alistadas'] ?? 0);
+            if ($alistadas > 0) {
+                $sinAvance = false;
+            }
+
             return [
                 'vehiculo_id' => (int) ($a['vehiculo_id'] ?? 0),
                 'empresa' => (string) ($a['empresa'] ?? ''),
@@ -85,6 +91,9 @@ class EntregaConformidadController extends Controller
                     ? Carbon::parse($openedAt)->timezone($tz)->format('d/m/Y H:i')
                     : '—',
                 'sin_avance' => $sinAvance,
+                'lenguas_total' => $total,
+                'lenguas_alistadas' => $alistadas,
+                'lenguas_text' => $alistadas.'/'.$total,
             ];
         }, DespachoAlistamientoEstado::active());
 

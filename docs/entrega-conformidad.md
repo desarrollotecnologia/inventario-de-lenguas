@@ -18,6 +18,7 @@ Mejorar visibilidad operativa sin recargar:
 - Estados:
   - `Alistando`
   - `Alistando (sin avance)` cuando abrieron checklist pero no escanearon/actuaron.
+- Columna **Lenguas**: `alistadas/total` del checklist del vehículo, actualizada en tiempo real al escanear.
 - Al terminar despacho se cierra automáticamente el alistamiento.
 
 ### 2) Despachos (tabla principal)

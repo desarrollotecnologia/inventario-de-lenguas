@@ -396,6 +396,7 @@
                                     <th class="col-empresa">Operador Logistico</th>
                                     <th>Conductor</th>
                                     <th>Placa</th>
+                                    <th>Lenguas</th>
                                     <th>Estado</th>
                                     <th>Usuario</th>
                                     <th>Acción</th>
@@ -405,12 +406,19 @@
                                 @foreach ($alistamientos as $a)
                                     @php
                                         $sinAvance = empty($a['activity_at']) || ((int) ($a['activity_count'] ?? 0) <= 0);
+                                        $totalLenguas = (int) ($a['lenguas_total'] ?? 0);
+                                        $alistadasLenguas = (int) ($a['lenguas_alistadas'] ?? 0);
+                                        if ($alistadasLenguas > 0) {
+                                            $sinAvance = false;
+                                        }
+                                        $lenguasTxt = $alistadasLenguas.'/'.$totalLenguas;
                                     @endphp
                                     <tr>
                                         <td>{{ ! empty($a['opened_at']) ? \Carbon\Carbon::parse($a['opened_at'])->timezone(config('app.timezone'))->format('d/m/Y H:i') : '—' }}</td>
                                         <td class="col-empresa">{{ ! empty($a['empresa']) ? $a['empresa'] : '—' }}</td>
                                         <td>{{ ! empty($a['conductor']) ? $a['conductor'] : '—' }}</td>
                                         <td>{{ ! empty($a['placa']) ? $a['placa'] : '—' }}</td>
+                                        <td title="Alistadas / total del vehículo">{{ $lenguasTxt }}</td>
                                         <td>
                                             @if ($sinAvance)
                                                 <span class="estado-chip estado-chip--sin-avance" title="Checklist abierto sin lecturas todavía">Alistando (sin avance)</span>
@@ -435,6 +443,7 @@
                                     <th class="col-empresa">Operador Logistico</th>
                                     <th>Conductor</th>
                                     <th>Placa</th>
+                                    <th>Lenguas</th>
                                     <th>Estado</th>
                                     <th>Usuario</th>
                                     <th>Acción</th>
@@ -757,11 +766,15 @@
                             var tr = document.createElement('tr');
                             var estadoClass = r.sin_avance ? 'estado-chip estado-chip--sin-avance' : 'estado-chip estado-chip--alistando';
                             var estadoText = r.sin_avance ? 'Alistando (sin avance)' : 'Alistando';
+                            var lenguasTxt = r.lenguas_text
+                                ? String(r.lenguas_text)
+                                : String(Number(r.lenguas_alistadas || 0)) + '/' + String(Number(r.lenguas_total || 0));
                             tr.innerHTML =
                                 '<td>' + esc(r.opened_at_text || '—') + '</td>' +
                                 '<td class="col-empresa">' + esc(r.empresa || '—') + '</td>' +
                                 '<td>' + esc(r.conductor || '—') + '</td>' +
                                 '<td>' + esc(r.placa || '—') + '</td>' +
+                                '<td title="Alistadas / total del vehículo">' + esc(lenguasTxt) + '</td>' +
                                 '<td><span class="' + estadoClass + '">' + estadoText + '</span></td>' +
                                 '<td>' + esc(r.user_name || '—') + '</td>' +
                                 '<td><span class="btn-pdf is-disabled" aria-disabled="true">En proceso</span></td>';

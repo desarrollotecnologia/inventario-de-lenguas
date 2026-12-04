@@ -1806,6 +1806,17 @@
                     });
                 }
 
+                function progresoChecklistAlistamiento() {
+                    if (!tbody) {
+                        return { total: 0, alistadas: 0 };
+                    }
+                    var total = tbody.querySelectorAll('tr[data-checklist-row="1"]').length;
+                    var alistadas = tbody.querySelectorAll(
+                        'tr[data-checklist-row="1"][data-alistado="1"]',
+                    ).length;
+                    return { total: total, alistadas: alistadas };
+                }
+
                 function reportarAlistamiento(action) {
                     if (!esChecklist) {
                         return;
@@ -1822,10 +1833,13 @@
                     if (!vid || Number.isNaN(vid) || vid <= 0) {
                         return;
                     }
+                    var prog = progresoChecklistAlistamiento();
                     var fd = new FormData();
                     fd.append('_token', token);
                     fd.append('id_vehiculo_asignado', String(vid));
                     fd.append('action', action);
+                    fd.append('lenguas_total', String(prog.total));
+                    fd.append('lenguas_alistadas', String(prog.alistadas));
                     fetch(urlEstado, {
                         method: 'POST',
                         body: fd,
@@ -1878,6 +1892,7 @@
                         'tr[data-checklist-row="1"][data-en-inv="1"][data-alistado="1"]',
                     ).length;
                     totalValidadasEl.textContent = String(n);
+                    reportarAlistamiento('heartbeat');
                 }
 
                 function checklistActualizarBotonTerminar() {
@@ -2390,7 +2405,7 @@
                     reportarAlistamiento('heartbeat');
                     alistamientoPingTimer = window.setInterval(function () {
                         reportarAlistamiento('heartbeat');
-                    }, 45000);
+                    }, 5000);
                     window.addEventListener('beforeunload', function () {
                         reportarAlistamiento('close');
                     });
