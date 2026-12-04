@@ -14,6 +14,8 @@ No configures el `.env` del **205** con la IP `.11` ni con `127.0.0.1`.
 
 ## Comandos en el server (205)
 
+**Obligatorio tras este pull** (si omites `migrate`, Gestión de usuarios / menú pueden fallar al guardar extras):
+
 ```bash
 cd /ruta/del/proyecto   # inventario-de-lenguas en 192.168.20.205
 git pull origin main
@@ -23,6 +25,16 @@ php artisan view:clear
 php artisan route:clear
 php artisan modulos:sync-matriz
 ```
+
+### Qué espera este pull (evitar errores)
+
+| Paso | Por qué |
+|------|---------|
+| `php artisan migrate --force` | Crea tabla **`user_modulo`** (extras de módulos por usuario). Sin esto, al guardar extras en Gestión de usuarios habrá error SQL. |
+| `php artisan view:clear` | Menú (enlace WorkColbeef) + pantalla editar usuario (chips/checkboxes). |
+| `php artisan modulos:sync-matriz` | Deja la matriz rol↔módulo al día. **No borra** extras en `user_modulo`. |
+
+No hace falta tocar `.env` por estos cambios. Doc detalle: `docs/roles-y-modulos.md`.
 
 ### Destinos actualizados desde SIRT (programación MxM / etc.)
 
@@ -102,6 +114,13 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Filtros de listado con `action="/decomisos-de-lenguas"` (GET nativo)
 - Doc: `docs/decomisos-manual.md`
 
+### Gestión de usuarios / menú
+
+- **Extras por usuario**: en Editar usuario → «Módulos del rol» (solo lectura) + «Módulos adicionales» (marcar/desmarcar). Acceso = rol ∪ extras. No incluye Gestión de usuarios ni Observatorio.
+- Migración: `2026_12_04_190000_create_user_modulo_table`.
+- Menú de cuenta → enlace **Work** (verde) **Colbeef** (rojo) → `http://192.168.20.205:8000/site.html`.
+- Doc: `docs/roles-y-modulos.md`
+
 ### Otros
 
 - Checklist operativo completo: `docs/inventario/checklist-server.md`
@@ -114,10 +133,11 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 ## Validación mínima en producción (205)
 
 1. Entrar a `http://192.168.20.205:8007/`
-2. **Dashboard** → KPI Devoluciones + paneles Propietarios por vencer / vencidas (clic abre inventario filtrado)
-3. **Inventario** → filtrar un Id producto → **Aplicar** → URL con `?id_producto=...` en **205**; chip **Devoluciones**; **← Volver** si se llegó desde Dashboard
-4. **Decomisos** → escribir `2611` en Id producto → lista de sugerencias
-5. Tabla decomisos muestra **Fecha de beneficio**
-6. `php artisan route:list --name=decomisos` incluye `sugerencias_producto`
+2. Confirmar que `migrate` corrió sin error (tabla `user_modulo` existe)
+3. **Menú** → avatar → aparece **WorkColbeef** y abre `http://192.168.20.205:8000/site.html`
+4. **Gestión de usuarios** → Editar un logístico → marcar un módulo extra → Guardar → ese usuario debe verlo en el menú; desmarcar → deja de verlo
+5. **Dashboard** → KPI Devoluciones (si hay stock) + paneles Propietarios por vencer / vencidas
+6. **Inventario** → filtrar Id producto → **Aplicar**; chip **Devoluciones**
+7. **Decomisos** → sugerencias al escribir código; columna **Fecha de beneficio**
 
 Si algo falla, revisar en este orden: Nginx `try_files` → `APP_URL=http://192.168.20.205:8007` → `view:clear` / `route:clear` → docs enlazados arriba.

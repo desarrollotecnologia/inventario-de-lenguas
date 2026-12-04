@@ -161,6 +161,14 @@
                 background: color-mix(in srgb, var(--brand-green) 16%, transparent);
                 outline: none;
             }
+            .user-menu__brand-work {
+                color: var(--brand-green);
+                font-weight: 800;
+            }
+            .user-menu__brand-colbeef {
+                color: #ef4444;
+                font-weight: 800;
+            }
             .user-menu__item--danger {
                 color: #ffd4d4;
             }
@@ -296,6 +304,17 @@
                         <span class="visually-hidden">Abrir menú de cuenta</span>
                     </button>
                     <div class="user-menu__panel" id="user-menu-panel" role="menu" aria-labelledby="user-menu-toggle" hidden>
+                        <a
+                            class="user-menu__item"
+                            role="menuitem"
+                            href="http://192.168.20.205:8000/site.html"
+                            title="Ir a WorkColbeef"
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                                <path d="M4 12h16M13 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span><span class="user-menu__brand-work">Work</span><span class="user-menu__brand-colbeef">Colbeef</span></span>
+                        </a>
                         <a class="user-menu__item" role="menuitem" href="{{ route('perfil.edit') }}">
                             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                                 <circle cx="12" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/>

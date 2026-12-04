@@ -6,7 +6,9 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Schema;
@@ -103,8 +105,19 @@ class User extends Authenticatable
     }
 
     /**
-     * Permiso para rutas con middleware `module:*`. Primero intenta la matriz en base local
-     * (`role_modulo` + `modulos`); si no hay datos aún, usa config/modulos_por_rol.php.
+     * Módulos adicionales (excepciones) sobre la matriz del rol.
+     *
+     * @return BelongsToMany<Modulo, $this>
+     */
+    public function modulosExtra(): BelongsToMany
+    {
+        return $this->belongsToMany(Modulo::class, 'user_modulo');
+    }
+
+    /**
+     * Permiso para rutas con middleware `module:*`.
+     * Acceso = módulos del rol ∪ extras del usuario.
+     * Matriz local (`role_modulo` + `modulos`); si no hay datos, config/modulos_por_rol.php.
      *
      * @param  string  $module  Clave del módulo (p. ej. inventario, ingresos).
      */
@@ -114,12 +127,87 @@ class User extends Authenticatable
             return false;
         }
 
+        if ($this->roleGrantsModule($module)) {
+            return true;
+        }
+
+        return $this->hasModuloExtra($module);
+    }
+
+    /**
+     * Módulos que otorga el rol (activos), sin extras.
+     *
+     * @return EloquentCollection<int, Modulo>
+     */
+    public function modulosDelRol(?string $role = null): EloquentCollection
+    {
+        $role = $role ?? (string) ($this->role ?? '');
+
+        if ($role === '' || ! Schema::hasTable('role_modulo') || ! Schema::hasTable('modulos')) {
+            return $this->modulosDelRolDesdeConfig($role);
+        }
+
+        $hayMatrizParaRol = RoleModulo::query()->where('role', $role)->exists();
+        if (! $hayMatrizParaRol) {
+            return $this->modulosDelRolDesdeConfig($role);
+        }
+
+        return Modulo::query()
+            ->where('activo', true)
+            ->whereHas('roleModulos', static function ($q) use ($role): void {
+                $q->where('role', $role);
+            })
+            ->orderBy('orden')
+            ->orderBy('nombre')
+            ->get();
+    }
+
+    public function hasModuloExtra(string $module): bool
+    {
+        if (! Schema::hasTable('user_modulo') || ! Schema::hasTable('modulos')) {
+            return false;
+        }
+
+        return $this->modulosExtra()
+            ->where('modulos.clave', $module)
+            ->where('modulos.activo', true)
+            ->exists();
+    }
+
+    /**
+     * Sincroniza extras: solo módulos activos asignables que el rol no trae.
+     *
+     * @param  list<int|string>  $moduloIds
+     * @return list<int>
+     */
+    public function syncModulosExtra(array $moduloIds, ?string $role = null): array
+    {
+        $role = $role ?? (string) ($this->role ?? '');
+        $idsRol = $this->modulosDelRol($role)->pluck('id')->all();
+
+        $validIds = Modulo::query()
+            ->whereIn('id', array_map('intval', $moduloIds))
+            ->where('activo', true)
+            ->where('requires_manage_users', false)
+            ->whereNotIn('clave', Modulo::CLAVES_NO_EXTRA)
+            ->whereNotIn('id', $idsRol)
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        $this->modulosExtra()->sync($validIds);
+
+        return $validIds;
+    }
+
+    private function roleGrantsModule(string $module): bool
+    {
         if (! Schema::hasTable('role_modulo') || ! Schema::hasTable('modulos')) {
             return $this->canAccessModuleFromConfig($module);
         }
 
         $role = $this->role ?? '';
-
         $hayMatrizParaRol = RoleModulo::query()->where('role', $role)->exists();
 
         if (! $hayMatrizParaRol) {
@@ -142,6 +230,25 @@ class User extends Authenticatable
         $modules = config('modulos_por_rol.roles.'.$role);
 
         return is_array($modules) && in_array($module, $modules, true);
+    }
+
+    /**
+     * @return EloquentCollection<int, Modulo>
+     */
+    private function modulosDelRolDesdeConfig(string $role): EloquentCollection
+    {
+        /** @var list<string>|null $claves */
+        $claves = config('modulos_por_rol.roles.'.$role);
+        if (! is_array($claves) || $claves === [] || ! Schema::hasTable('modulos')) {
+            return new EloquentCollection;
+        }
+
+        return Modulo::query()
+            ->where('activo', true)
+            ->whereIn('clave', $claves)
+            ->orderBy('orden')
+            ->orderBy('nombre')
+            ->get();
     }
 
     /** Único registro con rol super_admin en la base (no se puede eliminar). */

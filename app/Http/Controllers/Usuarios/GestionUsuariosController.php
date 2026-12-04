@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Usuarios;
 
 use App\Http\Controllers\Controller;
+use App\Models\Modulo;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,9 +97,24 @@ class GestionUsuariosController extends Controller
 
     public function edit(User $user): View
     {
+        $modulosCtx = $this->contextoModulosEdicion($user, (string) $user->role);
+        $matrizUi = $this->matrizModulosPorRolParaUi();
+        $roleActual = (string) $user->role;
+        if ($roleActual !== '' && ! array_key_exists($roleActual, $matrizUi)) {
+            $matrizUi[$roleActual] = $modulosCtx['del_rol']
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+        }
+
         return view('gestion-usuarios.edit', [
             'usuario' => $user,
             'rolesAsignables' => config('modulos_por_rol.asignables', []),
+            'modulosDelRol' => $modulosCtx['del_rol'],
+            'modulosOperativos' => $modulosCtx['operativos'],
+            'modulosExtraIds' => $modulosCtx['extra_ids'],
+            'matrizModulosPorRol' => $matrizUi,
         ]);
     }
 
@@ -134,6 +150,8 @@ class GestionUsuariosController extends Controller
                 ],
                 'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
                 'role' => ['required', 'string', Rule::in($rolesValidos)],
+                'modulos_extra' => ['nullable', 'array'],
+                'modulos_extra.*' => ['integer', 'exists:modulos,id'],
             ],
             [
                 'name.required' => 'Indique el nombre completo.',
@@ -144,6 +162,7 @@ class GestionUsuariosController extends Controller
                 'email.email' => 'El correo electrónico no es válido.',
                 'role.required' => 'Seleccione un rol.',
                 'role.in' => 'El rol seleccionado no es válido.',
+                'modulos_extra.*.exists' => 'Uno de los módulos adicionales no es válido.',
             ],
         );
 
@@ -165,9 +184,76 @@ class GestionUsuariosController extends Controller
         ]);
         $user->save();
 
+        $user->syncModulosExtra(
+            array_map('intval', $validated['modulos_extra'] ?? []),
+            $validated['role'],
+        );
+
         return redirect()
             ->route('gestion.usuarios.index')
             ->with('status', 'Usuario actualizado: '.$user->username.'.');
+    }
+
+    /**
+     * @return array{
+     *     del_rol: \Illuminate\Database\Eloquent\Collection<int, Modulo>,
+     *     operativos: \Illuminate\Database\Eloquent\Collection<int, Modulo>,
+     *     extra_ids: list<int>
+     * }
+     */
+    private function contextoModulosEdicion(User $user, string $role): array
+    {
+        $delRol = $user->modulosDelRol($role);
+
+        $operativos = Modulo::query()
+            ->where('activo', true)
+            ->where('requires_manage_users', false)
+            ->whereNotIn('clave', Modulo::CLAVES_NO_EXTRA)
+            ->orderBy('orden')
+            ->orderBy('nombre')
+            ->get();
+
+        $extraIds = $user->modulosExtra()
+            ->pluck('modulos.id')
+            ->map(static fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+
+        return [
+            'del_rol' => $delRol,
+            'operativos' => $operativos,
+            'extra_ids' => $extraIds,
+        ];
+    }
+
+    /**
+     * Mapa rol → ids de módulo (para actualizar la UI al cambiar el select).
+     *
+     * @return array<string, list<int>>
+     */
+    private function matrizModulosPorRolParaUi(): array
+    {
+        $out = [];
+        /** @var array<string, list<string>> $roles */
+        $roles = config('modulos_por_rol.roles', []);
+        $modulos = Modulo::query()
+            ->where('activo', true)
+            ->get(['id', 'clave']);
+
+        foreach (array_keys(config('modulos_por_rol.asignables', [])) as $role) {
+            $claves = $roles[$role] ?? [];
+            if (! is_array($claves)) {
+                $claves = [];
+            }
+            $out[$role] = $modulos
+                ->filter(static fn (Modulo $m): bool => in_array($m->clave, $claves, true))
+                ->pluck('id')
+                ->map(static fn ($id): int => (int) $id)
+                ->values()
+                ->all();
+        }
+
+        return $out;
     }
 
     public function resetPassword(Request $request, User $user): RedirectResponse

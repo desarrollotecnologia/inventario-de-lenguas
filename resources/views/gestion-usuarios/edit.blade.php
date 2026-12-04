@@ -37,7 +37,18 @@
                 <p class="alert alert--err" role="alert">Revise los datos del formulario.</p>
             @endif
 
-            <form class="form-panel" method="post" action="{{ route('gestion.usuarios.update', $usuario) }}" novalidate>
+            @php
+                $extraIdsOld = old('modulos_extra', $modulosExtraIds ?? []);
+                $extraIdsOld = is_array($extraIdsOld) ? array_map('intval', $extraIdsOld) : [];
+                $idsRolActual = collect($modulosDelRol ?? [])->pluck('id')->map(fn ($id) => (int) $id)->all();
+            @endphp
+            <form
+                class="form-panel form-panel--wide"
+                method="post"
+                action="{{ route('gestion.usuarios.update', $usuario) }}"
+                novalidate
+                data-modulos-form
+            >
                 @csrf
                 @method('PUT')
                 <div class="form-grid">
@@ -74,7 +85,7 @@
                     </div>
                     <div class="field field--full">
                         <label for="gu-role">Rol en el sistema</label>
-                        <select id="gu-role" name="role" required>
+                        <select id="gu-role" name="role" required data-role-select>
                             @foreach ($rolesAsignables as $valor => $etiqueta)
                                 <option value="{{ $valor }}" @selected(old('role', $usuario->role) === $valor)>{{ $etiqueta }}</option>
                             @endforeach
@@ -88,6 +99,61 @@
                             <p class="err">{{ $message }}</p>
                         @enderror
                     </div>
+
+                    <div class="field field--full" data-rol-modulos>
+                        <label>Módulos del rol</label>
+                        <p class="muted" style="margin: 0 0 0.45rem">
+                            Vienen de la matriz del rol. No se pueden quitar aquí; cambie el rol o la matriz global.
+                        </p>
+                        <ul class="mod-chips" data-rol-chips>
+                            @forelse ($modulosDelRol ?? [] as $mod)
+                                <li data-modulo-id="{{ $mod->id }}">{{ $mod->nombre }}</li>
+                            @empty
+                                <li class="mod-chips--empty" data-empty-rol>Sin módulos en la matriz de este rol.</li>
+                            @endforelse
+                        </ul>
+                    </div>
+
+                    <div class="field field--full" data-extra-modulos>
+                        <label>Módulos adicionales</label>
+                        <p class="muted" style="margin: 0 0 0.45rem">
+                            Excepciones para esta persona. Marque para habilitar; desmarque para quitar el extra.
+                            No incluye Gestión de usuarios ni Observatorio.
+                        </p>
+                        @error('modulos_extra')
+                            <p class="err">{{ $message }}</p>
+                        @enderror
+                        @error('modulos_extra.*')
+                            <p class="err">{{ $message }}</p>
+                        @enderror
+                        <ul class="mod-extra-list" data-extra-list>
+                            @forelse ($modulosOperativos ?? [] as $mod)
+                                @php $enRol = in_array((int) $mod->id, $idsRolActual, true); @endphp
+                                <li data-extra-row data-modulo-id="{{ $mod->id }}" @if ($enRol) hidden @endif>
+                                    <label class="mod-extra-item">
+                                        <input
+                                            type="checkbox"
+                                            name="modulos_extra[]"
+                                            value="{{ $mod->id }}"
+                                            @checked(in_array((int) $mod->id, $extraIdsOld, true) && ! $enRol)
+                                            @disabled($enRol)
+                                        />
+                                        <span class="mod-extra-item__body">
+                                            <span class="mod-extra-item__name">{{ $mod->nombre }}</span>
+                                            @if ($mod->descripcion)
+                                                <span class="mod-extra-item__hint">{{ $mod->descripcion }}</span>
+                                            @endif
+                                        </span>
+                                    </label>
+                                </li>
+                            @empty
+                                <li class="mod-chips--empty">No hay módulos operativos disponibles.</li>
+                            @endforelse
+                        </ul>
+                        <p class="muted" data-extra-empty hidden style="margin: 0.5rem 0 0">
+                            Este rol ya incluye todos los módulos operativos; no hay extras que asignar.
+                        </p>
+                    </div>
                 </div>
                 <div class="actions">
                     <button class="btn-submit" type="submit">Guardar cambios</button>
@@ -95,6 +161,84 @@
                 </div>
             </form>
         </section>
+
+        <script type="application/json" id="gu-matriz-modulos">@json($matrizModulosPorRol ?? [])</script>
+        <script type="application/json" id="gu-modulos-nombres">@json(
+            collect($modulosOperativos ?? [])
+                ->merge($modulosDelRol ?? [])
+                ->unique('id')
+                ->mapWithKeys(fn ($m) => [(string) $m->id => $m->nombre])
+        )</script>
+        <script>
+            (function () {
+                var form = document.querySelector('[data-modulos-form]');
+                if (!form) return;
+                var roleSelect = form.querySelector('[data-role-select]');
+                var chips = form.querySelector('[data-rol-chips]');
+                var extraList = form.querySelector('[data-extra-list]');
+                var extraEmpty = form.querySelector('[data-extra-empty]');
+                var matrizEl = document.getElementById('gu-matriz-modulos');
+                var nombresEl = document.getElementById('gu-modulos-nombres');
+                var matriz = {};
+                var nombres = {};
+                try { matriz = JSON.parse(matrizEl ? matrizEl.textContent : '{}') || {}; } catch (e) {}
+                try { nombres = JSON.parse(nombresEl ? nombresEl.textContent : '{}') || {}; } catch (e) {}
+
+                function idsDelRol(role) {
+                    var ids = matriz[role] || [];
+                    return ids.map(function (id) { return Number(id); });
+                }
+
+                function syncUi() {
+                    var role = roleSelect ? roleSelect.value : '';
+                    var idsRol = idsDelRol(role);
+                    var setRol = {};
+                    idsRol.forEach(function (id) { setRol[id] = true; });
+
+                    if (chips) {
+                        chips.innerHTML = '';
+                        if (!idsRol.length) {
+                            var empty = document.createElement('li');
+                            empty.className = 'mod-chips--empty';
+                            empty.textContent = 'Sin módulos en la matriz de este rol.';
+                            chips.appendChild(empty);
+                        } else {
+                            idsRol.forEach(function (id) {
+                                var li = document.createElement('li');
+                                li.setAttribute('data-modulo-id', String(id));
+                                li.textContent = nombres[String(id)] || ('Módulo #' + id);
+                                chips.appendChild(li);
+                            });
+                        }
+                    }
+
+                    var visibles = 0;
+                    if (extraList) {
+                        extraList.querySelectorAll('[data-extra-row]').forEach(function (row) {
+                            var id = Number(row.getAttribute('data-modulo-id'));
+                            var input = row.querySelector('input[type="checkbox"]');
+                            var enRol = !!setRol[id];
+                            row.hidden = enRol;
+                            if (input) {
+                                input.disabled = enRol;
+                                if (enRol) {
+                                    input.checked = false;
+                                }
+                            }
+                            if (!enRol) visibles += 1;
+                        });
+                    }
+                    if (extraEmpty) {
+                        extraEmpty.hidden = visibles > 0;
+                    }
+                }
+
+                if (roleSelect) {
+                    roleSelect.addEventListener('change', syncUi);
+                }
+                syncUi();
+            })();
+        </script>
 
         <section class="sheet" style="margin-top: 1rem" aria-labelledby="reset-pwd">
             <h2 id="reset-pwd" class="section-title" style="margin-bottom: 0.65rem">Restablecer contraseña</h2>

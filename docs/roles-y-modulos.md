@@ -1,11 +1,30 @@
 # Roles y módulos (guía operativa)
 
-Fuente de verdad: [`config/modulos_por_rol.php`](../config/modulos_por_rol.php).  
+Fuente de verdad de la **matriz por rol**: [`config/modulos_por_rol.php`](../config/modulos_por_rol.php).  
 El menú y el middleware `module:*` leen la BD (`modulos` + `role_modulo`). Tras editar la config:
 
 ```bash
 php artisan modulos:sync-matriz
 ```
+
+`modulos:sync-matriz` **no** toca los extras por usuario (`user_modulo`).
+
+---
+
+## Extras por usuario (excepciones)
+
+Además del rol, en **Gestión de usuarios → Editar** se pueden marcar **módulos adicionales** para una persona.
+
+| Concepto | Dónde | Efecto |
+|----------|--------|--------|
+| Módulos del rol | `role_modulo` (matriz) | Base para todos los del mismo rol |
+| Módulos adicionales | `user_modulo` | Solo ese usuario; se pueden quitar desmarcando |
+
+**Acceso efectivo** = módulos del rol **∪** extras del usuario (`User::canAccessModule`).
+
+- No se puede quitar desde extras un módulo que el rol ya otorga (cambie el rol o la matriz).
+- No se ofrecen como extra: `gestion_usuarios` ni `observatorio` (siguen ligados a `super_admin` / `canManageUsers`).
+- WorkColbeef provisioning sigue enviando solo `role`; los extras se gestionan en esta app.
 
 ---
 

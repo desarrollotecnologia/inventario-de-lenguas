@@ -99,6 +99,75 @@
                 max-width: 22.5rem;
                 margin: 0 auto 1.25rem;
             }
+            .form-panel--wide {
+                max-width: 36rem;
+            }
+            .mod-chips {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .mod-chips li {
+                display: inline-flex;
+                align-items: center;
+                padding: 0.28rem 0.55rem;
+                border-radius: 9999px;
+                font-size: 0.72rem;
+                font-weight: 700;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 40%, transparent);
+                background: color-mix(in srgb, var(--brand-green) 12%, transparent);
+                color: var(--text);
+            }
+            .mod-chips--empty {
+                font-size: 0.8rem;
+                opacity: 0.75;
+            }
+            .mod-extra-list {
+                display: grid;
+                gap: 0.35rem;
+                margin: 0;
+                padding: 0;
+                list-style: none;
+            }
+            .mod-extra-list li[hidden] {
+                display: none;
+            }
+            .mod-extra-item {
+                display: flex;
+                align-items: flex-start;
+                gap: 0.55rem;
+                padding: 0.45rem 0.55rem;
+                border-radius: 0.55rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 28%, transparent);
+                background: rgba(0, 0, 0, 0.22);
+                cursor: pointer;
+            }
+            .mod-extra-item:hover {
+                border-color: color-mix(in srgb, var(--brand-green) 55%, transparent);
+                background: color-mix(in srgb, var(--brand-green) 8%, transparent);
+            }
+            .mod-extra-item input {
+                margin-top: 0.15rem;
+                flex: 0 0 auto;
+            }
+            .mod-extra-item__body {
+                display: flex;
+                flex-direction: column;
+                gap: 0.1rem;
+                min-width: 0;
+            }
+            .mod-extra-item__name {
+                font-size: 0.86rem;
+                font-weight: 700;
+            }
+            .mod-extra-item__hint {
+                font-size: 0.72rem;
+                opacity: 0.72;
+                line-height: 1.35;
+            }
             .form-grid {
                 display: grid;
                 gap: 0.65rem;
