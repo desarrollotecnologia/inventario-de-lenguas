@@ -113,10 +113,11 @@
                 color: color-mix(in srgb, var(--brand-green) 80%, #fff);
             }
             .kpi-grid {
+                --kpi-cols: 6;
                 grid-column: 1 / -1;
                 display: grid;
                 gap: 0.85rem;
-                grid-template-columns: repeat(6, minmax(0, 1fr));
+                grid-template-columns: repeat(var(--kpi-cols), minmax(0, 1fr));
             }
             .prop-list {
                 list-style: none;
@@ -166,12 +167,18 @@
             }
             a.kpi {
                 display: flex;
-                gap: 0.85rem;
+                gap: 0.65rem;
                 align-items: center;
+                min-width: 0;
+                overflow: hidden;
                 text-decoration: none;
                 color: inherit;
                 cursor: pointer;
                 transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+            }
+            a.kpi > div:last-child {
+                min-width: 0;
+                flex: 1 1 auto;
             }
             a.kpi:hover,
             a.kpi:focus-visible {
@@ -199,8 +206,8 @@
             .ring {
                 --p: 0;
                 --ring: var(--brand-green);
-                width: 3.6rem;
-                height: 3.6rem;
+                width: 3.15rem;
+                height: 3.15rem;
                 border-radius: 50%;
                 background:
                     radial-gradient(closest-side, rgba(5, 8, 7, 0.95) 68%, transparent 70% 100%),
@@ -224,17 +231,21 @@
             }
             .kpi .label {
                 margin: 0.2rem 0 0;
-                font-size: 0.72rem;
+                font-size: 0.64rem;
                 font-weight: 700;
-                letter-spacing: 0.05em;
+                letter-spacing: 0.02em;
+                line-height: 1.25;
                 text-transform: uppercase;
                 opacity: 0.8;
+                overflow-wrap: anywhere;
+                word-break: break-word;
             }
             .kpi .hint {
                 margin: 0.25rem 0 0;
-                font-size: 0.75rem;
+                font-size: 0.72rem;
                 opacity: 0.7;
                 line-height: 1.35;
+                overflow-wrap: anywhere;
             }
             .span-5 { grid-column: span 5; }
             .span-4 { grid-column: span 4; }
@@ -592,13 +603,14 @@
         @endphp
 
         <div class="dash" id="dash-root">
-            <div class="kpi-grid">
+            @php $mostrarDevolucionesKpi = (int) ($devolucionesDisponibles ?? 0) > 0; @endphp
+            <div class="kpi-grid" style="--kpi-cols: {{ $mostrarDevolucionesKpi ? 6 : 5 }}">
                 <a class="panel kpi" href="{{ route('inventario.lenguas') }}">
                     <div class="ring js-ring" data-target="{{ $inventarioTotal > 0 ? 100 : 0 }}" style="--ring: var(--brand-green)"><span class="js-ring-label">0</span></div>
                     <div>
                         <p class="num js-count" data-target="{{ (int) $inventarioTotal }}">0</p>
                         <p class="label">En inventario</p>
-                        <p class="hint">Lenguas disponibles (sin despachar / decomisar).</p>
+                        <p class="hint">Lenguas disponibles.</p>
                         <p class="cta">Abrir inventario →</p>
                     </div>
                 </a>
@@ -620,15 +632,17 @@
                         <p class="cta">Ver vencidas →</p>
                     </div>
                 </a>
-                <a class="panel kpi" href="{{ route('inventario.lenguas', ['devoluciones' => 1]) }}">
-                    <div class="ring js-ring" data-target="{{ $devolucionesDisponibles > 0 ? min(100, max(8, (int) round(($devolucionesDisponibles / max(1, $inventarioTotal)) * 100))) : 0 }}" style="--ring: #a78bfa"><span class="js-ring-label">DEV</span></div>
-                    <div>
-                        <p class="num js-count" data-target="{{ (int) $devolucionesDisponibles }}">0</p>
-                        <p class="label">Devoluciones</p>
-                        <p class="hint">Lenguas disponibles ingresadas por devolución.</p>
-                        <p class="cta">Ver devoluciones →</p>
-                    </div>
-                </a>
+                @if ($mostrarDevolucionesKpi)
+                    <a class="panel kpi" href="{{ route('inventario.lenguas', ['devoluciones' => 1]) }}">
+                        <div class="ring js-ring" data-target="{{ min(100, max(8, (int) round(($devolucionesDisponibles / max(1, $inventarioTotal)) * 100))) }}" style="--ring: #a78bfa"><span class="js-ring-label">DEV</span></div>
+                        <div>
+                            <p class="num js-count" data-target="{{ (int) $devolucionesDisponibles }}">0</p>
+                            <p class="label">Devoluciones</p>
+                            <p class="hint">Ingresadas por devolución.</p>
+                            <p class="cta">Ver devoluciones →</p>
+                        </div>
+                    </a>
+                @endif
                 <a class="panel kpi" href="{{ route('entrega.conformidad') }}">
                     <div class="ring js-ring" data-target="{{ $despachosMes > 0 ? 100 : 0 }}" style="--ring: var(--brand-rose)"><span class="js-ring-label">MES</span></div>
                     <div>
