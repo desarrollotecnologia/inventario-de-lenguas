@@ -146,6 +146,25 @@
             table.data tbody tr:nth-child(even) {
                 background: rgba(0, 0, 0, 0.2);
             }
+            table.data tr.row-nuevo > td {
+                text-decoration: underline;
+                text-underline-offset: 3px;
+                text-decoration-color: color-mix(in srgb, var(--brand-rose) 90%, #fff);
+                text-decoration-thickness: 2px;
+            }
+            .chip-nuevo {
+                display: inline-block;
+                margin-left: 0.35rem;
+                padding: 0.1rem 0.4rem;
+                border-radius: 9999px;
+                font-size: 0.62rem;
+                font-weight: 800;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                vertical-align: middle;
+                background: color-mix(in srgb, var(--brand-rose) 28%, transparent);
+                color: #ffe9fc;
+            }
             table.data th.col-empresa,
             table.data td.col-empresa {
                 min-width: 8rem;
@@ -187,6 +206,28 @@
                 flex-wrap: wrap;
                 align-items: center;
                 gap: 0.35rem;
+            }
+            .estado-chip {
+                display: inline-block;
+                padding: 0.12rem 0.45rem;
+                border-radius: 9999px;
+                font-size: 0.62rem;
+                font-weight: 800;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                white-space: nowrap;
+            }
+            .estado-chip--alistando {
+                background: color-mix(in srgb, #f0c674 28%, transparent);
+                color: #ffeec5;
+            }
+            .estado-chip--sin-avance {
+                background: color-mix(in srgb, #ff8f8f 22%, transparent);
+                color: #ffd9d9;
+            }
+            .estado-chip--despachado {
+                background: color-mix(in srgb, var(--brand-green) 28%, transparent);
+                color: #e8f6ef;
             }
             .btn-pdf:hover {
                 filter: brightness(1.06);
@@ -343,6 +384,66 @@
                     @endif
                 </p>
             @else
+                @if (! empty($alistamientos))
+                    <p class="muted" id="alistamientos-resumen" style="margin-bottom:0.5rem;">
+                        Alistamientos en curso: <strong>{{ count($alistamientos) }}</strong>.
+                    </p>
+                    <div class="table-wrap" id="alistamientos-wrap" style="margin-bottom:1rem;">
+                        <table class="data">
+                            <thead>
+                                <tr>
+                                    <th>Fecha inicio</th>
+                                    <th class="col-empresa">Operador Logistico</th>
+                                    <th>Conductor</th>
+                                    <th>Placa</th>
+                                    <th>Estado</th>
+                                    <th>Usuario</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alistamientos-tbody">
+                                @foreach ($alistamientos as $a)
+                                    @php
+                                        $sinAvance = empty($a['activity_at']) || ((int) ($a['activity_count'] ?? 0) <= 0);
+                                    @endphp
+                                    <tr>
+                                        <td>{{ ! empty($a['opened_at']) ? \Carbon\Carbon::parse($a['opened_at'])->timezone(config('app.timezone'))->format('d/m/Y H:i') : '—' }}</td>
+                                        <td class="col-empresa">{{ ! empty($a['empresa']) ? $a['empresa'] : '—' }}</td>
+                                        <td>{{ ! empty($a['conductor']) ? $a['conductor'] : '—' }}</td>
+                                        <td>{{ ! empty($a['placa']) ? $a['placa'] : '—' }}</td>
+                                        <td>
+                                            @if ($sinAvance)
+                                                <span class="estado-chip estado-chip--sin-avance" title="Checklist abierto sin lecturas todavía">Alistando (sin avance)</span>
+                                            @else
+                                                <span class="estado-chip estado-chip--alistando" title="Checklist activo con lecturas registradas">Alistando</span>
+                                            @endif
+                                        </td>
+                                        <td>{{ ! empty($a['user_name']) ? $a['user_name'] : '—' }}</td>
+                                        <td><span class="btn-pdf is-disabled" aria-disabled="true">En proceso</span></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @else
+                    <p class="muted" id="alistamientos-resumen" style="margin-bottom:0.5rem; display:none;"></p>
+                    <div class="table-wrap" id="alistamientos-wrap" style="margin-bottom:1rem; display:none;">
+                        <table class="data">
+                            <thead>
+                                <tr>
+                                    <th>Fecha inicio</th>
+                                    <th class="col-empresa">Operador Logistico</th>
+                                    <th>Conductor</th>
+                                    <th>Placa</th>
+                                    <th>Estado</th>
+                                    <th>Usuario</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alistamientos-tbody"></tbody>
+                        </table>
+                    </div>
+                @endif
                 <div class="table-wrap">
                     <table class="data">
                         <thead>
@@ -352,18 +453,20 @@
                                 <th>Conductor</th>
                                 <th>Placa</th>
                                 <th>Lenguas</th>
+                                <th>Estado</th>
                                 <th>Usuario</th>
                                 <th>Acción</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="despachos-tbody">
                             @foreach ($despachos as $d)
-                                <tr>
+                                <tr data-despacho-id="{{ $d->id }}">
                                     <td>{{ $d->realizado_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}</td>
                                     <td class="col-empresa">{{ $d->empresa !== null && $d->empresa !== '' ? $d->empresa : '—' }}</td>
                                     <td>{{ $d->conductor !== null && $d->conductor !== '' ? $d->conductor : '—' }}</td>
                                     <td>{{ $d->placa !== null && $d->placa !== '' ? $d->placa : '—' }}</td>
                                     <td>{{ (int) ($d->lenguas_count ?? 0) }}</td>
+                                    <td><span class="estado-chip estado-chip--despachado">Despachado</span></td>
                                     <td>{{ $d->user?->name ?? '—' }}</td>
                                     <td>
                                         @if ((int) ($d->lenguas_count ?? 0) > 0)
@@ -371,6 +474,8 @@
                                                 <a
                                                     class="btn-pdf"
                                                     href="{{ route('entrega.conformidad.pdf', $d) }}"
+                                                    data-conformidad-action="1"
+                                                    data-despacho-id="{{ $d->id }}"
                                                     target="_blank"
                                                     rel="noopener noreferrer"
                                                     aria-label="Generar documento PDF de despacho"
@@ -381,6 +486,7 @@
                                                 <button
                                                     type="button"
                                                     class="btn-pdf js-manifest-png"
+                                                    data-conformidad-action="1"
                                                     data-json-url="{{ route('entrega.conformidad.destinos_manifest_json', $d) }}"
                                                     data-despacho-id="{{ $d->id }}"
                                                     aria-label="Descargar manifiesto de destinos como imagen PNG"
@@ -419,6 +525,12 @@
         <div id="manifiesto-png-staging" aria-hidden="true"></div>
 
         @if (! $despachos->isEmpty())
+            <script>
+                window.entregaConformidadAlistamientosEstadoUrl = @json(route('entrega.conformidad.alistamientos_estado', [], false));
+                window.entregaConformidadDespachosEstadoUrl = @json(route('entrega.conformidad.despachos_estado', [], false));
+                window.entregaConformidadTodosFlag = @json($viendoTodos ? 1 : 0);
+                window.entregaConformidadPage = @json((int) $despachos->currentPage());
+            </script>
             <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
             <script>
                 (function () {
@@ -615,6 +727,192 @@
                         ev.preventDefault();
                         descargarPng(url, id);
                     });
+                })();
+            </script>
+            <script>
+                (function () {
+                    var url = window.entregaConformidadAlistamientosEstadoUrl || '';
+                    var wrap = document.getElementById('alistamientos-wrap');
+                    var tbody = document.getElementById('alistamientos-tbody');
+                    var resumen = document.getElementById('alistamientos-resumen');
+                    if (!url || !wrap || !tbody || !resumen || typeof fetch !== 'function') {
+                        return;
+                    }
+                    function esc(s) {
+                        var d = document.createElement('div');
+                        d.textContent = s == null ? '' : String(s);
+                        return d.innerHTML;
+                    }
+                    function render(rows) {
+                        tbody.innerHTML = '';
+                        if (!Array.isArray(rows) || rows.length === 0) {
+                            wrap.style.display = 'none';
+                            resumen.style.display = 'none';
+                            return;
+                        }
+                        wrap.style.display = '';
+                        resumen.style.display = '';
+                        resumen.innerHTML = 'Alistamientos en curso: <strong>' + rows.length + '</strong>.';
+                        rows.forEach(function (r) {
+                            var tr = document.createElement('tr');
+                            var estadoClass = r.sin_avance ? 'estado-chip estado-chip--sin-avance' : 'estado-chip estado-chip--alistando';
+                            var estadoText = r.sin_avance ? 'Alistando (sin avance)' : 'Alistando';
+                            tr.innerHTML =
+                                '<td>' + esc(r.opened_at_text || '—') + '</td>' +
+                                '<td class="col-empresa">' + esc(r.empresa || '—') + '</td>' +
+                                '<td>' + esc(r.conductor || '—') + '</td>' +
+                                '<td>' + esc(r.placa || '—') + '</td>' +
+                                '<td><span class="' + estadoClass + '">' + estadoText + '</span></td>' +
+                                '<td>' + esc(r.user_name || '—') + '</td>' +
+                                '<td><span class="btn-pdf is-disabled" aria-disabled="true">En proceso</span></td>';
+                            tbody.appendChild(tr);
+                        });
+                    }
+                    function refresh() {
+                        fetch(url + '?_=' + Date.now(), {
+                            credentials: 'same-origin',
+                            headers: {
+                                Accept: 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                        })
+                            .then(function (res) { return res.json(); })
+                            .then(function (json) {
+                                if (!json || !json.ok) return;
+                                render(json.rows || []);
+                            })
+                            .catch(function () {});
+                    }
+                    refresh();
+                    window.setInterval(refresh, 7000);
+                })();
+            </script>
+            <script>
+                (function () {
+                    var tbody = document.getElementById('despachos-tbody');
+                    var url = window.entregaConformidadDespachosEstadoUrl || '';
+                    var todos = Number(window.entregaConformidadTodosFlag || 0) === 1 ? 1 : 0;
+                    var page = Number(window.entregaConformidadPage || 1);
+                    if (!tbody || !url || Number.isNaN(page) || page <= 0 || typeof fetch !== 'function') {
+                        return;
+                    }
+
+                    var knownIds = new Set();
+                    tbody.querySelectorAll('tr[data-despacho-id]').forEach(function (tr) {
+                        knownIds.add(Number(tr.getAttribute('data-despacho-id') || 0));
+                    });
+
+                    var pendingKey = 'entregaConformidad.pending';
+                    var reviewedKey = 'entregaConformidad.reviewed';
+                    var pending = new Set();
+                    var reviewed = new Set();
+                    try {
+                        var rawPending = JSON.parse(localStorage.getItem(pendingKey) || '[]');
+                        if (Array.isArray(rawPending)) {
+                            rawPending.forEach(function (x) { pending.add(Number(x)); });
+                        }
+                        var rawReviewed = JSON.parse(localStorage.getItem(reviewedKey) || '[]');
+                        if (Array.isArray(rawReviewed)) {
+                            rawReviewed.forEach(function (x) { reviewed.add(Number(x)); });
+                        }
+                    } catch (e) {}
+
+                    function saveSets() {
+                        try {
+                            localStorage.setItem(pendingKey, JSON.stringify(Array.from(pending)));
+                            localStorage.setItem(reviewedKey, JSON.stringify(Array.from(reviewed)));
+                        } catch (e) {}
+                    }
+
+                    function esc(s) {
+                        var d = document.createElement('div');
+                        d.textContent = s == null || String(s).trim() === '' ? '—' : String(s);
+                        return d.innerHTML;
+                    }
+
+                    function markReviewed(despachoId) {
+                        var id = Number(despachoId || 0);
+                        if (!id) return;
+                        pending.delete(id);
+                        reviewed.add(id);
+                        saveSets();
+                        var tr = tbody.querySelector('tr[data-despacho-id="' + id + '"]');
+                        if (tr) tr.classList.remove('row-nuevo');
+                    }
+
+                    document.addEventListener('click', function (ev) {
+                        var btn = ev.target.closest('[data-conformidad-action="1"]');
+                        if (!btn) return;
+                        markReviewed(btn.getAttribute('data-despacho-id'));
+                    });
+
+                    function render(rows) {
+                        if (!Array.isArray(rows)) return;
+                        tbody.innerHTML = '';
+                        rows.forEach(function (r) {
+                            var id = Number(r.id || 0);
+                            if (!id) return;
+                            if (!knownIds.has(id)) {
+                                knownIds.add(id);
+                                if (!reviewed.has(id) && Number(r.lenguas_count || 0) > 0) {
+                                    pending.add(id);
+                                }
+                            }
+
+                            var tr = document.createElement('tr');
+                            tr.setAttribute('data-despacho-id', String(id));
+                            if (pending.has(id) && Number(r.lenguas_count || 0) > 0) {
+                                tr.classList.add('row-nuevo');
+                            }
+
+                            var accionHtml = Number(r.lenguas_count || 0) > 0
+                                ? '<span class="acciones-despacho">' +
+                                  '<a class="btn-pdf" href="' + esc(r.pdf_url) + '" data-conformidad-action="1" data-despacho-id="' + id + '" target="_blank" rel="noopener noreferrer" aria-label="Generar documento PDF de despacho" title="Generar documento PDF">📄</a>' +
+                                  '<button type="button" class="btn-pdf js-manifest-png" data-conformidad-action="1" data-despacho-id="' + id + '" data-json-url="' + esc(r.destinos_json_url) + '" aria-label="Descargar manifiesto de destinos como imagen PNG" title="Descargar manifiesto de destinos (PNG)">🔑</button>' +
+                                  '</span>'
+                                : '<span class="btn-pdf is-disabled" aria-disabled="true">Sin lenguas</span>';
+
+                            var estadoHtml = '<span class="estado-chip estado-chip--despachado">Despachado</span>';
+                            if (pending.has(id) && Number(r.lenguas_count || 0) > 0) {
+                                estadoHtml += '<span class="chip-nuevo">Nuevo</span>';
+                            }
+
+                            tr.innerHTML =
+                                '<td>' + esc(r.realizado_at_text) + '</td>' +
+                                '<td class="col-empresa">' + esc(r.empresa) + '</td>' +
+                                '<td>' + esc(r.conductor) + '</td>' +
+                                '<td>' + esc(r.placa) + '</td>' +
+                                '<td>' + String(Number(r.lenguas_count || 0)) + '</td>' +
+                                '<td>' + estadoHtml + '</td>' +
+                                '<td>' + esc(r.user_name) + '</td>' +
+                                '<td>' + accionHtml + '</td>';
+                            tbody.appendChild(tr);
+                        });
+                        saveSets();
+                    }
+
+                    function refresh() {
+                        var u = new URL(String(url), window.location.href);
+                        u.searchParams.set('_', String(Date.now()));
+                        u.searchParams.set('todos', String(todos));
+                        u.searchParams.set('page', String(page));
+                        fetch(u.toString(), {
+                            credentials: 'same-origin',
+                            headers: {
+                                Accept: 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                        })
+                            .then(function (res) { return res.json(); })
+                            .then(function (json) {
+                                if (!json || !json.ok) return;
+                                render(json.rows || []);
+                            })
+                            .catch(function () {});
+                    }
+
+                    refresh();
+                    window.setInterval(refresh, 7000);
                 })();
             </script>
         @endif

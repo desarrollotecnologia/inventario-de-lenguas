@@ -97,6 +97,7 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 ### Otros
 
 - Checklist operativo completo: `docs/inventario/checklist-server.md`
+- Entrega de conformidad: alistamientos + despachos en tiempo real, fila NUEVA y modal interno de confirmación: `docs/entrega-conformidad.md`
 - Deploy resumido: `docs/inventario/deploy-server-205.md`
 
 ---

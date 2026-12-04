@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Despacho;
 use App\Models\IngresoLenguaLocal;
+use App\Support\DespachoAlistamientoEstado;
 use App\Support\DestinoEntregaParser;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -21,24 +22,76 @@ class EntregaConformidadController extends Controller
         $viendoTodos = $request->boolean('todos');
         $tz = (string) config('app.timezone', 'UTC');
         $inicioMes = Carbon::now($tz)->startOfMonth();
-        $finMes = Carbon::now($tz)->endOfMonth();
-
-        $query = Despacho::query()
-            ->with('user')
-            ->withCount('ingresos as lenguas_count')
-            ->orderByDesc('realizado_at')
-            ->orderByDesc('id');
-
-        if (! $viendoTodos) {
-            $query->whereBetween('realizado_at', [$inicioMes, $finMes]);
-        }
-
-        $despachos = $query->paginate(25)->withQueryString();
+        $despachos = $this->despachosBaseQuery($viendoTodos)->paginate(25)->withQueryString();
+        $alistamientos = DespachoAlistamientoEstado::active();
 
         return view('entrega-conformidad.index', [
             'despachos' => $despachos,
+            'alistamientos' => $alistamientos,
             'viendoTodos' => $viendoTodos,
             'mesEtiqueta' => $inicioMes->copy()->locale('es')->translatedFormat('F Y'),
+        ]);
+    }
+
+    public function despachosEstado(Request $request): JsonResponse
+    {
+        $viendoTodos = $request->boolean('todos');
+        $page = max(1, (int) $request->query('page', 1));
+        $tz = (string) config('app.timezone', 'UTC');
+
+        $despachos = $this->despachosBaseQuery($viendoTodos)
+            ->paginate(25, ['*'], 'page', $page)
+            ->withQueryString();
+
+        $rows = $despachos->map(static function (Despacho $d) use ($tz): array {
+            return [
+                'id' => (int) $d->id,
+                'realizado_at_text' => $d->realizado_at?->timezone($tz)->format('d/m/Y H:i') ?? '—',
+                'empresa' => (string) ($d->empresa ?? ''),
+                'conductor' => (string) ($d->conductor ?? ''),
+                'placa' => (string) ($d->placa ?? ''),
+                'lenguas_count' => (int) ($d->lenguas_count ?? 0),
+                'user_name' => (string) ($d->user?->name ?? ''),
+                'pdf_url' => route('entrega.conformidad.pdf', $d),
+                'destinos_json_url' => route('entrega.conformidad.destinos_manifest_json', $d),
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'ok' => true,
+            'rows' => $rows,
+            'meta' => [
+                'current_page' => $despachos->currentPage(),
+                'last_page' => $despachos->lastPage(),
+                'total' => $despachos->total(),
+            ],
+        ]);
+    }
+
+    public function alistamientosEstado(): JsonResponse
+    {
+        $tz = (string) config('app.timezone', 'UTC');
+        $rows = array_map(static function (array $a) use ($tz): array {
+            $openedAt = (string) ($a['opened_at'] ?? '');
+            $sinAvance = empty($a['activity_at']) || ((int) ($a['activity_count'] ?? 0) <= 0);
+
+            return [
+                'vehiculo_id' => (int) ($a['vehiculo_id'] ?? 0),
+                'empresa' => (string) ($a['empresa'] ?? ''),
+                'conductor' => (string) ($a['conductor'] ?? ''),
+                'placa' => (string) ($a['placa'] ?? ''),
+                'user_name' => (string) ($a['user_name'] ?? ''),
+                'opened_at_text' => $openedAt !== ''
+                    ? Carbon::parse($openedAt)->timezone($tz)->format('d/m/Y H:i')
+                    : '—',
+                'sin_avance' => $sinAvance,
+            ];
+        }, DespachoAlistamientoEstado::active());
+
+        return response()->json([
+            'ok' => true,
+            'count' => count($rows),
+            'rows' => array_values($rows),
         ]);
     }
 
@@ -271,5 +324,24 @@ class EntregaConformidadController extends Controller
         }
 
         return null;
+    }
+
+    private function despachosBaseQuery(bool $viendoTodos)
+    {
+        $tz = (string) config('app.timezone', 'UTC');
+        $inicioMes = Carbon::now($tz)->startOfMonth();
+        $finMes = Carbon::now($tz)->endOfMonth();
+
+        $query = Despacho::query()
+            ->with('user')
+            ->withCount('ingresos as lenguas_count')
+            ->orderByDesc('realizado_at')
+            ->orderByDesc('id');
+
+        if (! $viendoTodos) {
+            $query->whereBetween('realizado_at', [$inicioMes, $finMes]);
+        }
+
+        return $query;
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\Despacho\Concerns\ResuelveUsuarioVehiculoDespacho;
 use App\Models\Despacho;
 use App\Models\DespachoOperadorPlaca;
 use App\Services\Despacho\DespachoParteProductoVehiculoConsulta;
+use App\Support\DespachoAlistamientoEstado;
 use App\Support\DespachoInventarioMatch;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -95,6 +96,15 @@ class DespachoLenguasController extends Controller
 
         $checklistTotalConInv = count(array_filter($checklistLines, static fn (array $l): bool => $l['en_inventario']));
         $checklistSinInv = count(array_filter($checklistLines, static fn (array $l): bool => ! $l['en_inventario']));
+
+        // Marca el vehículo como "en alistamiento" (con TTL). Si no hay actividad real,
+        // se verá como "sin avance", útil cuando se abrió un checklist equivocado.
+        DespachoAlistamientoEstado::start((int) $vehiculo->id_vehiculo_asignado, [
+            'empresa' => $empresaPrefill,
+            'placa' => $placaPrefill,
+            'conductor' => $conductorPrefill,
+            'user_name' => (string) ($request->user()?->name ?? ''),
+        ]);
 
         return view('despacho-lenguas', array_merge($base, [
             'checklistMode' => true,

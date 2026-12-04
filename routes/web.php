@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\WorkcolbeefSsoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Decomisos\InspeccionSirtController;
 use App\Http\Controllers\Despacho\DespachoFinalizarInventarioController;
+use App\Http\Controllers\Despacho\DespachoAlistamientoEstadoController;
 use App\Http\Controllers\Despacho\DespachoLenguasController;
 use App\Http\Controllers\Despacho\DespachoOperadorPlacaStoreController;
 use App\Http\Controllers\Despacho\DespachoSeleccionPlacasController;
@@ -123,6 +124,8 @@ Route::middleware('auth')->group(function () {
             ->name('despacho.lookup.lengua_destino');
         Route::post('/despacho-de-lenguas/finalizar-inventario', DespachoFinalizarInventarioController::class)
             ->name('despacho.finalizar.inventario');
+        Route::post('/despacho-de-lenguas/alistamiento-estado', DespachoAlistamientoEstadoController::class)
+            ->name('despacho.alistamiento.estado');
         Route::post('/despacho-de-lenguas/operador-placa', DespachoOperadorPlacaStoreController::class)
             ->name('despacho.operador_placa.store');
     });
@@ -144,6 +147,10 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('module:entrega')->group(function () {
         Route::get('/entrega-de-conformidad', [EntregaConformidadController::class, 'index'])->name('entrega.conformidad');
+        Route::get('/entrega-de-conformidad/alistamientos-estado', [EntregaConformidadController::class, 'alistamientosEstado'])
+            ->name('entrega.conformidad.alistamientos_estado');
+        Route::get('/entrega-de-conformidad/despachos-estado', [EntregaConformidadController::class, 'despachosEstado'])
+            ->name('entrega.conformidad.despachos_estado');
         Route::get('/entrega-de-conformidad/avisos', [EntregaConformidadController::class, 'avisosNuevos'])
             ->name('entrega.conformidad.avisos');
         Route::get('/entrega-de-conformidad/{despacho}/pdf', [EntregaConformidadController::class, 'pdf'])

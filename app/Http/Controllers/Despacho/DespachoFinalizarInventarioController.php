@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Despacho\Concerns\ResuelveUsuarioVehiculoDespacho;
 use App\Models\Despacho;
 use App\Services\Despacho\DespachoParteProductoVehiculoConsulta;
+use App\Support\DespachoAlistamientoEstado;
 use App\Support\DespachoInventarioMatch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -169,6 +170,10 @@ class DespachoFinalizarInventarioController extends Controller
                 'realizado_at' => now()->timezone(config('app.timezone'))->format('H:i:s'),
                 'ts' => now()->getTimestamp(),
             ], now()->addHours(6));
+
+            if ($idVa > 0) {
+                DespachoAlistamientoEstado::close($idVa);
+            }
         }
 
         return response()->json([

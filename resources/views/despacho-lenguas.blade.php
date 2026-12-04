@@ -620,6 +620,66 @@
             .btn-close-modal:hover {
                 background: color-mix(in srgb, var(--brand-rose) 18%, transparent);
             }
+            .app-confirm-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 1100;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 1rem;
+                background: rgba(0, 0, 0, 0.68);
+                backdrop-filter: blur(3px);
+            }
+            .app-confirm-backdrop.is-open {
+                display: flex;
+            }
+            .app-confirm-dialog {
+                width: min(34rem, 96vw);
+                border-radius: 1rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 35%, transparent);
+                background: var(--welcome-surface);
+                box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+                padding: 1rem 1rem 0.85rem;
+            }
+            .app-confirm-title {
+                margin: 0 0 0.45rem;
+                font-size: 0.95rem;
+                font-weight: 750;
+            }
+            .app-confirm-body {
+                margin: 0;
+                white-space: pre-wrap;
+                line-height: 1.45;
+                font-size: 0.88rem;
+                color: color-mix(in srgb, var(--text) 92%, #fff);
+            }
+            .app-confirm-actions {
+                margin-top: 0.9rem;
+                display: flex;
+                justify-content: flex-end;
+                gap: 0.5rem;
+            }
+            .app-confirm-btn {
+                font-family: inherit;
+                cursor: pointer;
+                border-radius: 9999px;
+                padding: 0.42rem 0.95rem;
+                font-size: 0.84rem;
+                font-weight: 650;
+                border: 1px solid color-mix(in srgb, var(--brand-rose) 45%, transparent);
+                background: color-mix(in srgb, var(--brand-rose) 10%, transparent);
+                color: var(--brand-rose);
+            }
+            .app-confirm-btn--ok {
+                border-color: color-mix(in srgb, var(--brand-green) 50%, #fff);
+                color: #04261c;
+                background: linear-gradient(
+                    145deg,
+                    var(--brand-green),
+                    color-mix(in srgb, var(--brand-green) 72%, #1a5c40)
+                );
+            }
             @media (max-width: 640px) {
                 .page-bar {
                     flex-direction: column;
@@ -830,18 +890,11 @@
                     <h2 class="field-card__title">Código de lengua</h2>
                     <p class="field-card__text">
                         @if (! empty($checklistMode))
-                            Escanee o escriba el código y pulse <strong>Enter</strong>. Las filas del listado Colbeef
-                            pasan a <strong>verde (alistado)</strong> al leer un código que coincida y tenga inventario
-                            local. Si necesita <strong>añadir</strong> una lengua que no estaba en la lista, al pulsar
-                            <strong>Enter</strong> se agregará igual (inventario local). Use
-                            <strong class="hint-quitar">×</strong> para desmarcar.
-                            <strong>Operador</strong>, <strong>placa</strong> y <strong>conductor</strong> se rellenan
-                            desde la asignación Colbeef; puede corregir el conductor con el botón o a mano antes de
-                            <strong>Terminar despacho</strong>.
+                            Escanee y pulse <strong>Enter</strong>. Si coincide, queda <strong>alistado</strong>; si no
+                            está en la lista, se agrega. Use <strong class="hint-quitar">×</strong> para desmarcar.
                         @else
-                            Escanee o escriba el código y pulse <strong>Enter</strong>. Si agregó uno por error, use la
-                            <strong class="hint-quitar">×</strong> roja en la tabla para retirarlo de este despacho (sigue en
-                            inventario hasta que pulse <strong>Terminar despacho</strong> con la lista definitiva).
+                            Escanee y pulse <strong>Enter</strong>. Si se equivoca, use
+                            <strong class="hint-quitar">×</strong> para quitar el código.
                         @endif
                     </p>
                     <input
@@ -1055,6 +1108,17 @@
             </div>
         </div>
 
+        <div class="app-confirm-backdrop" id="app-confirm-backdrop" role="presentation" aria-hidden="true" hidden>
+            <div class="app-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="app-confirm-title">
+                <h2 class="app-confirm-title" id="app-confirm-title">Confirmar despacho</h2>
+                <p class="app-confirm-body" id="app-confirm-body"></p>
+                <div class="app-confirm-actions">
+                    <button type="button" class="app-confirm-btn" id="app-confirm-cancel">Cancelar</button>
+                    <button type="button" class="app-confirm-btn app-confirm-btn--ok" id="app-confirm-ok">Aceptar</button>
+                </div>
+            </div>
+        </div>
+
         <script>
             window.despachoVehiculosUrl = @json(route('despacho.lookup.vehiculos', [], false));
             window.despachoLenguaDestinoUrl = @json(route('despacho.lookup.lengua_destino', [], false));
@@ -1064,6 +1128,7 @@
             window.despachoSeleccionUrl = @json(route('despacho.lenguas'));
             window.despachoCodigoBarrasSuffixDigitos = {{ (int) config('despacho.codigo_barras_suffix_digitos', 4) }};
             window.despachoChecklistVehicleId = @json($checklistVehicleId ?? null);
+            window.despachoAlistamientoEstadoUrl = @json(route('despacho.alistamiento.estado', [], false));
         </script>
         <script>
             (function () {
@@ -1683,9 +1748,95 @@
                 var totalEl = document.getElementById('total-lenguas');
                 var totalValidadasEl = document.getElementById('total-validadas-checklist');
                 var btnTerminar = document.getElementById('btn-terminar');
+                var appConfirmBackdrop = document.getElementById('app-confirm-backdrop');
+                var appConfirmBody = document.getElementById('app-confirm-body');
+                var appConfirmOk = document.getElementById('app-confirm-ok');
+                var appConfirmCancel = document.getElementById('app-confirm-cancel');
                 var codes = new Set();
                 var agregarEnCurso = false;
                 var finalizarEnCurso = false;
+                var alistamientoPingTimer = null;
+
+                function csrfTokenLocal() {
+                    var meta = document.querySelector('meta[name="csrf-token"]');
+                    if (meta && meta.getAttribute('content')) {
+                        return meta.getAttribute('content');
+                    }
+                    var formToken = document.querySelector('#form-despacho [name="_token"]');
+                    return formToken ? formToken.value : '';
+                }
+
+                function appConfirm(message) {
+                    if (!appConfirmBackdrop || !appConfirmBody || !appConfirmOk || !appConfirmCancel) {
+                        return Promise.resolve(confirm(message));
+                    }
+                    return new Promise(function (resolve) {
+                        var closed = false;
+                        function cleanup(result) {
+                            if (closed) return;
+                            closed = true;
+                            appConfirmBackdrop.classList.remove('is-open');
+                            appConfirmBackdrop.hidden = true;
+                            appConfirmBackdrop.setAttribute('hidden', 'hidden');
+                            appConfirmBackdrop.setAttribute('aria-hidden', 'true');
+                            appConfirmOk.removeEventListener('click', onOk);
+                            appConfirmCancel.removeEventListener('click', onCancel);
+                            appConfirmBackdrop.removeEventListener('click', onBackdrop);
+                            document.removeEventListener('keydown', onKeydown);
+                            resolve(result);
+                        }
+                        function onOk() { cleanup(true); }
+                        function onCancel() { cleanup(false); }
+                        function onBackdrop(e) {
+                            if (e.target === appConfirmBackdrop) cleanup(false);
+                        }
+                        function onKeydown(e) {
+                            if (e.key === 'Escape') cleanup(false);
+                        }
+                        appConfirmBody.textContent = String(message || '');
+                        appConfirmBackdrop.hidden = false;
+                        appConfirmBackdrop.removeAttribute('hidden');
+                        appConfirmBackdrop.setAttribute('aria-hidden', 'false');
+                        appConfirmBackdrop.classList.add('is-open');
+                        appConfirmOk.addEventListener('click', onOk);
+                        appConfirmCancel.addEventListener('click', onCancel);
+                        appConfirmBackdrop.addEventListener('click', onBackdrop);
+                        document.addEventListener('keydown', onKeydown);
+                        appConfirmOk.focus();
+                    });
+                }
+
+                function reportarAlistamiento(action) {
+                    if (!esChecklist) {
+                        return;
+                    }
+                    var urlEstado = window.despachoAlistamientoEstadoUrl || '';
+                    if (!urlEstado) {
+                        return;
+                    }
+                    var token = csrfTokenLocal();
+                    if (!token) {
+                        return;
+                    }
+                    var vid = Number(checklistVidRaw || 0);
+                    if (!vid || Number.isNaN(vid) || vid <= 0) {
+                        return;
+                    }
+                    var fd = new FormData();
+                    fd.append('_token', token);
+                    fd.append('id_vehiculo_asignado', String(vid));
+                    fd.append('action', action);
+                    fetch(urlEstado, {
+                        method: 'POST',
+                        body: fd,
+                        credentials: 'same-origin',
+                        keepalive: action === 'close',
+                        headers: {
+                            Accept: 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    }).catch(function () {});
+                }
 
                 /** Campo código siempre editable; foco estable tras Enter/async en móvil (evita disabled + focus). */
                 function scheduleFocusCodigo() {
@@ -1813,6 +1964,7 @@
                     checklistMarcarTotal();
                     checklistActualizarBotonTerminar();
                     scheduleFocusCodigo();
+                    reportarAlistamiento('activity');
                 }
 
                 async function checklistOnScanEnter() {
@@ -1825,6 +1977,7 @@
                         scheduleFocusCodigo();
                         return;
                     }
+                    reportarAlistamiento('activity');
                     var candidatos = [];
                     tbody.querySelectorAll('tr[data-checklist-row="1"][data-en-inv="1"][data-alistado="0"]').forEach(
                         function (tr) {
@@ -1966,6 +2119,7 @@
                         inputCodigo.value = '';
                         checklistMarcarTotal();
                         checklistActualizarBotonTerminar();
+                        reportarAlistamiento('activity');
                     } catch (err) {
                         alert('No se pudo consultar el inventario local. Revise la sesión o la red.');
                     } finally {
@@ -2226,10 +2380,20 @@
                     }
                     inputCodigo.value = '';
                     actualizarTotal();
+                    if (esChecklist) {
+                        reportarAlistamiento('activity');
+                    }
                 }
 
                 if (esChecklist) {
                     checklistBindFilas();
+                    reportarAlistamiento('heartbeat');
+                    alistamientoPingTimer = window.setInterval(function () {
+                        reportarAlistamiento('heartbeat');
+                    }, 45000);
+                    window.addEventListener('beforeunload', function () {
+                        reportarAlistamiento('close');
+                    });
                     inputCodigo.addEventListener('keydown', function (e) {
                         if (e.key === 'Enter') {
                             e.preventDefault();
@@ -2299,11 +2463,7 @@
                         '¿Confirma terminar el despacho con ' +
                         nCodigos +
                         ' lengua(s)?\n\nSe darán de baja del inventario local los registros cuyo id de producto coincida con cada código de la lista.';
-                    if (esChecklist) {
-                        msgConfirm +=
-                            '\n\nEl servidor exige incluir al menos todos los códigos del checklist Colbeef de este vehículo; puede haber códigos adicionales.';
-                    }
-                    if (!confirm(msgConfirm)) {
+                    if (!(await appConfirm(msgConfirm))) {
                         return;
                     }
                     var urlFin = window.despachoFinalizarInventarioUrl || '';
@@ -2371,6 +2531,13 @@
                         // Logístico / operación: cerrar y seguir alistamiento (sin sonido ni PDF).
                         // El Auxiliar escucha el aviso en Entrega de conformidad.
                         if (json.redirect_url) {
+                            if (esChecklist) {
+                                if (alistamientoPingTimer) {
+                                    window.clearInterval(alistamientoPingTimer);
+                                    alistamientoPingTimer = null;
+                                }
+                                reportarAlistamiento('close');
+                            }
                             window.location.href = json.redirect_url;
                             return;
                         }
