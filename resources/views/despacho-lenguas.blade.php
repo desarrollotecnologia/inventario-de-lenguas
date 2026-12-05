@@ -1817,8 +1817,13 @@
                     return { total: total, alistadas: alistadas };
                 }
 
+                var alistamientoCerrado = false;
+
                 function reportarAlistamiento(action) {
                     if (!esChecklist) {
+                        return;
+                    }
+                    if (action === 'close' && alistamientoCerrado) {
                         return;
                     }
                     var urlEstado = window.despachoAlistamientoEstadoUrl || '';
@@ -1833,6 +1838,13 @@
                     if (!vid || Number.isNaN(vid) || vid <= 0) {
                         return;
                     }
+                    if (action === 'close') {
+                        alistamientoCerrado = true;
+                        if (alistamientoPingTimer) {
+                            window.clearInterval(alistamientoPingTimer);
+                            alistamientoPingTimer = null;
+                        }
+                    }
                     var prog = progresoChecklistAlistamiento();
                     var fd = new FormData();
                     fd.append('_token', token);
@@ -1840,6 +1852,13 @@
                     fd.append('action', action);
                     fd.append('lenguas_total', String(prog.total));
                     fd.append('lenguas_alistadas', String(prog.alistadas));
+                    if (action === 'close' && typeof navigator.sendBeacon === 'function') {
+                        try {
+                            if (navigator.sendBeacon(urlEstado, fd)) {
+                                return;
+                            }
+                        } catch (eBeacon) {}
+                    }
                     fetch(urlEstado, {
                         method: 'POST',
                         body: fd,
@@ -2404,11 +2423,17 @@
                     checklistBindFilas();
                     reportarAlistamiento('heartbeat');
                     alistamientoPingTimer = window.setInterval(function () {
-                        reportarAlistamiento('heartbeat');
+                        if (!alistamientoCerrado) {
+                            reportarAlistamiento('heartbeat');
+                        }
                     }, 5000);
-                    window.addEventListener('beforeunload', function () {
+                    function cerrarAlistamientoAlSalir() {
                         reportarAlistamiento('close');
-                    });
+                    }
+                    // pagehide + beforeunload: al salir del checklist (Volver, otra ruta, cerrar pestaña).
+                    // No usar visibilitychange: cambiar de pestaña no debe cerrar el alistamiento.
+                    window.addEventListener('pagehide', cerrarAlistamientoAlSalir);
+                    window.addEventListener('beforeunload', cerrarAlistamientoAlSalir);
                     inputCodigo.addEventListener('keydown', function (e) {
                         if (e.key === 'Enter') {
                             e.preventDefault();

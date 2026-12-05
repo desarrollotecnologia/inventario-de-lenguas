@@ -121,10 +121,16 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Menú de cuenta → enlace **Work** (verde) **Colbeef** (rojo) → `http://192.168.20.205:8000/site.html`.
 - Doc: `docs/roles-y-modulos.md`
 
+### Entrega de conformidad / alistamientos
+
+- Fix filas fantasma «Alistando (sin avance)» vacías tras salir del checklist: `close` fiable (`pagehide` + `sendBeacon`); heartbeat ya no recrea sesión cerrada; limpieza si no hay heartbeat ~2 min.
+- Tras pull: `php artisan view:clear` (no requiere migrate).
+- Doc: `docs/entrega-conformidad.md`
+
 ### Otros
 
 - Checklist operativo completo: `docs/inventario/checklist-server.md`
-- Entrega de conformidad: alistamientos + despachos en tiempo real, fila NUEVA y modal interno de confirmación: `docs/entrega-conformidad.md`
+- Entrega de conformidad (tiempo real + NUEVO + modal): `docs/entrega-conformidad.md`
 - Dashboard KPIs / propietarios / Volver: `docs/inventario/dashboard.md`
 - Deploy resumido: `docs/inventario/deploy-server-205.md`
 
@@ -139,5 +145,6 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 5. **Dashboard** → KPI Devoluciones (si hay stock) + paneles Propietarios por vencer / vencidas
 6. **Inventario** → filtrar Id producto → **Aplicar**; chip **Devoluciones**
 7. **Decomisos** → sugerencias al escribir código; columna **Fecha de beneficio**
+8. **Entrega de conformidad** → abrir checklist y salir con Volver: la fila de «Alistamientos en curso» debe desaparecer (no quedar vacía)
 
 Si algo falla, revisar en este orden: Nginx `try_files` → `APP_URL=http://192.168.20.205:8007` → `view:clear` / `route:clear` → docs enlazados arriba.

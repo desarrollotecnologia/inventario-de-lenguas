@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\Cache;
 final class DespachoAlistamientoEstado
 {
     private const TTL_MINUTES = 30;
+
+    /** Sin heartbeat reciente se oculta (salida del checklist o sesión abandonada). */
+    private const STALE_SECONDS = 120;
+
     private const REGISTRY_KEY = 'despacho.alistamiento.ids';
 
     public static function start(int $vehiculoId, array $meta = []): void
@@ -42,13 +46,10 @@ final class DespachoAlistamientoEstado
             return;
         }
 
+        // No recrear tras close: un heartbeat tardío sin meta dejaba filas fantasma vacías.
         $payload = Cache::get(self::key($vehiculoId));
         if (! is_array($payload)) {
-            self::start($vehiculoId, $progress);
-            $payload = Cache::get(self::key($vehiculoId));
-            if (! is_array($payload)) {
-                return;
-            }
+            return;
         }
 
         $payload['heartbeat_at'] = now()->toIso8601String();
@@ -66,13 +67,10 @@ final class DespachoAlistamientoEstado
             return;
         }
 
+        // Igual que heartbeat: solo actualiza sesiones abiertas por start() del checklist.
         $payload = Cache::get(self::key($vehiculoId));
         if (! is_array($payload)) {
-            self::start($vehiculoId, $progress);
-            $payload = Cache::get(self::key($vehiculoId));
-            if (! is_array($payload)) {
-                return;
-            }
+            return;
         }
 
         $now = now()->toIso8601String();
@@ -115,6 +113,7 @@ final class DespachoAlistamientoEstado
 
         $rows = [];
         $aliveIds = [];
+        $nowTs = now()->getTimestamp();
         foreach ($ids as $raw) {
             $id = (int) $raw;
             if ($id <= 0) {
@@ -122,6 +121,11 @@ final class DespachoAlistamientoEstado
             }
             $payload = Cache::get(self::key($id));
             if (! is_array($payload)) {
+                continue;
+            }
+
+            if (self::isStale($payload, $nowTs)) {
+                Cache::forget(self::key($id));
                 continue;
             }
 
@@ -147,6 +151,25 @@ final class DespachoAlistamientoEstado
     private static function key(int $vehiculoId): string
     {
         return 'despacho.alistamiento.vehiculo.'.$vehiculoId;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private static function isStale(array $payload, int $nowTs): bool
+    {
+        $hb = trim((string) ($payload['heartbeat_at'] ?? $payload['opened_at'] ?? ''));
+        if ($hb === '') {
+            return true;
+        }
+
+        try {
+            $hbTs = \Carbon\Carbon::parse($hb)->getTimestamp();
+        } catch (\Throwable) {
+            return true;
+        }
+
+        return ($nowTs - $hbTs) > self::STALE_SECONDS;
     }
 
     /**

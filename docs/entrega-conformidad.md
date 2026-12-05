@@ -20,6 +20,9 @@ Mejorar visibilidad operativa sin recargar:
   - `Alistando (sin avance)` cuando abrieron checklist pero no escanearon/actuaron.
 - Columna **Lenguas**: `alistadas/total` del checklist del vehículo, actualizada en tiempo real al escanear.
 - Al terminar despacho se cierra automáticamente el alistamiento.
+- Al **salir del checklist** (Volver / cambiar de pantalla / cerrar pestaña) se envía `close` (`pagehide` + `sendBeacon`) y la fila desaparece.
+- Un heartbeat tardío **no** recrea el alistamiento (evitaba filas vacías «fantasma»).
+- Si no hay heartbeat en ~2 min, la fila se considera abandonada y se limpia del listado.
 
 ### 2) Despachos (tabla principal)
 
