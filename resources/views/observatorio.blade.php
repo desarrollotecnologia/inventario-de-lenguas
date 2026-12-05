@@ -311,31 +311,74 @@
                 opacity: 0.7;
             }
             .time-chart {
+                --chart-line: color-mix(in srgb, var(--brand-green) 14%, transparent);
+                position: relative;
                 display: flex;
                 align-items: flex-end;
-                gap: 0.28rem;
-                min-height: 11rem;
-                height: 11rem;
-                padding: 0.15rem 0.1rem 0;
+                gap: 0;
+                min-height: 12.5rem;
+                height: 12.5rem;
+                padding: 0.35rem 0.35rem 0;
                 overflow-x: auto;
+                border-radius: 0.85rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 22%, transparent);
+                background:
+                    linear-gradient(180deg, rgba(124, 232, 173, 0.05), transparent 42%),
+                    rgba(0, 0, 0, 0.28);
+            }
+            .time-chart::before {
+                content: "";
+                position: absolute;
+                inset: 1.55rem 0.55rem 2.15rem;
+                pointer-events: none;
+                background-image:
+                    linear-gradient(to top, var(--chart-line) 1px, transparent 1px);
+                background-size: 100% 25%;
+                background-position: bottom;
+                opacity: 0.9;
+            }
+            .time-chart--users {
+                --chart-line: color-mix(in srgb, var(--brand-rose) 16%, transparent);
+                background:
+                    linear-gradient(180deg, rgba(249, 223, 248, 0.06), transparent 42%),
+                    rgba(0, 0, 0, 0.28);
             }
             .time-col {
+                position: relative;
+                z-index: 1;
                 flex: 1 1 0;
-                min-width: 1.35rem;
-                max-width: 2.75rem;
+                min-width: 1.2rem;
+                max-width: 2.6rem;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: flex-end;
-                gap: 0.28rem;
+                gap: 0.35rem;
                 height: 100%;
+                padding: 0 0.05rem;
             }
             .time-val {
-                font-size: 0.62rem;
-                font-weight: 700;
+                font-size: 0.6rem;
+                font-weight: 800;
                 font-variant-numeric: tabular-nums;
-                opacity: 0.75;
+                letter-spacing: 0.01em;
+                opacity: 0;
                 min-height: 0.85rem;
+                color: color-mix(in srgb, var(--text) 88%, transparent);
+                transition: opacity 0.2s ease;
+            }
+            .time-col.has-value .time-val,
+            .time-col:hover .time-val,
+            .time-col.is-peak .time-val {
+                opacity: 0.9;
+            }
+            .time-col.is-peak .time-val {
+                color: var(--brand-green);
+                opacity: 1;
+            }
+            .time-chart--users .time-col.is-peak .time-val,
+            .time-chart--users .time-col.has-value .time-val {
+                color: color-mix(in srgb, var(--brand-rose) 90%, #fff);
             }
             .time-bar-wrap {
                 flex: 1 1 auto;
@@ -343,35 +386,87 @@
                 display: flex;
                 align-items: flex-end;
                 justify-content: center;
+                min-height: 0;
             }
-            .time-bar {
-                width: 72%;
-                max-width: 1.35rem;
+            .time-stem {
+                position: relative;
+                width: 2px;
                 height: 0;
-                border-radius: 0.35rem 0.35rem 0.15rem 0.15rem;
-                background: linear-gradient(180deg, var(--brand-green), color-mix(in srgb, var(--brand-green) 45%, #0a2e20));
-                transition: height 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+                border-radius: 9999px;
+                background: linear-gradient(
+                    180deg,
+                    color-mix(in srgb, var(--brand-green) 95%, #fff),
+                    color-mix(in srgb, var(--brand-green) 28%, transparent)
+                );
+                transition: height 0.75s cubic-bezier(0.22, 1, 0.36, 1);
             }
-            .time-bar--users {
-                background: linear-gradient(180deg, var(--brand-rose), color-mix(in srgb, var(--brand-rose) 45%, #5a2a4e));
+            .time-stem--users {
+                background: linear-gradient(
+                    180deg,
+                    color-mix(in srgb, var(--brand-rose) 95%, #fff),
+                    color-mix(in srgb, var(--brand-rose) 28%, transparent)
+                );
+            }
+            .time-dot {
+                position: absolute;
+                top: 0;
+                left: 50%;
+                width: 0.55rem;
+                height: 0.55rem;
+                border-radius: 50%;
+                transform: translate(-50%, -50%);
+                background: var(--brand-green);
+                box-shadow:
+                    0 0 0 3px color-mix(in srgb, var(--brand-green) 18%, transparent),
+                    0 4px 12px rgba(0, 0, 0, 0.35);
+            }
+            .time-stem--users .time-dot {
+                background: var(--brand-rose);
+                box-shadow:
+                    0 0 0 3px color-mix(in srgb, var(--brand-rose) 20%, transparent),
+                    0 4px 12px rgba(0, 0, 0, 0.35);
+            }
+            .time-col.is-zero .time-stem {
+                opacity: 0.28;
+            }
+            .time-col.is-zero .time-dot {
+                width: 0.35rem;
+                height: 0.35rem;
+                opacity: 0.55;
+                box-shadow: none;
+            }
+            .time-col.is-peak .time-dot {
+                width: 0.72rem;
+                height: 0.72rem;
+                background: #fff;
+                box-shadow:
+                    0 0 0 3px var(--brand-green),
+                    0 0 18px color-mix(in srgb, var(--brand-green) 55%, transparent);
+            }
+            .time-chart--users .time-col.is-peak .time-dot {
+                box-shadow:
+                    0 0 0 3px var(--brand-rose),
+                    0 0 18px color-mix(in srgb, var(--brand-rose) 55%, transparent);
             }
             .time-label {
-                font-size: 0.58rem;
+                font-size: 0.56rem;
                 font-weight: 700;
-                letter-spacing: 0.02em;
-                opacity: 0.62;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                opacity: 0.48;
                 white-space: nowrap;
-                transform: rotate(-35deg);
-                transform-origin: center top;
-                margin-top: 0.15rem;
-                height: 1.5rem;
+                height: 1.1rem;
+                line-height: 1.1rem;
             }
-            .time-col.is-peak .time-bar {
-                box-shadow: 0 0 0 1px color-mix(in srgb, #fff 35%, transparent);
+            .time-col.has-value .time-label,
+            .time-col.is-peak .time-label {
+                opacity: 0.82;
             }
-            .time-col.is-peak .time-val {
+            .time-col.is-peak .time-label {
                 color: var(--brand-green);
-                opacity: 1;
+            }
+            .time-chart--users .time-col.is-peak .time-label {
+                color: var(--brand-rose);
             }
             @media (max-width: 980px) {
                 .pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -382,10 +477,11 @@
                 .pulse { grid-template-columns: 1fr; }
                 .heat-row { grid-template-columns: 1fr auto; }
                 .heat-track { grid-column: 1 / -1; }
-                .time-col { min-width: 1.1rem; }
+                .time-col { min-width: 1rem; }
+                .time-val { font-size: 0.54rem; }
             }
             @media (prefers-reduced-motion: reduce) {
-                .heat-fill, .rank-bar > i, .time-bar { transition: none; }
+                .heat-fill, .rank-bar > i, .time-stem { transition: none; }
             }
         </style>
     </head>
@@ -454,11 +550,17 @@
                                 @php
                                     $h = (int) round(($punto['entradas'] / $maxSerieEntradas) * 100);
                                     $esPico = $punto['etiqueta'] === $picoEtiqueta && $punto['entradas'] === $picoEntradas && $picoEntradas > 0;
+                                    $tieneValor = $punto['entradas'] > 0;
                                 @endphp
-                                <div class="time-col {{ $esPico ? 'is-peak' : '' }}" title="{{ $punto['etiqueta'] }}: {{ $punto['entradas'] }} entrada(s)">
-                                    <span class="time-val">{{ $punto['entradas'] > 0 ? $punto['entradas'] : '' }}</span>
+                                <div
+                                    class="time-col {{ $esPico ? 'is-peak' : '' }} {{ $tieneValor ? 'has-value' : 'is-zero' }}"
+                                    title="{{ $punto['etiqueta'] }}: {{ $punto['entradas'] }} entrada(s)"
+                                >
+                                    <span class="time-val">{{ $tieneValor ? $punto['entradas'] : '' }}</span>
                                     <div class="time-bar-wrap">
-                                        <div class="time-bar js-bar-h" data-height="{{ max($punto['entradas'] > 0 ? 8 : 2, $h) }}"></div>
+                                        <div class="time-stem js-bar-h" data-height="{{ max($tieneValor ? 10 : 3, $h) }}">
+                                            <i class="time-dot" aria-hidden="true"></i>
+                                        </div>
                                     </div>
                                     <span class="time-label">{{ $punto['etiqueta'] }}</span>
                                 </div>
@@ -476,15 +578,22 @@
                     @if (collect($serieTemporal)->sum('usuarios') === 0)
                         <p class="empty">Sin usuarios activos en la serie temporal.</p>
                     @else
-                        <div class="time-chart" role="img" aria-label="Gráfico de usuarios distintos en el tiempo">
+                        <div class="time-chart time-chart--users" role="img" aria-label="Gráfico de usuarios distintos en el tiempo">
                             @foreach ($serieTemporal as $punto)
                                 @php
                                     $h = (int) round(($punto['usuarios'] / $maxSerieUsuarios) * 100);
+                                    $tieneValor = $punto['usuarios'] > 0;
+                                    $esPicoUsuarios = $tieneValor && $punto['usuarios'] === $maxSerieUsuarios;
                                 @endphp
-                                <div class="time-col" title="{{ $punto['etiqueta'] }}: {{ $punto['usuarios'] }} usuario(s)">
-                                    <span class="time-val">{{ $punto['usuarios'] > 0 ? $punto['usuarios'] : '' }}</span>
+                                <div
+                                    class="time-col {{ $esPicoUsuarios ? 'is-peak' : '' }} {{ $tieneValor ? 'has-value' : 'is-zero' }}"
+                                    title="{{ $punto['etiqueta'] }}: {{ $punto['usuarios'] }} usuario(s)"
+                                >
+                                    <span class="time-val">{{ $tieneValor ? $punto['usuarios'] : '' }}</span>
                                     <div class="time-bar-wrap">
-                                        <div class="time-bar time-bar--users js-bar-h" data-height="{{ max($punto['usuarios'] > 0 ? 8 : 2, $h) }}"></div>
+                                        <div class="time-stem time-stem--users js-bar-h" data-height="{{ max($tieneValor ? 10 : 3, $h) }}">
+                                            <i class="time-dot" aria-hidden="true"></i>
+                                        </div>
                                     </div>
                                     <span class="time-label">{{ $punto['etiqueta'] }}</span>
                                 </div>

@@ -267,6 +267,46 @@
                 background: color-mix(in srgb, var(--brand-green) 18%, transparent);
                 border-color: var(--brand-green);
             }
+
+            /* Portal WorkColbeef: secundario al login, marca dual verde/rojo */
+            .welcome-btn--workcolbeef {
+                gap: 0.15rem;
+                padding: 0.62rem 1.45rem;
+                background:
+                    linear-gradient(135deg, color-mix(in srgb, var(--brand-green) 14%, transparent), color-mix(in srgb, #ef4444 10%, transparent)),
+                    rgba(0, 0, 0, 0.28);
+                border: 1px solid transparent;
+                background-clip: padding-box;
+                box-shadow:
+                    0 0 0 1px color-mix(in srgb, var(--brand-green) 35%, #ef4444 35%),
+                    0 8px 28px rgba(0, 0, 0, 0.35);
+            }
+
+            .welcome-btn--workcolbeef:hover {
+                transform: translateY(-1px);
+                background:
+                    linear-gradient(135deg, color-mix(in srgb, var(--brand-green) 22%, transparent), color-mix(in srgb, #ef4444 16%, transparent)),
+                    rgba(0, 0, 0, 0.32);
+                box-shadow:
+                    0 0 0 1px color-mix(in srgb, var(--brand-green) 50%, #ef4444 40%),
+                    0 12px 36px rgba(0, 0, 0, 0.4);
+            }
+
+            .welcome-btn--workcolbeef:focus-visible {
+                outline-color: color-mix(in srgb, var(--brand-green) 55%, #ef4444);
+            }
+
+            .welcome-brand-work {
+                color: var(--brand-green);
+                font-weight: 800;
+                letter-spacing: 0.01em;
+            }
+
+            .welcome-brand-colbeef {
+                color: #ef4444;
+                font-weight: 800;
+                letter-spacing: 0.01em;
+            }
         </style>
 
         <!-- Fonts -->
@@ -329,6 +369,13 @@
                             </a>
                         @endif
                     @endauth
+                    <a
+                        href="http://192.168.20.205:8000/site.html"
+                        class="welcome-btn welcome-btn--workcolbeef"
+                        title="Ir al portal WorkColbeef"
+                    >
+                        <span class="welcome-brand-work">Work</span><span class="welcome-brand-colbeef">Colbeef</span>
+                    </a>
                 </div>
             </div>
         </div>
