@@ -144,6 +144,28 @@
                 margin-top: 1.25rem;
                 font-size: 0.875rem;
                 color: var(--brand-rose);
+                text-decoration: none;
+            }
+            .back:hover { text-decoration: underline; }
+            .forgot-link {
+                display: block;
+                text-align: center;
+                margin: 0.85rem 0 0;
+                font-size: 0.82rem;
+                font-weight: 600;
+                color: color-mix(in srgb, var(--brand-green) 85%, #fff);
+                text-decoration: none;
+            }
+            .forgot-link:hover { text-decoration: underline; }
+            .flash-ok {
+                margin: 0 0 1rem;
+                padding: 0.65rem 0.75rem;
+                border-radius: 0.5rem;
+                font-size: 0.82rem;
+                line-height: 1.45;
+                color: #e8fff4;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 45%, transparent);
+                background: color-mix(in srgb, var(--brand-green) 12%, rgba(0, 0, 0, 0.35));
             }
         </style>
     </head>
@@ -154,6 +176,9 @@
 
             @if (session('account_inactive'))
                 <p class="flash-info" role="alert">{{ session('account_inactive') }}</p>
+            @endif
+            @if (session('status'))
+                <p class="flash-ok" role="status">{{ session('status') }}</p>
             @endif
 
             <form method="POST" action="{{ route('login') }}" novalidate>
@@ -211,6 +236,7 @@
                 <button type="submit">Entrar</button>
             </form>
 
+            <a class="forgot-link" href="{{ route('password.request') }}">¿Olvidaste tu contraseña?</a>
             <a class="back" href="{{ url('/') }}">Volver al inicio</a>
         </div>
 

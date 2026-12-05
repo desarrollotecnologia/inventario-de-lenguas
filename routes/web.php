@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ForcedPasswordChangeController;
+use App\Http\Controllers\Auth\NewPasswordController;
+use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\WorkcolbeefSsoController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Decomisos\InspeccionSirtController;
@@ -32,6 +34,12 @@ Route::get('/', function () {
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store']);
+
+    Route::get('/olvide-contrasena', [PasswordResetLinkController::class, 'create'])->name('password.request');
+    Route::post('/olvide-contrasena', [PasswordResetLinkController::class, 'store'])->name('password.email');
+    Route::get('/restablecer-contrasena/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/restablecer-contrasena', [NewPasswordController::class, 'store'])->name('password.update');
+
     Route::get('/auth/sso/workcolbeef', WorkcolbeefSsoController::class)->name('auth.workcolbeef');
 });
 

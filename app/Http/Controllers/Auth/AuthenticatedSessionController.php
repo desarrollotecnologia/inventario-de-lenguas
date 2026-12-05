@@ -34,7 +34,7 @@ class AuthenticatedSessionController extends Controller
 
         if (! Auth::attempt(array_merge($credentials, ['is_active' => true]), $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'username' => __('auth.failed'),
+                'username' => 'Usuario o contraseña incorrectos.',
             ]);
         }
 

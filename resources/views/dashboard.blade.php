@@ -310,13 +310,32 @@
             .stack-fill--warn { background: var(--warn); }
             .stack-fill--danger { background: var(--danger); }
             .chart {
+                --chart-line: color-mix(in srgb, var(--brand-green) 14%, transparent);
+                position: relative;
                 display: flex;
                 align-items: flex-end;
-                gap: 0.45rem;
-                height: 9.5rem;
-                padding-top: 0.35rem;
+                gap: 0;
+                height: 11rem;
+                padding: 0.35rem 0.4rem 0;
+                overflow: hidden;
+                border-radius: 0.85rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 22%, transparent);
+                background:
+                    linear-gradient(180deg, rgba(124, 232, 173, 0.06), transparent 45%),
+                    rgba(0, 0, 0, 0.28);
+            }
+            .chart::before {
+                content: "";
+                position: absolute;
+                inset: 1.45rem 0.45rem 2rem;
+                pointer-events: none;
+                background-image: linear-gradient(to top, var(--chart-line) 1px, transparent 1px);
+                background-size: 100% 25%;
+                background-position: bottom;
             }
             .chart-col {
+                position: relative;
+                z-index: 1;
                 flex: 1;
                 display: flex;
                 flex-direction: column;
@@ -326,8 +345,12 @@
                 height: 100%;
                 justify-content: flex-end;
                 cursor: pointer;
-                border-radius: 0.5rem;
-                padding: 0.15rem;
+                border: none;
+                background: transparent;
+                color: inherit;
+                font: inherit;
+                border-radius: 0.55rem;
+                padding: 0.2rem 0.1rem;
                 transition: background 0.15s ease;
             }
             .chart-col:hover,
@@ -340,33 +363,87 @@
                 display: flex;
                 align-items: flex-end;
                 justify-content: center;
+                min-height: 0;
             }
-            .chart-bar {
-                width: 70%;
-                max-width: 2rem;
+            .chart-stem {
+                position: relative;
+                width: 2px;
                 height: 0;
-                border-radius: 6px 6px 2px 2px;
-                background: linear-gradient(180deg, var(--brand-green), color-mix(in srgb, var(--brand-rose) 45%, #1a5c40));
-                min-height: 2px;
-                transition: height 0.8s cubic-bezier(0.22, 1, 0.36, 1), filter 0.15s ease;
+                border-radius: 9999px;
+                background: linear-gradient(
+                    180deg,
+                    color-mix(in srgb, var(--brand-green) 95%, #fff),
+                    color-mix(in srgb, var(--brand-green) 25%, transparent)
+                );
+                transition: height 0.8s cubic-bezier(0.22, 1, 0.36, 1);
             }
-            .chart-col:hover .chart-bar,
-            .chart-col.is-active .chart-bar {
-                filter: brightness(1.12);
+            .chart-dot {
+                position: absolute;
+                top: 0;
+                left: 50%;
+                width: 0.55rem;
+                height: 0.55rem;
+                border-radius: 50%;
+                transform: translate(-50%, -50%);
+                background: var(--brand-green);
+                box-shadow:
+                    0 0 0 3px color-mix(in srgb, var(--brand-green) 18%, transparent),
+                    0 4px 12px rgba(0, 0, 0, 0.35);
+            }
+            .chart-col.is-zero .chart-stem { opacity: 0.3; }
+            .chart-col.is-zero .chart-dot {
+                width: 0.35rem;
+                height: 0.35rem;
+                opacity: 0.55;
+                box-shadow: none;
+            }
+            .chart-col.is-peak .chart-dot,
+            .chart-col.is-active .chart-dot {
+                width: 0.7rem;
+                height: 0.7rem;
+                background: #fff;
+                box-shadow:
+                    0 0 0 3px var(--brand-green),
+                    0 0 16px color-mix(in srgb, var(--brand-green) 50%, transparent);
+            }
+            .chart-col:hover .chart-dot {
+                box-shadow:
+                    0 0 0 3px color-mix(in srgb, var(--brand-green) 55%, transparent),
+                    0 0 14px color-mix(in srgb, var(--brand-green) 40%, transparent);
             }
             .chart-label {
-                font-size: 0.62rem;
-                opacity: 0.7;
+                font-size: 0.58rem;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+                opacity: 0.55;
                 text-align: center;
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
                 width: 100%;
+                height: 1.1rem;
+                line-height: 1.1rem;
+            }
+            .chart-col.has-value .chart-label,
+            .chart-col.is-active .chart-label,
+            .chart-col.is-peak .chart-label {
+                opacity: 0.88;
+                color: var(--brand-green);
             }
             .chart-val {
-                font-size: 0.68rem;
-                font-weight: 700;
-                opacity: 0.85;
+                font-size: 0.62rem;
+                font-weight: 800;
+                font-variant-numeric: tabular-nums;
+                opacity: 0;
+                min-height: 0.85rem;
+                transition: opacity 0.2s ease;
+            }
+            .chart-col.has-value .chart-val,
+            .chart-col:hover .chart-val,
+            .chart-col.is-active .chart-val,
+            .chart-col.is-peak .chart-val {
+                opacity: 0.95;
             }
             .chart-hint {
                 margin: 0.55rem 0 0;
@@ -399,15 +476,35 @@
                 color: var(--text);
             }
             .chart--ingresos {
-                height: 8.2rem;
-                gap: 0.35rem;
+                --chart-line: color-mix(in srgb, var(--brand-rose) 16%, transparent);
+                height: 9.5rem;
+                background:
+                    linear-gradient(180deg, rgba(249, 223, 248, 0.07), transparent 45%),
+                    rgba(0, 0, 0, 0.28);
             }
-            .chart--ingresos .chart-bar {
+            .chart--ingresos .chart-stem {
                 background: linear-gradient(
                     180deg,
-                    color-mix(in srgb, var(--brand-rose) 55%, var(--brand-green)),
-                    color-mix(in srgb, var(--brand-green) 70%, #0a2e20)
+                    color-mix(in srgb, var(--brand-rose) 95%, #fff),
+                    color-mix(in srgb, var(--brand-rose) 25%, transparent)
                 );
+            }
+            .chart--ingresos .chart-dot {
+                background: var(--brand-rose);
+                box-shadow:
+                    0 0 0 3px color-mix(in srgb, var(--brand-rose) 20%, transparent),
+                    0 4px 12px rgba(0, 0, 0, 0.35);
+            }
+            .chart--ingresos .chart-col.is-peak .chart-dot,
+            .chart--ingresos .chart-col.is-active .chart-dot {
+                background: #fff;
+                box-shadow:
+                    0 0 0 3px var(--brand-rose),
+                    0 0 16px color-mix(in srgb, var(--brand-rose) 50%, transparent);
+            }
+            .chart--ingresos .chart-col.has-value .chart-label,
+            .chart--ingresos .chart-col.is-peak .chart-label {
+                color: var(--brand-rose);
             }
             .chart--ingresos a.chart-col {
                 text-decoration: none;
@@ -577,7 +674,7 @@
             }
             @media (prefers-reduced-motion: reduce) {
                 .panel { animation: none; opacity: 1; transform: none; }
-                .bar-fill, .stack-fill, .chart-bar { transition: none; }
+                .bar-fill, .stack-fill, .chart-stem { transition: none; }
             }
         </style>
     </head>
@@ -753,24 +850,28 @@
 
             <article class="panel span-8">
                 <h2>Despachos · últimos 7 días · clic en un día</h2>
-                <div class="chart" id="chart-despachos" role="list" aria-label="Barras de despachos por día">
+                <div class="chart" id="chart-despachos" role="list" aria-label="Despachos por día">
                     @foreach ($serieDespachos as $punto)
                         @php
                             $h = (int) round(($punto['total'] / $maxSerie) * 100);
+                            $tieneValor = $punto['total'] > 0;
+                            $esPico = $tieneValor && $punto['total'] === $maxSerie;
                         @endphp
                         <button
                             type="button"
-                            class="chart-col"
+                            class="chart-col {{ $tieneValor ? 'has-value' : 'is-zero' }} {{ $esPico ? 'is-peak' : '' }}"
                             role="listitem"
                             data-fecha="{{ $punto['fecha'] }}"
                             data-total="{{ $punto['total'] }}"
                             data-etiqueta="{{ $punto['etiqueta'] }}"
-                            data-height="{{ max(2, $h) }}"
+                            data-height="{{ max($tieneValor ? 10 : 3, $h) }}"
                             title="{{ $punto['etiqueta'] }}: {{ $punto['total'] }} despacho(s)"
                         >
-                            <span class="chart-val">{{ $punto['total'] }}</span>
+                            <span class="chart-val">{{ $tieneValor ? $punto['total'] : '' }}</span>
                             <div class="chart-bar-wrap">
-                                <div class="chart-bar js-bar-h"></div>
+                                <div class="chart-stem js-bar-h">
+                                    <i class="chart-dot" aria-hidden="true"></i>
+                                </div>
                             </div>
                             <span class="chart-label">{{ $punto['etiqueta'] }}</span>
                         </button>
@@ -794,17 +895,21 @@
                     @foreach ($serieIngresos as $punto)
                         @php
                             $hIng = (int) round(($punto['total'] / $maxIngresos) * 100);
+                            $tieneIng = $punto['total'] > 0;
+                            $picoIng = $tieneIng && $punto['total'] === $maxIngresos;
                         @endphp
                         <a
-                            class="chart-col"
+                            class="chart-col {{ $tieneIng ? 'has-value' : 'is-zero' }} {{ $picoIng ? 'is-peak' : '' }}"
                             role="listitem"
                             href="{{ route('inventario.lenguas', ['fecha_desde' => $punto['fecha'], 'fecha_hasta' => $punto['fecha']]) }}"
-                            data-height="{{ max(2, $hIng) }}"
+                            data-height="{{ max($tieneIng ? 10 : 3, $hIng) }}"
                             title="{{ $punto['etiqueta'] }}: {{ $punto['total'] }} ingreso(s)"
                         >
-                            <span class="chart-val">{{ $punto['total'] }}</span>
+                            <span class="chart-val">{{ $tieneIng ? $punto['total'] : '' }}</span>
                             <div class="chart-bar-wrap">
-                                <div class="chart-bar js-bar-h"></div>
+                                <div class="chart-stem js-bar-h">
+                                    <i class="chart-dot" aria-hidden="true"></i>
+                                </div>
                             </div>
                             <span class="chart-label">{{ $punto['etiqueta'] }}</span>
                         </a>
@@ -1006,7 +1111,7 @@
                 document.querySelectorAll('.filtros-act .chip').forEach(function (chip) {
                     chip.addEventListener('click', function () {
                         fechaChart = null;
-                        document.querySelectorAll('.chart-col').forEach(function (c) {
+                        document.querySelectorAll('#chart-despachos .chart-col').forEach(function (c) {
                             c.classList.remove('is-active');
                         });
                         document.querySelectorAll('.filtros-act .chip').forEach(function (c) {
@@ -1031,7 +1136,7 @@
                     col.addEventListener('click', function () {
                         var fecha = col.getAttribute('data-fecha');
                         var active = col.classList.contains('is-active');
-                        document.querySelectorAll('.chart-col').forEach(function (c) {
+                        document.querySelectorAll('#chart-despachos .chart-col').forEach(function (c) {
                             c.classList.remove('is-active');
                         });
                         document.querySelectorAll('.filtros-act .chip').forEach(function (c) {

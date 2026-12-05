@@ -14,8 +14,6 @@ No configures el `.env` del **205** con la IP `.11` ni con `127.0.0.1`.
 
 ## Comandos en el server (205)
 
-**Obligatorio tras este pull** (si omites `migrate`, Gestión de usuarios / menú pueden fallar al guardar extras):
-
 ```bash
 cd /ruta/del/proyecto   # inventario-de-lenguas en 192.168.20.205
 git pull origin main
@@ -30,11 +28,29 @@ php artisan modulos:sync-matriz
 
 | Paso | Por qué |
 |------|---------|
-| `php artisan migrate --force` | Crea tabla **`user_modulo`** (extras de módulos por usuario). Sin esto, al guardar extras en Gestión de usuarios habrá error SQL. |
-| `php artisan view:clear` | Menú (enlace WorkColbeef) + pantalla editar usuario (chips/checkboxes). |
-| `php artisan modulos:sync-matriz` | Deja la matriz rol↔módulo al día. **No borra** extras en `user_modulo`. |
+| `php artisan migrate --force` | Tabla **`user_modulo`** (extras). Sin esto falla al guardar módulos adicionales. Reset de contraseña usa `password_reset_tokens` (ya existe). |
+| Editar **`.env`** (SMTP + `APP_URL`) | Sin esto «¿Olvidaste tu contraseña?» no envía correo o el enlace apunta a localhost / otra IP. |
+| `php artisan config:clear` | Carga MAIL_* y APP_URL nuevos. |
+| `php artisan view:clear` | Login, olvido de clave, dashboard/observatorio (gráficas), menú WorkColbeef. |
+| `php artisan route:clear` | Rutas `/olvide-contrasena` y `/restablecer-contrasena`. |
+| `php artisan modulos:sync-matriz` | Matriz rol↔módulo. **No borra** extras en `user_modulo`. |
 
-No hace falta tocar `.env` por estos cambios. Doc detalle: `docs/roles-y-modulos.md`.
+`.env` del **205** (obligatorio para reset por correo):
+
+```env
+APP_URL=http://192.168.20.205:8007
+
+MAIL_MAILER=smtp
+MAIL_SCHEME=smtps
+MAIL_HOST=mail.colbeef.com.co
+MAIL_PORT=465
+MAIL_USERNAME=no-responder-sirt@colbeef.com.co
+MAIL_PASSWORD="su-clave-aqui"
+MAIL_FROM_ADDRESS=no-responder-sirt@colbeef.com.co
+MAIL_FROM_NAME="Inventario de Lenguas"
+```
+
+Doc: `docs/auth-reset-password.md` · `docs/roles-y-modulos.md`
 
 ### Destinos actualizados desde SIRT (programación MxM / etc.)
 
@@ -53,12 +69,6 @@ INVENTARIO_REFRESCAR_DESTINOS_CHUNK=150
 
 - No pisa destinos editados a mano en **Destinos y etiquetas** (`destino_local=true`).
 - Doc: `docs/sincronizacion-inventario.md`
-
-`.env` del server:
-
-```env
-APP_URL=http://192.168.20.205:8007
-```
 
 ---
 
@@ -99,11 +109,11 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Requiere migraciones `es_devolucion` / meta manual / `devolucion_motivo` (`php artisan migrate`).
 - Doc: `docs/inventario/ingreso-devoluciones.md` · `docs/inventario/filtro-id-producto-server.md` · `docs/sincronizacion-inventario.md`
 
-### Dashboard
+### Dashboard / Observatorio
 
-- KPI **Devoluciones** (6ª tarjeta) → inventario filtrado por devoluciones.
-- Paneles **Propietarios · por vencer** y **Propietarios · vencidas** (top 12, clic → inventario con propietario + rango).
-- Enlace contextual **← Volver** / **← Dashboard** en Inventario, Devoluciones, Despacho, Conformidad, Decomisos, Destinos e Historia.
+- KPI **Devoluciones** (visible solo si hay stock) + paneles propietarios por vencer/vencidas.
+- Gráficas **lollipop** (despachos 7 días, ingresos 5 días, usabilidad Observatorio).
+- Enlace contextual **← Volver** / **← Dashboard** en módulos clave.
 - Doc: `docs/inventario/dashboard.md`
 
 ### Decomisos
@@ -120,6 +130,15 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Migración: `2026_12_04_190000_create_user_modulo_table`.
 - Menú de cuenta → enlace **Work** (verde) **Colbeef** (rojo) → `http://192.168.20.205:8000/site.html`.
 - Doc: `docs/roles-y-modulos.md`
+
+### Restablecer contraseña (correo)
+
+- Login → **¿Olvidaste tu contraseña?** → solo **usuario** → enlace al correo de esa ficha (token por username).
+- Tras enviar, muestra el correo **enmascarado** (ej. `te*****a@colbeef.com`).
+- Pie del correo en español (`lang/es.json`). Login: «Usuario o contraseña incorrectos.»
+- **`.env`**: SMTP + `APP_URL=http://192.168.20.205:8007` (el link del mail sale de `APP_URL`).
+- Bienvenida y menú: botón/enlace **WorkColbeef**.
+- Doc: `docs/auth-reset-password.md`
 
 ### Entrega de conformidad / alistamientos
 
@@ -139,12 +158,11 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 ## Validación mínima en producción (205)
 
 1. Entrar a `http://192.168.20.205:8007/`
-2. Confirmar que `migrate` corrió sin error (tabla `user_modulo` existe)
-3. **Menú** → avatar → aparece **WorkColbeef** y abre `http://192.168.20.205:8000/site.html`
-4. **Gestión de usuarios** → Editar un logístico → marcar un módulo extra → Guardar → ese usuario debe verlo en el menú; desmarcar → deja de verlo
-5. **Dashboard** → KPI Devoluciones (si hay stock) + paneles Propietarios por vencer / vencidas
-6. **Inventario** → filtrar Id producto → **Aplicar**; chip **Devoluciones**
-7. **Decomisos** → sugerencias al escribir código; columna **Fecha de beneficio**
-8. **Entrega de conformidad** → abrir checklist y salir con Volver: la fila de «Alistamientos en curso» debe desaparecer (no quedar vacía)
+2. Confirmar `migrate` OK (`user_modulo`) y `.env` con `APP_URL` + MAIL_* + `config:clear`
+3. **Login** → «¿Olvidaste tu contraseña?» con un usuario que tenga correo → llega mail con link a `192.168.20.205:8007` (no localhost)
+4. **Menú** → avatar → **WorkColbeef**; bienvenida también muestra el botón
+5. **Gestión de usuarios** → extras de módulos on/off
+6. **Dashboard** → gráficas lollipop despachos/ingresos; KPI Devoluciones si hay stock
+7. **Inventario** / **Decomisos** / **Entrega** (alistamiento no deja fila fantasma al salir)
 
-Si algo falla, revisar en este orden: Nginx `try_files` → `APP_URL=http://192.168.20.205:8007` → `view:clear` / `route:clear` → docs enlazados arriba.
+Si algo falla: Nginx `try_files` → `APP_URL` + MAIL_* → `config:clear` / `view:clear` / `route:clear` → docs arriba.
