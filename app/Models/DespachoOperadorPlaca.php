@@ -64,4 +64,22 @@ class DespachoOperadorPlaca extends Model
 
         return $list;
     }
+
+    /** Operador logístico del catálogo local según placa (ignora espacios/guiones). */
+    public static function operadorPorPlaca(string $placa): string
+    {
+        $placaNorm = strtoupper(preg_replace('/[\s\-]+/', '', trim($placa)) ?? '');
+        if ($placaNorm === '') {
+            return '';
+        }
+
+        foreach (self::filasParaDespacho() as $fila) {
+            $p = strtoupper(preg_replace('/[\s\-]+/', '', (string) ($fila['placa'] ?? '')) ?? '');
+            if ($p !== '' && $p === $placaNorm) {
+                return trim((string) ($fila['operador'] ?? ''));
+            }
+        }
+
+        return '';
+    }
 }

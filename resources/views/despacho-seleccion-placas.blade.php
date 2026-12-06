@@ -397,11 +397,59 @@
 
             @php
                 $comprometidas = $comprometidas ?? [];
+                $importaciones = $importaciones ?? collect();
                 $hayVivas = $placas !== [];
                 $hayComprometidas = $comprometidas !== [];
+                $hayImportaciones = $importaciones->isNotEmpty();
             @endphp
 
-            @if (($error === null) && ! $hayVivas && ! $hayComprometidas)
+            <div
+                class="seccion-alistamiento"
+                id="importaciones-excel-wrap"
+                @if (! $hayImportaciones) style="display:none;" @endif
+            >
+                <h2 class="seccion-alistamiento__title">Importaciones Excel</h2>
+                <p class="seccion-alistamiento__hint">
+                    Lotes importados en Entrega a conformidad. El checklist solo incluye códigos del Excel que
+                    están en inventario local (sin consulta SIRT). Se actualiza en tiempo real.
+                </p>
+                <p class="listado-resumen" role="status" id="importaciones-excel-resumen">
+                    <span>Lotes pendientes: <strong id="importaciones-excel-count">{{ $importaciones->count() }}</strong></span>
+                </p>
+                <div class="table-wrap">
+                    <table class="data">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Placa</th>
+                                <th>Conductor</th>
+                                <th>En inventario</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="importaciones-excel-tbody">
+                            @foreach ($importaciones as $imp)
+                                <tr data-importacion-id="{{ $imp->id }}">
+                                    <td data-label="#">{{ $imp->id }}</td>
+                                    <td data-label="Placa">{{ $imp->placa ?: '—' }}</td>
+                                    <td data-label="Conductor">{{ $imp->conductor ?: '—' }}</td>
+                                    <td data-label="En inventario">{{ (int) $imp->total_en_inventario }}</td>
+                                    <td data-label="">
+                                        <a
+                                            class="btn-abrir"
+                                            href="{{ route('despacho.lenguas.checklist_importacion', $imp) }}"
+                                        >
+                                            Abrir checklist
+                                        </a>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @if (($error === null) && ! $hayVivas && ! $hayComprometidas && ! $hayImportaciones)
                 <div class="empty-state" role="status">
                     <p class="empty-state__title">Alistamiento vacío</p>
                     <p class="empty-state__text">
@@ -413,7 +461,7 @@
                         <a href="/inventario-de-lenguas">Abrir inventario</a>
                     </div>
                 </div>
-            @else
+            @elseif ($hayVivas || $hayComprometidas)
                 @if ($hayVivas)
                     @php
                         $totalPlacas = count($placas);
@@ -504,5 +552,96 @@
                 @endif
             @endif
         </section>
+        <script>
+            window.despachoImportacionesEstadoUrl = @json(route('despacho.lenguas.importaciones_estado', [], false));
+        </script>
+        <script>
+            (function () {
+                var url = window.despachoImportacionesEstadoUrl || '';
+                var wrap = document.getElementById('importaciones-excel-wrap');
+                var tbody = document.getElementById('importaciones-excel-tbody');
+                var countEl = document.getElementById('importaciones-excel-count');
+                var emptyState = document.querySelector('.empty-state');
+                if (!url || !wrap || !tbody || typeof fetch !== 'function') {
+                    return;
+                }
+
+                function dash(s) {
+                    return s !== null && s !== undefined && String(s).trim() !== '' ? String(s) : '—';
+                }
+
+                function render(rows) {
+                    if (!Array.isArray(rows)) {
+                        rows = [];
+                    }
+                    tbody.innerHTML = '';
+                    if (countEl) {
+                        countEl.textContent = String(rows.length);
+                    }
+                    if (rows.length === 0) {
+                        wrap.style.display = 'none';
+                        return;
+                    }
+                    wrap.style.display = '';
+                    if (emptyState) {
+                        emptyState.style.display = 'none';
+                    }
+                    rows.forEach(function (r) {
+                        var tr = document.createElement('tr');
+                        tr.setAttribute('data-importacion-id', String(r.id || ''));
+
+                        var tdId = document.createElement('td');
+                        tdId.setAttribute('data-label', '#');
+                        tdId.textContent = dash(r.id);
+
+                        var tdPlaca = document.createElement('td');
+                        tdPlaca.setAttribute('data-label', 'Placa');
+                        tdPlaca.textContent = dash(r.placa);
+
+                        var tdCond = document.createElement('td');
+                        tdCond.setAttribute('data-label', 'Conductor');
+                        tdCond.textContent = dash(r.conductor);
+
+                        var tdInv = document.createElement('td');
+                        tdInv.setAttribute('data-label', 'En inventario');
+                        tdInv.textContent = String(Number(r.en_inventario || 0));
+
+                        var tdAcc = document.createElement('td');
+                        tdAcc.setAttribute('data-label', '');
+                        var a = document.createElement('a');
+                        a.className = 'btn-abrir';
+                        a.href = String(r.checklist_url || '#');
+                        a.textContent = 'Abrir checklist';
+                        tdAcc.appendChild(a);
+
+                        tr.appendChild(tdId);
+                        tr.appendChild(tdPlaca);
+                        tr.appendChild(tdCond);
+                        tr.appendChild(tdInv);
+                        tr.appendChild(tdAcc);
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                function refresh() {
+                    fetch(url + (url.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now(), {
+                        credentials: 'same-origin',
+                        headers: {
+                            Accept: 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                    })
+                        .then(function (res) { return res.json(); })
+                        .then(function (json) {
+                            if (!json || !json.ok) return;
+                            render(json.rows || []);
+                        })
+                        .catch(function () {});
+                }
+
+                refresh();
+                window.setInterval(refresh, 5000);
+            })();
+        </script>
     </body>
 </html>

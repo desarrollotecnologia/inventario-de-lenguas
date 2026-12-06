@@ -61,6 +61,86 @@ final class SimpleXlsxReader
     }
 
     /**
+     * Primera hoja como matriz densa 0-based (fila Excel 1 → índice 0, columna A → 0).
+     * Conserva filas vacías intermedias según el atributo r del XML.
+     *
+     * @return array<int, array<int, string>>
+     */
+    public static function sheetRowsNumericIndexed(string $absolutePath): array
+    {
+        if (! is_file($absolutePath)) {
+            throw new RuntimeException('No existe el archivo: '.$absolutePath);
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($absolutePath) !== true) {
+            throw new RuntimeException('No se pudo abrir el Excel: '.$absolutePath);
+        }
+
+        $ssXml = $zip->getFromName('xl/sharedStrings.xml') ?: '';
+        $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml') ?: '';
+        $zip->close();
+
+        if ($sheetXml === '') {
+            throw new RuntimeException('El Excel no tiene hoja sheet1 legible.');
+        }
+
+        $strings = self::sharedStrings($ssXml);
+        $sheet = self::xml($sheetXml);
+        $byExcelRow = [];
+        $maxRow = 0;
+        $maxCol = 0;
+
+        foreach ($sheet->sheetData->row ?? [] as $row) {
+            $excelRow = (int) ($row['r'] ?? 0);
+            if ($excelRow < 1) {
+                continue;
+            }
+            $maxRow = max($maxRow, $excelRow);
+            foreach ($row->c ?? [] as $c) {
+                $ref = (string) ($c['r'] ?? '');
+                if (! preg_match('/^([A-Z]+)(\d+)$/', $ref, $m)) {
+                    continue;
+                }
+                $colIdx = self::columnLettersToIndex($m[1]);
+                $maxCol = max($maxCol, $colIdx);
+                $t = (string) ($c['t'] ?? '');
+                $v = isset($c->v) ? (string) $c->v : '';
+                if ($t === 's' && $v !== '' && isset($strings[(int) $v])) {
+                    $v = $strings[(int) $v];
+                } elseif ($t === 'inlineStr') {
+                    $v = (string) ($c->is->t ?? '');
+                }
+                $byExcelRow[$excelRow][$colIdx] = trim($v);
+            }
+        }
+
+        $out = [];
+        for ($r = 1; $r <= $maxRow; $r++) {
+            $line = [];
+            for ($c = 0; $c <= $maxCol; $c++) {
+                $line[$c] = (string) ($byExcelRow[$r][$c] ?? '');
+            }
+            $out[] = $line;
+        }
+
+        return $out;
+    }
+
+    /** A → 0, B → 1, …, Z → 25, AA → 26. */
+    public static function columnLettersToIndex(string $letters): int
+    {
+        $letters = strtoupper(trim($letters));
+        $n = 0;
+        $len = strlen($letters);
+        for ($i = 0; $i < $len; $i++) {
+            $n = $n * 26 + (ord($letters[$i]) - 64);
+        }
+
+        return max(0, $n - 1);
+    }
+
+    /**
      * Lee la columna cuyo encabezado coincide (case-insensitive) con $headerName.
      *
      * @return list<string>

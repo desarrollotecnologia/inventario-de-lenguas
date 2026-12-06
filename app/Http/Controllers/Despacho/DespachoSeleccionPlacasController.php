@@ -5,11 +5,14 @@ namespace App\Http\Controllers\Despacho;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Despacho\Concerns\ResuelveUsuarioVehiculoDespacho;
 use App\Models\Despacho;
+use App\Models\DespachoImportacion;
 use App\Services\Despacho\DespachoAlistamientoCompromisoRegistrar;
 use App\Services\Despacho\DespachoParteProductoVehiculoConsulta;
 use App\Services\Inventario\InventarioLenguasSynchronizer;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Throwable;
 
@@ -77,13 +80,53 @@ class DespachoSeleccionPlacasController extends Controller
             }
         }
 
+        $importaciones = $this->importacionesPendientesVivas();
+
         return view('despacho-seleccion-placas', [
             'placas' => $placas,
             'comprometidas' => $comprometidas,
+            'importaciones' => $importaciones,
             'error' => $error,
             'filtroUserName' => $username,
             'filtraPorUserName' => (bool) config('despacho.filtrar_ppv_por_user_name_vehiculo', false),
         ]);
+    }
+
+    /** JSON para refrescar en vivo la sección Importaciones Excel (sin recargar). */
+    public function importacionesEstado(): JsonResponse
+    {
+        $rows = $this->importacionesPendientesVivas()->map(static function (DespachoImportacion $imp): array {
+            return [
+                'id' => (int) $imp->id,
+                'placa' => (string) ($imp->placa ?? ''),
+                'conductor' => (string) ($imp->conductor ?? ''),
+                'en_inventario' => (int) $imp->total_en_inventario,
+                'estado' => (string) $imp->estado,
+                'checklist_url' => route('despacho.lenguas.checklist_importacion', $imp),
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'ok' => true,
+            'count' => count($rows),
+            'rows' => $rows,
+        ]);
+    }
+
+    /** @return Collection<int, DespachoImportacion> */
+    private function importacionesPendientesVivas(): Collection
+    {
+        DespachoImportacion::cerrarPendientesSinInventario();
+
+        return DespachoImportacion::query()
+            ->pendientes()
+            ->with('codigos')
+            ->where('total_en_inventario', '>', 0)
+            ->orderByDesc('id')
+            ->limit(40)
+            ->get()
+            ->filter(static fn (DespachoImportacion $imp): bool => $imp->tieneLenguasPendientesEnInventario())
+            ->values();
     }
 
     /**

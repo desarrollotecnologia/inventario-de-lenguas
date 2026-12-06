@@ -49,15 +49,28 @@ final class DespachoInventarioMatch
         return array_values(array_unique(array_filter($keys, static fn (string $s): bool => $s !== '')));
     }
 
-    public static function findAvailableRow(string $codigoLeido): ?IngresoLenguaLocal
+    /**
+     * @param  list<int>  $excluirIngresoIds  Filas de inventario ya ligadas a otro lote abierto (u otro código del mismo lote).
+     */
+    public static function findAvailableRow(string $codigoLeido, array $excluirIngresoIds = []): ?IngresoLenguaLocal
     {
+        $excluir = array_values(array_unique(array_filter(
+            array_map(static fn ($id): int => (int) $id, $excluirIngresoIds),
+            static fn (int $id): bool => $id > 0,
+        )));
+
         foreach (self::matchKeysForProductId($codigoLeido) as $key) {
-            $row = IngresoLenguaLocal::query()
+            $q = IngresoLenguaLocal::query()
                 ->sinDespachar()
                 ->where('id_producto', $key)
                 ->orderByDesc('imported_at')
-                ->orderByDesc('id')
-                ->first();
+                ->orderByDesc('id');
+
+            if ($excluir !== []) {
+                $q->whereNotIn('id', $excluir);
+            }
+
+            $row = $q->first();
 
             if ($row !== null) {
                 return $row;

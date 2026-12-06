@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Despacho;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Despacho\Concerns\ResuelveUsuarioVehiculoDespacho;
 use App\Models\Despacho;
+use App\Models\DespachoImportacion;
 use App\Services\Despacho\DespachoParteProductoVehiculoConsulta;
 use App\Support\DespachoAlistamientoEstado;
 use App\Support\DespachoInventarioMatch;
@@ -31,6 +32,7 @@ class DespachoFinalizarInventarioController extends Controller
             'conductor' => ['nullable', 'string', 'max:255'],
             'placa' => ['nullable', 'string', 'max:64'],
             'id_vehiculo_asignado' => ['nullable', 'integer', 'min:1'],
+            'despacho_importacion_id' => ['nullable', 'integer', 'min:1'],
         ]);
 
         $codigosParaBaja = array_values(array_filter(array_map(
@@ -45,11 +47,72 @@ class DespachoFinalizarInventarioController extends Controller
             ], 422);
         }
 
+        $idImportacion = isset($validated['despacho_importacion_id'])
+            ? (int) $validated['despacho_importacion_id']
+            : 0;
+
+        $importacion = null;
+        if ($idImportacion > 0) {
+            $importacion = DespachoImportacion::query()->with('codigos')->find($idImportacion);
+            if ($importacion === null) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'No se encontró la importación Excel indicada.',
+                ], 422);
+            }
+            if ($importacion->estado === DespachoImportacion::ESTADO_CERRADO) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Esa importación ya fue despachada.',
+                ], 422);
+            }
+
+            $expectedRaw = [];
+            foreach ($importacion->codigos as $codigoRow) {
+                $desc = strtoupper(trim((string) ($codigoRow->descripcion ?? '')));
+                $codigo = trim((string) $codigoRow->codigo_excel);
+                $original = trim((string) ($codigoRow->codigo_original ?? ''));
+                $esLengua = $desc === 'LENGUA'
+                    || str_ends_with($codigo, '-6000')
+                    || str_ends_with($original, '-1001');
+                if (! $esLengua || $codigo === '') {
+                    continue;
+                }
+                if (DespachoInventarioMatch::findAvailableRow($codigo) !== null) {
+                    $expectedRaw[] = $codigo;
+                }
+            }
+
+            if ($expectedRaw === []) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Ningún código de la importación tiene stock disponible en inventario local.',
+                ], 422);
+            }
+
+            $validacion = $this->validarMultisetChecklist($expectedRaw, $codigosParaBaja, 'importación Excel');
+            if ($validacion !== null) {
+                return $validacion;
+            }
+        }
+
         $idVa = isset($validated['id_vehiculo_asignado'])
             ? (int) $validated['id_vehiculo_asignado']
             : 0;
 
-        if ($idVa > 0) {
+        // Si viene el id sintético de alistamiento por Excel, recuperar la importación.
+        if ($importacion === null && $idVa > 0) {
+            $impIdDesdeVa = DespachoImportacion::idDesdeAlistamientoVehiculoId($idVa);
+            if ($impIdDesdeVa !== null) {
+                $importacion = DespachoImportacion::query()->with('codigos')->find($impIdDesdeVa);
+                $idVa = 0;
+            }
+        } elseif ($idVa > 0 && DespachoImportacion::idDesdeAlistamientoVehiculoId($idVa) !== null) {
+            // No tratar ids sintéticos de importación como vehículos Colbeef.
+            $idVa = 0;
+        }
+
+        if ($importacion === null && $idVa > 0) {
             $consulta = app(DespachoParteProductoVehiculoConsulta::class);
             $username = $this->usernameVehiculoEfectivo($request);
             $expectedRaw = $consulta->idsProductoPendientes($idVa, $username, true);
@@ -61,32 +124,9 @@ class DespachoFinalizarInventarioController extends Controller
                 ], 422);
             }
 
-            $esp = DespachoInventarioMatch::multisetCanonicoGreedy($expectedRaw);
-            $env = DespachoInventarioMatch::multisetCanonicoGreedy($codigosParaBaja);
-
-            if ($esp === false) {
-                return response()->json([
-                    'ok' => false,
-                    'message' => 'Hay códigos del checklist sin stock disponible en inventario local (multiset esperado inválido).',
-                ], 422);
-            }
-
-            if ($env === false) {
-                return response()->json([
-                    'ok' => false,
-                    'message' => 'Algún código enviado no tiene coincidencia disponible en inventario local.',
-                ], 422);
-            }
-
-            $freqEsp = array_count_values($esp);
-            $freqEnv = array_count_values($env);
-            foreach ($freqEsp as $codigo => $necesario) {
-                if (($freqEnv[$codigo] ?? 0) < $necesario) {
-                    return response()->json([
-                        'ok' => false,
-                        'message' => 'La lista debe incluir al menos todos los códigos del checklist Colbeef de este vehículo (mismas unidades e id de producto en inventario). Puede añadir códigos adicionales, pero no faltan del listado base.',
-                    ], 422);
-                }
+            $validacion = $this->validarMultisetChecklist($expectedRaw, $codigosParaBaja, 'checklist Colbeef');
+            if ($validacion !== null) {
+                return $validacion;
             }
         }
 
@@ -95,7 +135,16 @@ class DespachoFinalizarInventarioController extends Controller
         $despachoId = null;
 
         try {
-            DB::transaction(function () use ($validated, $codigosParaBaja, $request, &$notFound, &$removed, &$despachoId, $idVa): void {
+            DB::transaction(function () use (
+                $validated,
+                $codigosParaBaja,
+                $request,
+                &$notFound,
+                &$removed,
+                &$despachoId,
+                $idVa,
+                $importacion
+            ): void {
                 $realizadoAt = now();
                 $despacho = Despacho::query()->create([
                     'user_id' => $request->user()?->id,
@@ -125,6 +174,18 @@ class DespachoFinalizarInventarioController extends Controller
                     $despacho->delete();
                 } else {
                     $despachoId = (int) $despacho->id;
+
+                    if ($importacion !== null) {
+                        $importacion->estado = DespachoImportacion::ESTADO_CERRADO;
+                        $importacion->despacho_id = $despachoId;
+                        $importacion->save();
+                    } else {
+                        // Si despacharon las mismas lenguas por otro camino, cerrar el lote Excel.
+                        DespachoImportacion::cerrarPendientesSinInventario(
+                            $despachoId,
+                            $this->nullIfBlank($validated['placa'] ?? null),
+                        );
+                    }
                 }
             });
         } catch (Throwable $e) {
@@ -159,7 +220,6 @@ class DespachoFinalizarInventarioController extends Controller
 
         if ($despachoId) {
             $despachoAvisado = Despacho::query()->find($despachoId);
-            // Consecutivo = cuántos despachos hay actualmente (no el id autoincremental).
             $numero = (int) Despacho::query()->where('id', '<=', $despachoId)->count();
             Cache::put('despacho.conformidad.aviso', [
                 'id' => $despachoId,
@@ -171,7 +231,9 @@ class DespachoFinalizarInventarioController extends Controller
                 'ts' => now()->getTimestamp(),
             ], now()->addHours(6));
 
-            if ($idVa > 0) {
+            if ($importacion !== null) {
+                DespachoAlistamientoEstado::close($importacion->alistamientoVehiculoId());
+            } elseif ($idVa > 0) {
                 DespachoAlistamientoEstado::close($idVa);
             }
         }
@@ -186,9 +248,45 @@ class DespachoFinalizarInventarioController extends Controller
                 ? route('entrega.conformidad.pdf', $despachoId)
                 : null,
             'conformidad_url' => route('entrega.conformidad'),
-            // Checklist / placas: volver al alistamiento; el aviso sonoro es para Auxiliar en Entrega.
-            'redirect_url' => $idVa > 0 ? route('despacho.lenguas') : null,
+            'redirect_url' => ($importacion !== null || $idVa > 0) ? route('despacho.lenguas') : null,
         ]);
+    }
+
+    /**
+     * @param  list<string>  $expectedRaw
+     * @param  list<string>  $enviados
+     */
+    private function validarMultisetChecklist(array $expectedRaw, array $enviados, string $origenLabel): ?JsonResponse
+    {
+        $esp = DespachoInventarioMatch::multisetCanonicoGreedy($expectedRaw);
+        $env = DespachoInventarioMatch::multisetCanonicoGreedy($enviados);
+
+        if ($esp === false) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Hay códigos del checklist sin stock disponible en inventario local (multiset esperado inválido).',
+            ], 422);
+        }
+
+        if ($env === false) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Algún código enviado no tiene coincidencia disponible en inventario local.',
+            ], 422);
+        }
+
+        $freqEsp = array_count_values($esp);
+        $freqEnv = array_count_values($env);
+        foreach ($freqEsp as $codigo => $necesario) {
+            if (($freqEnv[$codigo] ?? 0) < $necesario) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => "La lista debe incluir al menos todos los códigos del {$origenLabel} (mismas unidades e id de producto en inventario). Puede añadir códigos adicionales, pero no faltan del listado base.",
+                ], 422);
+            }
+        }
+
+        return null;
     }
 
     private function nullIfBlank(?string $value): ?string

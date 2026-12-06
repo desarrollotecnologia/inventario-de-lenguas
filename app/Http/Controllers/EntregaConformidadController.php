@@ -3,14 +3,18 @@
 namespace App\Http\Controllers;
 
 use App\Models\Despacho;
+use App\Models\DespachoImportacion;
+use App\Models\DespachoOperadorPlaca;
 use App\Models\IngresoLenguaLocal;
 use App\Support\DespachoAlistamientoEstado;
+use App\Support\DespachoInventarioMatch;
 use App\Support\DestinoEntregaParser;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -24,10 +28,21 @@ class EntregaConformidadController extends Controller
         $inicioMes = Carbon::now($tz)->startOfMonth();
         $despachos = $this->despachosBaseQuery($viendoTodos)->paginate(25)->withQueryString();
         $alistamientos = DespachoAlistamientoEstado::active();
+        $importaciones = $this->importacionesPendientesVivas();
+
+        $abrirImportacionId = (int) $request->query('importacion', 0);
+        $abrirImportacion = null;
+        if ($abrirImportacionId > 0) {
+            $abrirImportacion = DespachoImportacion::query()
+                ->with(['codigos', 'user', 'despacho'])
+                ->find($abrirImportacionId);
+        }
 
         return view('entrega-conformidad.index', [
             'despachos' => $despachos,
             'alistamientos' => $alistamientos,
+            'importaciones' => $importaciones,
+            'abrirImportacion' => $abrirImportacion,
             'viendoTodos' => $viendoTodos,
             'mesEtiqueta' => $inicioMes->copy()->locale('es')->translatedFormat('F Y'),
         ]);
@@ -47,6 +62,7 @@ class EntregaConformidadController extends Controller
             return [
                 'id' => (int) $d->id,
                 'realizado_at_text' => $d->realizado_at?->timezone($tz)->format('d/m/Y H:i') ?? '—',
+                'realizado_at_ts' => $d->realizado_at?->getTimestamp() ?? 0,
                 'empresa' => (string) ($d->empresa ?? ''),
                 'conductor' => (string) ($d->conductor ?? ''),
                 'placa' => (string) ($d->placa ?? ''),
@@ -65,6 +81,39 @@ class EntregaConformidadController extends Controller
                 'last_page' => $despachos->lastPage(),
                 'total' => $despachos->total(),
             ],
+        ]);
+    }
+
+    /** JSON para refrescar en vivo las filas de importación Excel (evita fantasmas Pendiente). */
+    public function importacionesEstado(): JsonResponse
+    {
+        $tz = (string) config('app.timezone', 'UTC');
+        $rows = $this->importacionesPendientesVivas()->map(static function (DespachoImportacion $imp) use ($tz): array {
+            $operador = DespachoOperadorPlaca::operadorPorPlaca((string) ($imp->placa ?? ''));
+
+            return [
+                'id' => (int) $imp->id,
+                'created_at_text' => $imp->created_at?->timezone($tz)->format('d/m/Y H:i') ?? '—',
+                'empresa' => $operador,
+                'conductor' => (string) ($imp->conductor ?? ''),
+                'placa' => (string) ($imp->placa ?? ''),
+                'destino' => (string) ($imp->destino_general ?? ''),
+                'archivo' => (string) ($imp->archivo_original ?? ''),
+                'lenguas' => (int) $imp->total_en_inventario,
+                'estado' => (string) $imp->estado,
+                'estado_label' => $imp->estado === DespachoImportacion::ESTADO_EN_ALISTAMIENTO
+                    ? 'En alistamiento'
+                    : 'Pendiente',
+                'user_name' => (string) ($imp->user?->name ?? ''),
+                'pdf_url' => route('entrega.conformidad.importacion.pdf', $imp),
+                'json_url' => route('entrega.conformidad.importacion.destinos_manifest_json', $imp),
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'ok' => true,
+            'count' => count($rows),
+            'rows' => $rows,
         ]);
     }
 
@@ -127,6 +176,59 @@ class EntregaConformidadController extends Controller
         $nombre = 'documento-conformidad-despacho-'.$despacho->id.'.pdf';
 
         return $pdf->stream($nombre);
+    }
+
+    /**
+     * PDF de conformidad desde importación Excel (antes de que logística cierre el despacho).
+     * Usa lenguas del Excel que aún tienen stock en inventario local.
+     */
+    public function pdfImportacion(DespachoImportacion $importacion): Response
+    {
+        $lineas = $this->lineasInventarioDesdeImportacion($importacion);
+        $expedicionAt = ($importacion->fecha_expedicion ?? now())->timezone(config('app.timezone'));
+
+        $despachoLike = (object) [
+            'id' => $importacion->id,
+            'conductor' => $importacion->conductor,
+            'placa' => $importacion->placa,
+        ];
+
+        $pdf = Pdf::loadView('entrega-conformidad.pdf-documento', [
+            'despacho' => $despachoLike,
+            'lineas' => $lineas,
+            'expedicionAt' => $expedicionAt,
+            'logoDataUri' => $this->logoInstitucionalDataUri(),
+        ]);
+
+        $pdf->setPaper('a4', 'portrait');
+
+        return $pdf->stream('documento-conformidad-importacion-'.$importacion->id.'.pdf');
+    }
+
+    public function destinosManifestJsonImportacion(DespachoImportacion $importacion): JsonResponse
+    {
+        $lineas = $this->lineasInventarioDesdeImportacion($importacion);
+        $vistos = [];
+        $filas = [];
+        foreach ($lineas as $linea) {
+            $parsed = DestinoEntregaParser::destinoYDireccion($linea->destino ?? null);
+            $clave = Str::lower($parsed['codigo'].'|'.$parsed['direccion']);
+            if (isset($vistos[$clave])) {
+                continue;
+            }
+            $vistos[$clave] = true;
+            $filas[] = $parsed;
+        }
+
+        return response()->json([
+            'despacho' => [
+                'id' => 'imp-'.$importacion->id,
+                'conductor' => (string) ($importacion->conductor ?? ''),
+                'placa' => (string) ($importacion->placa ?? ''),
+            ],
+            'num_destinos' => count($filas),
+            'filas' => $filas,
+        ]);
     }
 
     /**
@@ -315,6 +417,70 @@ class EntregaConformidadController extends Controller
             'filas' => $filas,
             'num_destinos' => count($filas),
         ];
+    }
+
+    /** @return Collection<int, DespachoImportacion> */
+    private function importacionesPendientesVivas(): Collection
+    {
+        DespachoImportacion::cerrarPendientesSinInventario();
+
+        return DespachoImportacion::query()
+            ->pendientes()
+            ->with(['user', 'codigos'])
+            ->orderByDesc('id')
+            ->limit(40)
+            ->get()
+            ->filter(static fn (DespachoImportacion $imp): bool => $imp->tieneLenguasPendientesEnInventario())
+            ->values();
+    }
+
+    /**
+     * Lenguas del Excel (solo -1001/-6000) con fila disponible en inventario local.
+     *
+     * @return Collection<int, IngresoLenguaLocal>
+     */
+    private function lineasInventarioDesdeImportacion(DespachoImportacion $importacion): Collection
+    {
+        $importacion->loadMissing('codigos');
+        $usados = [];
+        $lineas = collect();
+
+        foreach ($importacion->codigos as $codigoRow) {
+            $desc = strtoupper(trim((string) ($codigoRow->descripcion ?? '')));
+            $codigo = trim((string) $codigoRow->codigo_excel);
+            $original = trim((string) ($codigoRow->codigo_original ?? ''));
+            $esLengua = $desc === 'LENGUA'
+                || str_ends_with($codigo, '-6000')
+                || str_ends_with($original, '-1001');
+            if (! $esLengua || $codigo === '') {
+                continue;
+            }
+
+            $row = null;
+            if ($codigoRow->ingreso_lengua_local_id) {
+                $linked = IngresoLenguaLocal::query()
+                    ->sinDespachar()
+                    ->whereKey($codigoRow->ingreso_lengua_local_id)
+                    ->first();
+                if ($linked !== null && ! isset($usados[(int) $linked->id])) {
+                    $row = $linked;
+                }
+            }
+            if ($row === null) {
+                $row = DespachoInventarioMatch::findAvailableRow($codigo);
+                if ($row !== null && isset($usados[(int) $row->id])) {
+                    $row = null;
+                }
+            }
+            if ($row === null) {
+                continue;
+            }
+
+            $usados[(int) $row->id] = true;
+            $lineas->push($row);
+        }
+
+        return $lineas->values();
     }
 
     private function logoInstitucionalDataUri(): ?string

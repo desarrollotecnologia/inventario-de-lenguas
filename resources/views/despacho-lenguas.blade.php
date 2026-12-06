@@ -830,7 +830,7 @@
     <body>
         @include('partials.logo-institucional')
         <div class="page-bar">
-            <h1>Despacho de Lenguas @if (! empty($checklistMode)) — checklist @endif</h1>
+            <h1>Despacho de Lenguas @if (! empty($checklistMode)) — checklist @if (! empty($checklistImportacionId)) Excel @endif @endif</h1>
             <div class="page-bar__actions">
                 @if (! empty($checklistMode))
                     <a class="link-menu" href="{{ route('despacho.lenguas') }}">← Placas pendientes</a>
@@ -967,6 +967,14 @@
                                             ])
                                         >
                                             <td class="col-codigo" data-label="Código">
+                                                @php
+                                                    $codigoMostrar = \App\Support\DespachoCodigoBarras::normalizarIdProducto(
+                                                        (string) ($line['canonical_id_producto'] ?: $line['id_producto_colbeef'])
+                                                    );
+                                                    if ($codigoMostrar === '') {
+                                                        $codigoMostrar = (string) $line['id_producto_colbeef'];
+                                                    }
+                                                @endphp
                                                 <input
                                                     type="hidden"
                                                     name="codigos[]"
@@ -974,7 +982,10 @@
                                                     value="{{ $line['canonical_id_producto'] }}"
                                                     disabled
                                                 >
-                                                <div class="dispatch-cell dispatch-cell--codigo">{{ $line['id_producto_colbeef'] }}</div>
+                                                <div
+                                                    class="dispatch-cell dispatch-cell--codigo"
+                                                    title="{{ $line['id_producto_colbeef'] }}"
+                                                >{{ $codigoMostrar }}</div>
                                             </td>
                                             <td data-label="Propietario">
                                                 @if (! $line['en_inventario'])
@@ -1019,7 +1030,7 @@
                                                     <button
                                                         type="button"
                                                         class="btn-retirar-codigo"
-                                                        aria-label="Desmarcar código {{ $line['id_producto_colbeef'] }}"
+                                                        aria-label="Desmarcar código {{ \App\Support\DespachoCodigoBarras::normalizarIdProducto((string) $line['id_producto_colbeef']) ?: $line['id_producto_colbeef'] }}"
                                                         title="Desmarcar validación física"
                                                     >
                                                         ×
@@ -1128,6 +1139,7 @@
             window.despachoSeleccionUrl = @json(route('despacho.lenguas'));
             window.despachoCodigoBarrasSuffixDigitos = {{ (int) config('despacho.codigo_barras_suffix_digitos', 4) }};
             window.despachoChecklistVehicleId = @json($checklistVehicleId ?? null);
+            window.despachoChecklistImportacionId = @json($checklistImportacionId ?? null);
             window.despachoAlistamientoEstadoUrl = @json(route('despacho.alistamiento.estado', [], false));
         </script>
         <script>
@@ -2357,8 +2369,10 @@
                     hiddenCod.value = idNorm;
                     var divCod = document.createElement('div');
                     divCod.className = 'dispatch-cell dispatch-cell--codigo';
-                    divCod.textContent = idNorm;
-                    if (raw !== idNorm) {
+                    var idMostrar = despachoNormalizarIdProducto(idNorm) || idNorm;
+                    divCod.textContent = idMostrar;
+                    divCod.title = idMostrar !== idNorm ? idNorm : (raw !== idNorm ? 'Leído (código): ' + raw : '');
+                    if (!divCod.title && raw !== idNorm) {
                         divCod.title = 'Leído (código): ' + raw;
                     }
                     var divProp = dispatchCell(
@@ -2527,7 +2541,11 @@
                     fd.append('empresa', valCampoForm('empresa'));
                     fd.append('conductor', valCampoForm('conductor'));
                     fd.append('placa', valCampoForm('placa'));
-                    if (esChecklist) {
+                    var importacionIdRaw = window.despachoChecklistImportacionId;
+                    var importacionId = Number(importacionIdRaw || 0);
+                    if (importacionId > 0 && !Number.isNaN(importacionId)) {
+                        fd.append('despacho_importacion_id', String(importacionId));
+                    } else if (esChecklist) {
                         fd.append('id_vehiculo_asignado', String(Number(checklistVidRaw)));
                     }
                     finalizarEnCurso = true;

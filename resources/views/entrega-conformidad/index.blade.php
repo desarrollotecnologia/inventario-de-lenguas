@@ -331,6 +331,169 @@
                 text-align: left;
                 font-weight: 400;
             }
+            .import-card {
+                max-width: 90rem;
+                margin: 0 auto 1rem;
+                background: var(--welcome-surface);
+                padding: 1rem 1.25rem 1.15rem;
+                border-radius: 1.15rem;
+                border: 1px dashed color-mix(in srgb, var(--brand-green) 45%, transparent);
+                transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+            }
+            .import-card.is-dragover {
+                border-color: var(--brand-green);
+                border-style: solid;
+                background: color-mix(in srgb, var(--brand-green) 14%, var(--welcome-surface));
+                box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-green) 28%, transparent);
+            }
+            .import-card h2 {
+                margin: 0 0 0.35rem;
+                font-size: 0.98rem;
+                font-weight: 750;
+            }
+            .import-card .hint {
+                margin: 0 0 0.85rem;
+                font-size: 0.8rem;
+                line-height: 1.4;
+                color: color-mix(in srgb, var(--text) 70%, transparent);
+            }
+            .import-card .drop-hint {
+                margin: 0 0 0.75rem;
+                font-size: 0.78rem;
+                font-weight: 650;
+                color: color-mix(in srgb, var(--brand-green) 85%, var(--text));
+            }
+            .import-form {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.65rem 0.85rem;
+                align-items: flex-end;
+            }
+            .import-form label {
+                display: block;
+                font-size: 0.75rem;
+                font-weight: 650;
+                margin-bottom: 0.3rem;
+                opacity: 0.9;
+            }
+            .import-form input[type="file"] {
+                color: var(--text);
+                font-size: 0.82rem;
+                max-width: 100%;
+            }
+            .import-file-name {
+                margin: 0.55rem 0 0;
+                font-size: 0.8rem;
+                color: color-mix(in srgb, var(--text) 78%, transparent);
+                word-break: break-all;
+            }
+            .btn-importar {
+                appearance: none;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 55%, transparent);
+                background: color-mix(in srgb, var(--brand-green) 22%, transparent);
+                color: var(--text);
+                font-weight: 750;
+                font-size: 0.88rem;
+                padding: 0.55rem 1.15rem;
+                border-radius: 9999px;
+                cursor: pointer;
+                min-height: 42px;
+            }
+            .btn-importar:hover { filter: brightness(1.06); }
+            .alert {
+                margin: 0 0 0.85rem;
+                padding: 0.6rem 0.85rem;
+                border-radius: 0.75rem;
+                font-size: 0.85rem;
+            }
+            .alert--ok {
+                background: color-mix(in srgb, var(--brand-green) 18%, transparent);
+                border: 1px solid color-mix(in srgb, var(--brand-green) 40%, transparent);
+            }
+            .alert--err {
+                background: color-mix(in srgb, #ff8f8f 18%, transparent);
+                border: 1px solid color-mix(in srgb, #ff8f8f 40%, transparent);
+            }
+            .estado-chip--pendiente {
+                background: color-mix(in srgb, #f0c674 28%, transparent);
+                color: #ffeec5;
+            }
+            .doc-modal-backdrop {
+                display: none;
+                position: fixed;
+                inset: 0;
+                z-index: 80;
+                background: rgba(0, 0, 0, 0.72);
+                align-items: stretch;
+                justify-content: center;
+                padding: 0.55rem;
+            }
+            .doc-modal-backdrop.is-open { display: flex; }
+            .doc-modal {
+                width: min(96vw, 1200px);
+                height: min(96vh, 1400px);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                background: #0b1612;
+                border-radius: 0.85rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 40%, transparent);
+                box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+                padding: 0.75rem 0.85rem 0.85rem;
+            }
+            .doc-modal__title {
+                margin: 0 0 0.55rem;
+                font-size: 1.05rem;
+                font-weight: 750;
+                flex: 0 0 auto;
+            }
+            .doc-modal__meta {
+                margin: 0 0 0.55rem;
+                font-size: 0.78rem;
+                color: color-mix(in srgb, var(--text) 72%, transparent);
+                flex: 0 0 auto;
+            }
+            .doc-frame-wrap {
+                flex: 1 1 auto;
+                min-height: 0;
+                border-radius: 0.45rem;
+                overflow: hidden;
+                background: #525659;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 25%, transparent);
+            }
+            .doc-frame-wrap iframe {
+                width: 100%;
+                height: 100%;
+                border: 0;
+                background: #fff;
+            }
+            .doc-modal__actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.5rem;
+                margin-top: 0.75rem;
+                flex: 0 0 auto;
+            }
+            .doc-modal__actions button {
+                appearance: none;
+                border-radius: 9999px;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 45%, transparent);
+                background: color-mix(in srgb, var(--brand-green) 18%, transparent);
+                color: var(--text);
+                font-weight: 700;
+                font-size: 0.82rem;
+                padding: 0.5rem 0.95rem;
+                cursor: pointer;
+            }
+            .doc-modal__actions button:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+            .doc-modal__actions .btn-cerrar {
+                border-color: color-mix(in srgb, var(--brand-rose) 45%, transparent);
+                background: color-mix(in srgb, var(--brand-rose) 12%, transparent);
+                margin-left: auto;
+            }
         </style>
     </head>
     <body>
@@ -349,6 +512,131 @@
             </div>
         </header>
 
+        @php
+            $importaciones = $importaciones ?? collect();
+        @endphp
+
+        <section class="import-card" id="import-drop-zone" aria-label="Importar Excel de despacho">
+            <h2>Importar Excel de despacho</h2>
+            <p class="drop-hint">Arrastre el archivo a cualquier parte de esta tarjeta, o elíjalo con el botón.</p>
+            @if (session('import_ok'))
+                <p class="alert alert--ok">{{ session('import_ok') }}</p>
+            @endif
+            @if (session('import_error'))
+                <p class="alert alert--err">{{ session('import_error') }}</p>
+            @endif
+            @if ($errors->any())
+                <p class="alert alert--err">{{ $errors->first() }}</p>
+            @endif
+            <form
+                class="import-form"
+                id="import-excel-form"
+                method="post"
+                action="{{ route('entrega.conformidad.importar.store') }}"
+                enctype="multipart/form-data"
+            >
+                @csrf
+                <div style="flex:1 1 16rem;">
+                    <label for="excel_file">Archivo Excel (.xls / .xlsx)</label>
+                    <input
+                        id="excel_file"
+                        name="excel_file"
+                        type="file"
+                        accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        required
+                    >
+                    <p class="import-file-name" id="import-file-name" hidden></p>
+                </div>
+                <button class="btn-importar" type="submit">Importar</button>
+            </form>
+        </section>
+        <script>
+            (function () {
+                var zone = document.getElementById('import-drop-zone');
+                var input = document.getElementById('excel_file');
+                var nameEl = document.getElementById('import-file-name');
+                if (!zone || !input) {
+                    return;
+                }
+
+                var dragDepth = 0;
+
+                function isExcelFile(file) {
+                    if (!file || !file.name) {
+                        return false;
+                    }
+                    var n = String(file.name).toLowerCase();
+                    return n.endsWith('.xls') || n.endsWith('.xlsx');
+                }
+
+                function showName(file) {
+                    if (!nameEl) {
+                        return;
+                    }
+                    if (!file) {
+                        nameEl.hidden = true;
+                        nameEl.textContent = '';
+                        return;
+                    }
+                    nameEl.hidden = false;
+                    nameEl.textContent = 'Seleccionado: ' + file.name;
+                }
+
+                function assignFile(file) {
+                    if (!isExcelFile(file)) {
+                        alert('Solo se aceptan archivos .xls o .xlsx.');
+                        return;
+                    }
+                    try {
+                        var dt = new DataTransfer();
+                        dt.items.add(file);
+                        input.files = dt.files;
+                        showName(file);
+                    } catch (eAssign) {
+                        alert('No se pudo cargar el archivo arrastrado. Use el selector de archivos.');
+                    }
+                }
+
+                zone.addEventListener('dragenter', function (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    dragDepth += 1;
+                    zone.classList.add('is-dragover');
+                });
+                zone.addEventListener('dragover', function (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    if (ev.dataTransfer) {
+                        ev.dataTransfer.dropEffect = 'copy';
+                    }
+                    zone.classList.add('is-dragover');
+                });
+                zone.addEventListener('dragleave', function (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    dragDepth = Math.max(0, dragDepth - 1);
+                    if (dragDepth === 0) {
+                        zone.classList.remove('is-dragover');
+                    }
+                });
+                zone.addEventListener('drop', function (ev) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    dragDepth = 0;
+                    zone.classList.remove('is-dragover');
+                    var files = ev.dataTransfer && ev.dataTransfer.files ? ev.dataTransfer.files : null;
+                    if (!files || !files.length) {
+                        return;
+                    }
+                    assignFile(files[0]);
+                });
+
+                input.addEventListener('change', function () {
+                    showName(input.files && input.files[0] ? input.files[0] : null);
+                });
+            })();
+        </script>
+
         <section class="sheet">
             <div class="listado-toolbar">
                 <p class="muted">
@@ -361,6 +649,9 @@
                         · <strong>{{ $despachos->total() }}</strong> despacho(s). Página {{ $despachos->currentPage() }} de
                         {{ $despachos->lastPage() }}.
                     @endif
+                    <span id="importaciones-pendientes-meta"@if ($importaciones->isEmpty()) style="display:none;" @endif>
+                        · <strong id="importaciones-pendientes-count">{{ $importaciones->count() }}</strong> importación(es) pendiente(s).
+                    </span>
                 </p>
                 <div class="listado-actions">
                     <a
@@ -376,14 +667,12 @@
                 </div>
             </div>
 
-            @if ($despachos->isEmpty())
+            @if ($despachos->isEmpty() && $importaciones->isEmpty() && empty($alistamientos))
                 <p class="muted">
                     @if ($viendoTodos)
-                        No hay despachos registrados. El documento se habilita cuando exista al menos un despacho
-                        finalizado con lenguas asociadas.
+                        No hay despachos registrados. Importe un Excel o espere un despacho finalizado.
                     @else
-                        No hay despachos en {{ $mesEtiqueta }}. Use <strong>Ver todos</strong> para consultar el
-                        historial completo.
+                        No hay despachos en {{ $mesEtiqueta }}. Use <strong>Ver todos</strong> o importe un Excel arriba.
                     @endif
                 </p>
             @else
@@ -471,10 +760,78 @@
                             </tr>
                         </thead>
                         <tbody id="despachos-tbody">
+                            @foreach ($importaciones as $imp)
+                                @php
+                                    $operadorImp = \App\Models\DespachoOperadorPlaca::operadorPorPlaca((string) ($imp->placa ?? ''));
+                                    $pdfImpUrl = route('entrega.conformidad.importacion.pdf', $imp);
+                                    $jsonImpUrl = route('entrega.conformidad.importacion.destinos_manifest_json', $imp);
+                                @endphp
+                                <tr
+                                    data-importacion-id="{{ $imp->id }}"
+                                    class="js-open-doc-modal"
+                                    data-doc-kind="importacion"
+                                    data-placa="{{ $imp->placa }}"
+                                    data-conductor="{{ $imp->conductor }}"
+                                    data-empresa="{{ $operadorImp }}"
+                                    data-destino="{{ $imp->destino_general }}"
+                                    data-archivo="{{ $imp->archivo_original }}"
+                                    data-lenguas="{{ (int) $imp->total_en_inventario }}"
+                                    data-pdf-url="{{ $pdfImpUrl }}"
+                                    data-json-url="{{ $jsonImpUrl }}"
+                                    style="cursor:pointer;"
+                                >
+                                    <td>{{ $imp->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}</td>
+                                    <td class="col-empresa">{{ $operadorImp !== '' ? $operadorImp : '—' }}</td>
+                                    <td>{{ $imp->conductor !== null && $imp->conductor !== '' ? $imp->conductor : '—' }}</td>
+                                    <td>{{ $imp->placa !== null && $imp->placa !== '' ? $imp->placa : '—' }}</td>
+                                    <td>{{ (int) $imp->total_en_inventario }}</td>
+                                    <td>
+                                        <span class="estado-chip estado-chip--pendiente">
+                                            {{ $imp->estado === 'en_alistamiento' ? 'En alistamiento' : 'Pendiente' }}
+                                        </span>
+                                    </td>
+                                    <td>{{ $imp->user?->name ?? '—' }}</td>
+                                    <td>
+                                        <button
+                                            type="button"
+                                            class="btn-pdf js-open-doc-modal"
+                                            data-doc-kind="importacion"
+                                            data-placa="{{ $imp->placa }}"
+                                            data-conductor="{{ $imp->conductor }}"
+                                            data-empresa="{{ $operadorImp }}"
+                                            data-destino="{{ $imp->destino_general }}"
+                                            data-archivo="{{ $imp->archivo_original }}"
+                                            data-lenguas="{{ (int) $imp->total_en_inventario }}"
+                                            data-pdf-url="{{ $pdfImpUrl }}"
+                                            data-json-url="{{ $jsonImpUrl }}"
+                                            title="Ver documento / imprimir"
+                                        >
+                                            📄
+                                        </button>
+                                    </td>
+                                </tr>
+                            @endforeach
                             @foreach ($despachos as $d)
-                                <tr data-despacho-id="{{ $d->id }}">
+                                @php
+                                    $empresaDesp = trim((string) ($d->empresa ?? ''));
+                                    if ($empresaDesp === '') {
+                                        $empresaDesp = \App\Models\DespachoOperadorPlaca::operadorPorPlaca((string) ($d->placa ?? ''));
+                                    }
+                                @endphp
+                                <tr
+                                    data-despacho-id="{{ $d->id }}"
+                                    class="js-open-doc-modal"
+                                    data-doc-kind="despacho"
+                                    data-placa="{{ $d->placa }}"
+                                    data-conductor="{{ $d->conductor }}"
+                                    data-empresa="{{ $empresaDesp }}"
+                                    data-lenguas="{{ (int) ($d->lenguas_count ?? 0) }}"
+                                    data-pdf-url="{{ route('entrega.conformidad.pdf', $d) }}"
+                                    data-json-url="{{ route('entrega.conformidad.destinos_manifest_json', $d) }}"
+                                    style="cursor:pointer;"
+                                >
                                     <td>{{ $d->realizado_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}</td>
-                                    <td class="col-empresa">{{ $d->empresa !== null && $d->empresa !== '' ? $d->empresa : '—' }}</td>
+                                    <td class="col-empresa">{{ $empresaDesp !== '' ? $empresaDesp : '—' }}</td>
                                     <td>{{ $d->conductor !== null && $d->conductor !== '' ? $d->conductor : '—' }}</td>
                                     <td>{{ $d->placa !== null && $d->placa !== '' ? $d->placa : '—' }}</td>
                                     <td>{{ (int) ($d->lenguas_count ?? 0) }}</td>
@@ -483,26 +840,37 @@
                                     <td>
                                         @if ((int) ($d->lenguas_count ?? 0) > 0)
                                             <span class="acciones-despacho">
-                                                <a
-                                                    class="btn-pdf"
-                                                    href="{{ route('entrega.conformidad.pdf', $d) }}"
-                                                    data-conformidad-action="1"
-                                                    data-despacho-id="{{ $d->id }}"
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    aria-label="Generar documento PDF de despacho"
-                                                    title="Generar documento PDF"
-                                                >
-                                                    📄
-                                                </a>
                                                 <button
                                                     type="button"
-                                                    class="btn-pdf js-manifest-png"
+                                                    class="btn-pdf js-open-doc-modal"
                                                     data-conformidad-action="1"
-                                                    data-json-url="{{ route('entrega.conformidad.destinos_manifest_json', $d) }}"
                                                     data-despacho-id="{{ $d->id }}"
-                                                    aria-label="Descargar manifiesto de destinos como imagen PNG"
-                                                    title="Descargar manifiesto de destinos (PNG)"
+                                                    data-doc-kind="despacho"
+                                                    data-placa="{{ $d->placa }}"
+                                                    data-conductor="{{ $d->conductor }}"
+                                                    data-empresa="{{ $empresaDesp }}"
+                                                    data-lenguas="{{ (int) ($d->lenguas_count ?? 0) }}"
+                                                    data-pdf-url="{{ route('entrega.conformidad.pdf', $d) }}"
+                                                    data-json-url="{{ route('entrega.conformidad.destinos_manifest_json', $d) }}"
+                                                    aria-label="Ver documento de conformidad"
+                                                    title="Ver / imprimir documento"
+                                                >
+                                                    📄
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="btn-pdf js-open-doc-modal"
+                                                    data-conformidad-action="1"
+                                                    data-despacho-id="{{ $d->id }}"
+                                                    data-doc-kind="despacho"
+                                                    data-placa="{{ $d->placa }}"
+                                                    data-conductor="{{ $d->conductor }}"
+                                                    data-empresa="{{ $empresaDesp }}"
+                                                    data-lenguas="{{ (int) ($d->lenguas_count ?? 0) }}"
+                                                    data-pdf-url="{{ route('entrega.conformidad.pdf', $d) }}"
+                                                    data-json-url="{{ route('entrega.conformidad.destinos_manifest_json', $d) }}"
+                                                    aria-label="Imprimir llave de destinos"
+                                                    title="Ver documento / llave"
                                                 >
                                                     🔑
                                                 </button>
@@ -536,12 +904,47 @@
 
         <div id="manifiesto-png-staging" aria-hidden="true"></div>
 
-        @if (! $despachos->isEmpty())
+        <div class="doc-modal-backdrop" id="doc-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="doc-modal-title" hidden>
+            <div class="doc-modal">
+                <h2 class="doc-modal__title" id="doc-modal-title">Entrega de conformidad</h2>
+                <p class="doc-modal__meta" id="doc-modal-meta">Vista del documento PDF (igual a la impresión).</p>
+                <div class="doc-frame-wrap">
+                    <iframe id="doc-pdf-frame" title="Vista previa PDF de conformidad"></iframe>
+                </div>
+                <div class="doc-modal__actions">
+                    <button type="button" id="doc-btn-pdf">Imprimir entrega de conformidad</button>
+                    <button type="button" id="doc-btn-llave">Imprimir llave</button>
+                    <button type="button" class="btn-cerrar" id="doc-btn-cerrar">Cerrar</button>
+                </div>
+            </div>
+        </div>
+
+        @php
+            $abrirPayload = null;
+            if (! empty($abrirImportacion)) {
+                $opAbrir = \App\Models\DespachoOperadorPlaca::operadorPorPlaca((string) ($abrirImportacion->placa ?? ''));
+                $abrirPayload = [
+                    'kind' => 'importacion',
+                    'placa' => (string) ($abrirImportacion->placa ?? ''),
+                    'conductor' => (string) ($abrirImportacion->conductor ?? ''),
+                    'empresa' => $opAbrir !== '' ? $opAbrir : (string) ($abrirImportacion->destino_general ?? ''),
+                    'archivo' => (string) ($abrirImportacion->archivo_original ?? ''),
+                    'lenguas' => (int) $abrirImportacion->total_en_inventario,
+                    'pdf_url' => route('entrega.conformidad.importacion.pdf', $abrirImportacion),
+                    'json_url' => route('entrega.conformidad.importacion.destinos_manifest_json', $abrirImportacion),
+                    'despacho_id' => 'imp-'.$abrirImportacion->id,
+                ];
+            }
+        @endphp
+
+        @if (! $despachos->isEmpty() || $importaciones->isNotEmpty())
             <script>
                 window.entregaConformidadAlistamientosEstadoUrl = @json(route('entrega.conformidad.alistamientos_estado', [], false));
                 window.entregaConformidadDespachosEstadoUrl = @json(route('entrega.conformidad.despachos_estado', [], false));
+                window.entregaConformidadImportacionesEstadoUrl = @json(route('entrega.conformidad.importaciones_estado', [], false));
                 window.entregaConformidadTodosFlag = @json($viendoTodos ? 1 : 0);
                 window.entregaConformidadPage = @json((int) $despachos->currentPage());
+                window.entregaDocAbrir = @json($abrirPayload);
             </script>
             <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
             <script>
@@ -726,19 +1129,160 @@
                             });
                     }
 
-                    document.addEventListener('click', function (ev) {
-                        const btn = ev.target.closest('.js-manifest-png');
-                        if (!btn) {
+                    window.entregaDescargarLlavePng = descargarPng;
+                })();
+            </script>
+            <script>
+                (function () {
+                    var backdrop = document.getElementById('doc-modal-backdrop');
+                    if (!backdrop) {
+                        return;
+                    }
+                    var btnPdf = document.getElementById('doc-btn-pdf');
+                    var btnLlave = document.getElementById('doc-btn-llave');
+                    var btnCerrar = document.getElementById('doc-btn-cerrar');
+                    var frame = document.getElementById('doc-pdf-frame');
+                    var metaEl = document.getElementById('doc-modal-meta');
+                    var current = { pdfUrl: '', jsonUrl: '', despachoId: '' };
+
+                    function closeModal() {
+                        backdrop.classList.remove('is-open');
+                        backdrop.hidden = true;
+                        if (frame) {
+                            frame.removeAttribute('src');
+                        }
+                        try {
+                            var u = new URL(window.location.href);
+                            if (u.searchParams.has('importacion')) {
+                                u.searchParams.delete('importacion');
+                                window.history.replaceState({}, '', u.pathname + (u.search ? u.search : '') + u.hash);
+                            }
+                        } catch (eHist) {}
+                    }
+
+                    function openModal(data) {
+                        current.pdfUrl = data.pdfUrl || '';
+                        current.jsonUrl = data.jsonUrl || '';
+                        current.despachoId = data.despachoId || '';
+
+                        var canPrint = !!current.pdfUrl;
+                        btnPdf.disabled = !canPrint;
+                        btnLlave.disabled = !current.jsonUrl;
+
+                        var bits = [];
+                        if (data.placa) bits.push('Placa: ' + data.placa);
+                        if (data.conductor) bits.push('Conductor: ' + data.conductor);
+                        if (data.empresa) bits.push('Operador: ' + data.empresa);
+                        if (data.lenguas) bits.push('Lenguas: ' + data.lenguas);
+                        if (metaEl) {
+                            metaEl.textContent = bits.length
+                                ? bits.join(' · ') + ' — Vista PDF igual a la impresión.'
+                                : 'Vista del documento PDF (igual a la impresión).';
+                        }
+
+                        if (frame) {
+                            frame.src = canPrint ? current.pdfUrl : 'about:blank';
+                        }
+
+                        backdrop.hidden = false;
+                        backdrop.classList.add('is-open');
+                    }
+
+                    function readFromEl(el) {
+                        return {
+                            kind: el.getAttribute('data-doc-kind') || '',
+                            placa: el.getAttribute('data-placa') || '',
+                            conductor: el.getAttribute('data-conductor') || '',
+                            empresa: el.getAttribute('data-empresa') || '',
+                            destino: el.getAttribute('data-destino') || '',
+                            archivo: el.getAttribute('data-archivo') || '',
+                            lenguas: el.getAttribute('data-lenguas') || '',
+                            pdfUrl: el.getAttribute('data-pdf-url') || '',
+                            jsonUrl: el.getAttribute('data-json-url') || '',
+                            despachoId: el.getAttribute('data-despacho-id') || el.getAttribute('data-importacion-id') || '',
+                        };
+                    }
+
+                    function markDespachoIfAny(idRaw) {
+                        var id = Number(idRaw || 0);
+                        if (!id || Number.isNaN(id)) {
                             return;
                         }
-                        const url = btn.getAttribute('data-json-url');
-                        const id = btn.getAttribute('data-despacho-id');
-                        if (!url || !id) {
+                        if (typeof window.entregaMarkDespachoRevisado === 'function') {
+                            window.entregaMarkDespachoRevisado(id);
+                        }
+                    }
+
+                    document.addEventListener('click', function (ev) {
+                        var el = ev.target.closest('.js-open-doc-modal');
+                        if (!el) {
                             return;
                         }
                         ev.preventDefault();
-                        descargarPng(url, id);
+                        ev.stopPropagation();
+                        var data = readFromEl(el);
+                        openModal(data);
+                        // Abrir documento = ya no necesita chip NUEVO.
+                        if ((data.kind || '') === 'despacho') {
+                            markDespachoIfAny(data.despachoId);
+                        }
                     });
+
+                    btnCerrar.addEventListener('click', closeModal);
+                    backdrop.addEventListener('click', function (ev) {
+                        if (ev.target === backdrop) {
+                            closeModal();
+                        }
+                    });
+                    document.addEventListener('keydown', function (ev) {
+                        if (ev.key === 'Escape' && backdrop.classList.contains('is-open')) {
+                            closeModal();
+                        }
+                    });
+
+                    btnPdf.addEventListener('click', function () {
+                        if (!current.pdfUrl) {
+                            return;
+                        }
+                        markDespachoIfAny(current.despachoId);
+                        // Imprimir el PDF ya cargado en el iframe (misma vista).
+                        try {
+                            if (frame && frame.contentWindow) {
+                                frame.contentWindow.focus();
+                                frame.contentWindow.print();
+                                return;
+                            }
+                        } catch (ePrint) {}
+                        window.open(current.pdfUrl, '_blank', 'noopener');
+                    });
+
+                    btnLlave.addEventListener('click', function () {
+                        if (!current.jsonUrl) {
+                            return;
+                        }
+                        markDespachoIfAny(current.despachoId);
+                        var id = current.despachoId || 'llave';
+                        if (typeof window.entregaDescargarLlavePng === 'function') {
+                            window.entregaDescargarLlavePng(current.jsonUrl, id);
+                        } else {
+                            window.open(current.jsonUrl, '_blank', 'noopener');
+                        }
+                    });
+
+                    if (window.entregaDocAbrir && typeof window.entregaDocAbrir === 'object') {
+                        var a = window.entregaDocAbrir;
+                        openModal({
+                            placa: a.placa,
+                            conductor: a.conductor,
+                            empresa: a.empresa || a.archivo,
+                            destino: a.empresa,
+                            archivo: a.archivo,
+                            lenguas: a.lenguas,
+                            pdfUrl: a.pdf_url || '',
+                            jsonUrl: a.json_url || '',
+                            despachoId: a.despacho_id || '',
+                        });
+                    }
                 })();
             </script>
             <script>
@@ -807,6 +1351,7 @@
                 (function () {
                     var tbody = document.getElementById('despachos-tbody');
                     var url = window.entregaConformidadDespachosEstadoUrl || '';
+                    var urlImp = window.entregaConformidadImportacionesEstadoUrl || '';
                     var todos = Number(window.entregaConformidadTodosFlag || 0) === 1 ? 1 : 0;
                     var page = Number(window.entregaConformidadPage || 1);
                     if (!tbody || !url || Number.isNaN(page) || page <= 0 || typeof fetch !== 'function') {
@@ -818,15 +1363,12 @@
                         knownIds.add(Number(tr.getAttribute('data-despacho-id') || 0));
                     });
 
-                    var pendingKey = 'entregaConformidad.pending';
                     var reviewedKey = 'entregaConformidad.reviewed';
-                    var pending = new Set();
+                    var NUEVO_TTL_MS = 10 * 60 * 1000; // 10 minutos desde realizado_at
                     var reviewed = new Set();
+                    var latestDespachoRows = null;
+                    var latestImportRows = null;
                     try {
-                        var rawPending = JSON.parse(localStorage.getItem(pendingKey) || '[]');
-                        if (Array.isArray(rawPending)) {
-                            rawPending.forEach(function (x) { pending.add(Number(x)); });
-                        }
                         var rawReviewed = JSON.parse(localStorage.getItem(reviewedKey) || '[]');
                         if (Array.isArray(rawReviewed)) {
                             rawReviewed.forEach(function (x) { reviewed.add(Number(x)); });
@@ -835,7 +1377,6 @@
 
                     function saveSets() {
                         try {
-                            localStorage.setItem(pendingKey, JSON.stringify(Array.from(pending)));
                             localStorage.setItem(reviewedKey, JSON.stringify(Array.from(reviewed)));
                         } catch (e) {}
                     }
@@ -846,15 +1387,42 @@
                         return d.innerHTML;
                     }
 
+                    function attr(s) {
+                        return String(s == null ? '' : s)
+                            .replace(/&/g, '&amp;')
+                            .replace(/"/g, '&quot;')
+                            .replace(/</g, '&lt;');
+                    }
+
+                    function esNuevoDespacho(r) {
+                        var id = Number(r.id || 0);
+                        if (!id || Number(r.lenguas_count || 0) <= 0) {
+                            return false;
+                        }
+                        if (reviewed.has(id)) {
+                            return false;
+                        }
+                        var ts = Number(r.realizado_at_ts || 0);
+                        if (!ts) {
+                            return false;
+                        }
+                        return (Date.now() - ts * 1000) < NUEVO_TTL_MS;
+                    }
+
                     function markReviewed(despachoId) {
                         var id = Number(despachoId || 0);
                         if (!id) return;
-                        pending.delete(id);
                         reviewed.add(id);
                         saveSets();
                         var tr = tbody.querySelector('tr[data-despacho-id="' + id + '"]');
-                        if (tr) tr.classList.remove('row-nuevo');
+                        if (tr) {
+                            tr.classList.remove('row-nuevo');
+                            var chip = tr.querySelector('.chip-nuevo');
+                            if (chip) chip.remove();
+                        }
                     }
+
+                    window.entregaMarkDespachoRevisado = markReviewed;
 
                     document.addEventListener('click', function (ev) {
                         var btn = ev.target.closest('[data-conformidad-action="1"]');
@@ -862,52 +1430,131 @@
                         markReviewed(btn.getAttribute('data-despacho-id'));
                     });
 
-                    function render(rows) {
-                        if (!Array.isArray(rows)) return;
-                        tbody.innerHTML = '';
-                        rows.forEach(function (r) {
-                            var id = Number(r.id || 0);
-                            if (!id) return;
-                            if (!knownIds.has(id)) {
-                                knownIds.add(id);
-                                if (!reviewed.has(id) && Number(r.lenguas_count || 0) > 0) {
-                                    pending.add(id);
-                                }
-                            }
+                    function updateImportMeta(count) {
+                        var meta = document.getElementById('importaciones-pendientes-meta');
+                        var countEl = document.getElementById('importaciones-pendientes-count');
+                        if (countEl) countEl.textContent = String(count);
+                        if (meta) meta.style.display = count > 0 ? '' : 'none';
+                    }
 
-                            var tr = document.createElement('tr');
-                            tr.setAttribute('data-despacho-id', String(id));
-                            if (pending.has(id) && Number(r.lenguas_count || 0) > 0) {
-                                tr.classList.add('row-nuevo');
-                            }
+                    function buildImportRow(r) {
+                        var tr = document.createElement('tr');
+                        tr.setAttribute('data-importacion-id', String(r.id || ''));
+                        tr.classList.add('js-open-doc-modal');
+                        tr.setAttribute('data-doc-kind', 'importacion');
+                        tr.setAttribute('data-placa', r.placa || '');
+                        tr.setAttribute('data-conductor', r.conductor || '');
+                        tr.setAttribute('data-empresa', r.empresa || '');
+                        tr.setAttribute('data-destino', r.destino || '');
+                        tr.setAttribute('data-archivo', r.archivo || '');
+                        tr.setAttribute('data-lenguas', String(Number(r.lenguas || 0)));
+                        tr.setAttribute('data-pdf-url', r.pdf_url || '');
+                        tr.setAttribute('data-json-url', r.json_url || '');
+                        tr.style.cursor = 'pointer';
 
-                            var accionHtml = Number(r.lenguas_count || 0) > 0
-                                ? '<span class="acciones-despacho">' +
-                                  '<a class="btn-pdf" href="' + esc(r.pdf_url) + '" data-conformidad-action="1" data-despacho-id="' + id + '" target="_blank" rel="noopener noreferrer" aria-label="Generar documento PDF de despacho" title="Generar documento PDF">📄</a>' +
-                                  '<button type="button" class="btn-pdf js-manifest-png" data-conformidad-action="1" data-despacho-id="' + id + '" data-json-url="' + esc(r.destinos_json_url) + '" aria-label="Descargar manifiesto de destinos como imagen PNG" title="Descargar manifiesto de destinos (PNG)">🔑</button>' +
-                                  '</span>'
-                                : '<span class="btn-pdf is-disabled" aria-disabled="true">Sin lenguas</span>';
+                        var estadoLabel = r.estado_label || (r.estado === 'en_alistamiento' ? 'En alistamiento' : 'Pendiente');
+                        tr.innerHTML =
+                            '<td>' + esc(r.created_at_text) + '</td>' +
+                            '<td class="col-empresa">' + esc(r.empresa) + '</td>' +
+                            '<td>' + esc(r.conductor) + '</td>' +
+                            '<td>' + esc(r.placa) + '</td>' +
+                            '<td>' + String(Number(r.lenguas || 0)) + '</td>' +
+                            '<td><span class="estado-chip estado-chip--pendiente">' + esc(estadoLabel) + '</span></td>' +
+                            '<td>' + esc(r.user_name) + '</td>' +
+                            '<td><button type="button" class="btn-pdf js-open-doc-modal" data-doc-kind="importacion" data-placa="' + attr(r.placa) + '" data-conductor="' + attr(r.conductor) + '" data-empresa="' + attr(r.empresa) + '" data-destino="' + attr(r.destino) + '" data-archivo="' + attr(r.archivo) + '" data-lenguas="' + String(Number(r.lenguas || 0)) + '" data-pdf-url="' + attr(r.pdf_url) + '" data-json-url="' + attr(r.json_url) + '" title="Ver documento / imprimir">📄</button></td>';
+                        return tr;
+                    }
 
-                            var estadoHtml = '<span class="estado-chip estado-chip--despachado">Despachado</span>';
-                            if (pending.has(id) && Number(r.lenguas_count || 0) > 0) {
-                                estadoHtml += '<span class="chip-nuevo">Nuevo</span>';
-                            }
+                    function appendDespachoRow(r) {
+                        var id = Number(r.id || 0);
+                        if (!id) return;
+                        knownIds.add(id);
+                        var esNuevo = esNuevoDespacho(r);
 
-                            tr.innerHTML =
-                                '<td>' + esc(r.realizado_at_text) + '</td>' +
-                                '<td class="col-empresa">' + esc(r.empresa) + '</td>' +
-                                '<td>' + esc(r.conductor) + '</td>' +
-                                '<td>' + esc(r.placa) + '</td>' +
-                                '<td>' + String(Number(r.lenguas_count || 0)) + '</td>' +
-                                '<td>' + estadoHtml + '</td>' +
-                                '<td>' + esc(r.user_name) + '</td>' +
-                                '<td>' + accionHtml + '</td>';
-                            tbody.appendChild(tr);
+                        var tr = document.createElement('tr');
+                        tr.setAttribute('data-despacho-id', String(id));
+                        tr.classList.add('js-open-doc-modal');
+                        tr.setAttribute('data-doc-kind', 'despacho');
+                        tr.setAttribute('data-placa', r.placa || '');
+                        tr.setAttribute('data-conductor', r.conductor || '');
+                        tr.setAttribute('data-empresa', r.empresa || '');
+                        tr.setAttribute('data-lenguas', String(Number(r.lenguas_count || 0)));
+                        tr.setAttribute('data-pdf-url', r.pdf_url || '');
+                        tr.setAttribute('data-json-url', r.destinos_json_url || '');
+                        tr.style.cursor = 'pointer';
+                        if (esNuevo) {
+                            tr.classList.add('row-nuevo');
+                        }
+
+                        var btnAttrs =
+                            ' type="button" class="btn-pdf js-open-doc-modal" data-conformidad-action="1" data-despacho-id="' + id + '"' +
+                            ' data-doc-kind="despacho"' +
+                            ' data-placa="' + attr(r.placa) + '"' +
+                            ' data-conductor="' + attr(r.conductor) + '"' +
+                            ' data-empresa="' + attr(r.empresa) + '"' +
+                            ' data-lenguas="' + String(Number(r.lenguas_count || 0)) + '"' +
+                            ' data-pdf-url="' + attr(r.pdf_url) + '"' +
+                            ' data-json-url="' + attr(r.destinos_json_url) + '"';
+
+                        var accionHtml = Number(r.lenguas_count || 0) > 0
+                            ? '<span class="acciones-despacho">' +
+                              '<button' + btnAttrs + ' aria-label="Ver documento de conformidad" title="Ver / imprimir documento">📄</button>' +
+                              '<button' + btnAttrs + ' aria-label="Imprimir llave de destinos" title="Ver documento / llave">🔑</button>' +
+                              '</span>'
+                            : '<span class="btn-pdf is-disabled" aria-disabled="true">Sin lenguas</span>';
+
+                        var estadoHtml = '<span class="estado-chip estado-chip--despachado">Despachado</span>';
+                        if (esNuevo) {
+                            estadoHtml += '<span class="chip-nuevo">Nuevo</span>';
+                        }
+
+                        tr.innerHTML =
+                            '<td>' + esc(r.realizado_at_text) + '</td>' +
+                            '<td class="col-empresa">' + esc(r.empresa) + '</td>' +
+                            '<td>' + esc(r.conductor) + '</td>' +
+                            '<td>' + esc(r.placa) + '</td>' +
+                            '<td>' + String(Number(r.lenguas_count || 0)) + '</td>' +
+                            '<td>' + estadoHtml + '</td>' +
+                            '<td>' + esc(r.user_name) + '</td>' +
+                            '<td>' + accionHtml + '</td>';
+                        tbody.appendChild(tr);
+                    }
+
+                    function syncImportRowsOnly(imports) {
+                        tbody.querySelectorAll('tr[data-importacion-id]').forEach(function (tr) {
+                            tr.remove();
                         });
+                        var firstDespacho = tbody.querySelector('tr[data-despacho-id]');
+                        var frag = document.createDocumentFragment();
+                        imports.forEach(function (r) {
+                            frag.appendChild(buildImportRow(r));
+                        });
+                        if (firstDespacho) {
+                            tbody.insertBefore(frag, firstDespacho);
+                        } else {
+                            tbody.appendChild(frag);
+                        }
+                        updateImportMeta(imports.length);
+                    }
+
+                    function rebuildTable() {
+                        var imports = Array.isArray(latestImportRows) ? latestImportRows : [];
+                        // Hasta el primer poll de despachos, solo sincroniza importaciones (no borra la tabla SSR).
+                        if (latestDespachoRows === null) {
+                            syncImportRowsOnly(imports);
+                            return;
+                        }
+                        var despachos = latestDespachoRows;
+                        tbody.innerHTML = '';
+                        imports.forEach(function (r) {
+                            tbody.appendChild(buildImportRow(r));
+                        });
+                        despachos.forEach(appendDespachoRow);
+                        updateImportMeta(imports.length);
                         saveSets();
                     }
 
-                    function refresh() {
+                    function refreshDespachos() {
                         var u = new URL(String(url), window.location.href);
                         u.searchParams.set('_', String(Date.now()));
                         u.searchParams.set('todos', String(todos));
@@ -922,13 +1569,44 @@
                             .then(function (res) { return res.json(); })
                             .then(function (json) {
                                 if (!json || !json.ok) return;
-                                render(json.rows || []);
+                                latestDespachoRows = json.rows || [];
+                                rebuildTable();
                             })
                             .catch(function () {});
                     }
 
-                    refresh();
-                    window.setInterval(refresh, 7000);
+                    function refreshImportaciones() {
+                        if (!urlImp) {
+                            latestImportRows = [];
+                            rebuildTable();
+                            return;
+                        }
+                        fetch(urlImp + (urlImp.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now(), {
+                            credentials: 'same-origin',
+                            headers: {
+                                Accept: 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest',
+                            },
+                        })
+                            .then(function (res) { return res.json(); })
+                            .then(function (json) {
+                                if (!json || !json.ok) return;
+                                latestImportRows = json.rows || [];
+                                rebuildTable();
+                            })
+                            .catch(function () {});
+                    }
+
+                    refreshDespachos();
+                    refreshImportaciones();
+                    window.setInterval(refreshDespachos, 7000);
+                    window.setInterval(refreshImportaciones, 5000);
+                    // Reaplicar caducidad de NUEVO (10 min) sin esperar al poll.
+                    window.setInterval(function () {
+                        if (latestDespachoRows !== null) {
+                            rebuildTable();
+                        }
+                    }, 30000);
                 })();
             </script>
         @endif

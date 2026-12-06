@@ -9,6 +9,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Decomisos\InspeccionSirtController;
 use App\Http\Controllers\Despacho\DespachoFinalizarInventarioController;
 use App\Http\Controllers\Despacho\DespachoAlistamientoEstadoController;
+use App\Http\Controllers\Despacho\DespachoImportacionChecklistController;
 use App\Http\Controllers\Despacho\DespachoLenguasController;
 use App\Http\Controllers\Despacho\DespachoOperadorPlacaStoreController;
 use App\Http\Controllers\Despacho\DespachoSeleccionPlacasController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Despacho\HistoriaDespachoLenguasController;
 use App\Http\Controllers\Despacho\LenguaDestinoInventarioController;
 use App\Http\Controllers\Despacho\VehiculoAsignadoLookupController;
 use App\Http\Controllers\Desposte\DesposteFinalizarInventarioController;
+use App\Http\Controllers\Entrega\EntregaImportacionExcelController;
 use App\Http\Controllers\EntregaConformidadController;
 use App\Http\Controllers\Ingresos\IngresosLenguasController;
 use App\Http\Controllers\Inventario\CambiosDestinosController;
@@ -122,10 +124,15 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('module:despacho')->group(function () {
         Route::get('/despacho-de-lenguas', DespachoSeleccionPlacasController::class)->name('despacho.lenguas');
+        Route::get('/despacho-de-lenguas/importaciones-estado', [DespachoSeleccionPlacasController::class, 'importacionesEstado'])
+            ->name('despacho.lenguas.importaciones_estado');
         Route::get('/despacho-de-lenguas/manual', DespachoLenguasController::class)->name('despacho.lenguas.manual');
         Route::get('/despacho-de-lenguas/checklist/{id_vehiculo_asignado}', [DespachoLenguasController::class, 'checklist'])
             ->whereNumber('id_vehiculo_asignado')
             ->name('despacho.lenguas.checklist');
+        Route::get('/despacho-de-lenguas/checklist-importacion/{importacion}', DespachoImportacionChecklistController::class)
+            ->whereNumber('importacion')
+            ->name('despacho.lenguas.checklist_importacion');
         Route::get('/despacho-de-lenguas/vehiculos-asignados', VehiculoAsignadoLookupController::class)
             ->name('despacho.lookup.vehiculos');
         Route::get('/despacho-de-lenguas/lengua-destino-inventario', LenguaDestinoInventarioController::class)
@@ -155,6 +162,21 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('module:entrega')->group(function () {
         Route::get('/entrega-de-conformidad', [EntregaConformidadController::class, 'index'])->name('entrega.conformidad');
+        Route::get('/entrega-de-conformidad/importar-excel', [EntregaImportacionExcelController::class, 'create'])
+            ->name('entrega.conformidad.importar');
+        Route::post('/entrega-de-conformidad/importar-excel', [EntregaImportacionExcelController::class, 'store'])
+            ->name('entrega.conformidad.importar.store');
+        Route::get('/entrega-de-conformidad/importacion/{importacion}', [EntregaImportacionExcelController::class, 'show'])
+            ->whereNumber('importacion')
+            ->name('entrega.conformidad.importacion.show');
+        Route::get('/entrega-de-conformidad/importacion/{importacion}/pdf', [EntregaConformidadController::class, 'pdfImportacion'])
+            ->whereNumber('importacion')
+            ->name('entrega.conformidad.importacion.pdf');
+        Route::get('/entrega-de-conformidad/importacion/{importacion}/destinos.json', [EntregaConformidadController::class, 'destinosManifestJsonImportacion'])
+            ->whereNumber('importacion')
+            ->name('entrega.conformidad.importacion.destinos_manifest_json');
+        Route::get('/entrega-de-conformidad/importaciones-estado', [EntregaConformidadController::class, 'importacionesEstado'])
+            ->name('entrega.conformidad.importaciones_estado');
         Route::get('/entrega-de-conformidad/alistamientos-estado', [EntregaConformidadController::class, 'alistamientosEstado'])
             ->name('entrega.conformidad.alistamientos_estado');
         Route::get('/entrega-de-conformidad/despachos-estado', [EntregaConformidadController::class, 'despachosEstado'])
@@ -162,10 +184,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/entrega-de-conformidad/avisos', [EntregaConformidadController::class, 'avisosNuevos'])
             ->name('entrega.conformidad.avisos');
         Route::get('/entrega-de-conformidad/{despacho}/pdf', [EntregaConformidadController::class, 'pdf'])
+            ->whereNumber('despacho')
             ->name('entrega.conformidad.pdf');
         Route::get('/entrega-de-conformidad/{despacho}/destinos', [EntregaConformidadController::class, 'destinosManifest'])
+            ->whereNumber('despacho')
             ->name('entrega.conformidad.destinos_manifest');
         Route::get('/entrega-de-conformidad/{despacho}/destinos.json', [EntregaConformidadController::class, 'destinosManifestJson'])
+            ->whereNumber('despacho')
             ->name('entrega.conformidad.destinos_manifest_json');
     });
 
