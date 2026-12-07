@@ -59,6 +59,7 @@ Entrar siempre por: `http://192.168.20.205:8007/`
 | Nginx `try_files` (sugerencias/filtros en :8007) | `docs/inventario/nginx-query-string.md` |
 | Checklist post-pull producción | `docs/inventario/PULL-EN-SERVER-205.md` |
 | Baseline Excel / v2 / vencidos / aviso auxiliar | `docs/inventario/checklist-server.md` |
+| Respaldo diario PostgreSQL (`db:backup`, `storage/backups`) | `docs/inventario/backup-db-server.md` · `.env` `DB_BACKUP_*` + schedule activo |
 
 ## 4. Validar filtros
 

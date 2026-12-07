@@ -34,6 +34,7 @@ php artisan modulos:sync-matriz
 | `php artisan view:clear` | Login, olvido de clave, dashboard/observatorio (gráficas), menú WorkColbeef. |
 | `php artisan route:clear` | Rutas `/olvide-contrasena` y `/restablecer-contrasena`. |
 | `php artisan modulos:sync-matriz` | Matriz rol↔módulo. **No borra** extras en `user_modulo`. |
+| Configurar **backup diario** (`DB_BACKUP_*`) + probar `php artisan db:backup` | Dumps en `storage/backups`. Sin schedule activo no corre solo. Guía: `docs/inventario/backup-db-server.md`. |
 
 `.env` del **205** (obligatorio para reset por correo):
 
@@ -69,6 +70,23 @@ INVENTARIO_REFRESCAR_DESTINOS_CHUNK=150
 
 - No pisa destinos editados a mano en **Destinos y etiquetas** (`destino_local=true`).
 - Doc: `docs/sincronizacion-inventario.md`
+
+### Respaldo diario PostgreSQL (`db:backup`) — tras este pull
+
+1. En el `.env` del **205** (si aún no está):
+
+```env
+DB_BACKUP_ENABLED=true
+DB_BACKUP_DAILY_AT=02:00
+DB_BACKUP_RETENTION_DAYS=14
+```
+
+2. `php artisan config:clear`
+3. Probar: `php artisan db:backup` → debe crear `storage/backups/inventario_de_lenguas_*.dump` y decir **Backup OK**.
+4. `php artisan schedule:list` → debe mostrar `db:backup` (p. ej. `0 2 * * *`) junto a `inventario:sync-lenguas`.
+5. Confirmar que el despertador sigue activo (`schedule:work` / cron cada minuto). Sin eso **no** habrá backup a las 02:00.
+
+Guía completa (fallos, restore, checklist): **`docs/inventario/backup-db-server.md`**
 
 ---
 
@@ -152,6 +170,7 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Entrega de conformidad (tiempo real + NUEVO + modal): `docs/entrega-conformidad.md`
 - Dashboard KPIs / propietarios / Volver: `docs/inventario/dashboard.md`
 - Deploy resumido: `docs/inventario/deploy-server-205.md`
+- Respaldo diario BD: `docs/inventario/backup-db-server.md`
 
 ---
 
@@ -164,5 +183,6 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 5. **Gestión de usuarios** → extras de módulos on/off
 6. **Dashboard** → gráficas lollipop despachos/ingresos; KPI Devoluciones si hay stock
 7. **Inventario** / **Decomisos** / **Entrega** (alistamiento no deja fila fantasma al salir)
+8. **Backup BD**: `php artisan db:backup` → `Backup OK` + archivo en `storage/backups/`; `schedule:list` muestra `db:backup`; schedule:work/cron activo
 
 Si algo falla: Nginx `try_files` → `APP_URL` + MAIL_* → `config:clear` / `view:clear` / `route:clear` → docs arriba.

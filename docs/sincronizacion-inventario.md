@@ -115,7 +115,10 @@ Debería listar algo como:
 
 ```text
 */10 * * * *  php artisan inventario:sync-lenguas
+0    2 * * *  php artisan db:backup
 ```
+
+(`db:backup` = respaldo diario PostgreSQL → `storage/backups`. Guía post-pull: `docs/inventario/backup-db-server.md`.)
 
 ### Probar la sync a mano (sin esperar al reloj)
 

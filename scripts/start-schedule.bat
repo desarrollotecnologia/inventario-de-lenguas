@@ -3,7 +3,8 @@ REM ============================================================================
 REM Arranca el worker del scheduler de Laravel (php artisan schedule:work).
 REM
 REM Para que inventario:sync-lenguas corra en segundo plano (cada N minutos
-REM segun INVENTARIO_LENGUAS_SCHEDULE_MINUTES), este proceso debe permanecer activo.
+REM segun INVENTARIO_LENGUAS_SCHEDULE_MINUTES) y el backup diario db:backup
+REM (DB_BACKUP_DAILY_AT, default 02:00), este proceso debe permanecer activo.
 REM
 REM Documentacion completa:
 REM   docs\sincronizacion-inventario.md

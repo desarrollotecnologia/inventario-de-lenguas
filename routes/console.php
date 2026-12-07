@@ -36,3 +36,14 @@ if ($scheduleMinutes > 0) {
         ->cron('*/'.min(59, max(1, $scheduleMinutes)).' * * * *')
         ->withoutOverlapping(15);
 }
+
+// Respaldo diario PostgreSQL → storage/backups (ver config/backup_db.php).
+if ((bool) config('backup_db.enabled', true)) {
+    $backupAt = (string) config('backup_db.daily_at', '02:00');
+    if (! preg_match('/^\d{1,2}:\d{2}$/', $backupAt)) {
+        $backupAt = '02:00';
+    }
+    Schedule::command('db:backup')
+        ->dailyAt($backupAt)
+        ->withoutOverlapping(120);
+}
