@@ -61,6 +61,7 @@ class EntregaConformidadController extends Controller
         $rows = $despachos->map(static function (Despacho $d) use ($tz): array {
             return [
                 'id' => (int) $d->id,
+                'numero' => $d->numeroOperativo(),
                 'realizado_at_text' => $d->realizado_at?->timezone($tz)->format('d/m/Y H:i') ?? '—',
                 'realizado_at_ts' => $d->realizado_at?->getTimestamp() ?? 0,
                 'empresa' => (string) ($d->empresa ?? ''),
@@ -93,6 +94,7 @@ class EntregaConformidadController extends Controller
 
             return [
                 'id' => (int) $imp->id,
+                'numero' => $imp->numeroConsecutivo(),
                 'created_at_text' => $imp->created_at?->timezone($tz)->format('d/m/Y H:i') ?? '—',
                 'empresa' => $operador,
                 'conductor' => (string) ($imp->conductor ?? ''),
@@ -164,8 +166,11 @@ class EntregaConformidadController extends Controller
 
         $expedicionAt = now()->timezone(config('app.timezone'));
 
+        $numero = $despacho->numeroOperativo();
+
         $pdf = Pdf::loadView('entrega-conformidad.pdf-documento', [
             'despacho' => $despacho,
+            'numero' => $numero,
             'lineas' => $lineas,
             'expedicionAt' => $expedicionAt,
             'logoDataUri' => $this->logoInstitucionalDataUri(),
@@ -173,7 +178,7 @@ class EntregaConformidadController extends Controller
 
         $pdf->setPaper('a4', 'portrait');
 
-        $nombre = 'documento-conformidad-despacho-'.$despacho->id.'.pdf';
+        $nombre = 'documento-conformidad-despacho-'.$numero.'.pdf';
 
         return $pdf->stream($nombre);
     }
@@ -181,20 +186,23 @@ class EntregaConformidadController extends Controller
     /**
      * PDF de conformidad desde importación Excel (antes de que logística cierre el despacho).
      * Usa lenguas del Excel que aún tienen stock en inventario local.
+     * El N° sigue la misma cola que los despachos ya realizados (`numero_previsto`).
      */
     public function pdfImportacion(DespachoImportacion $importacion): Response
     {
         $lineas = $this->lineasInventarioDesdeImportacion($importacion);
         $expedicionAt = ($importacion->fecha_expedicion ?? now())->timezone(config('app.timezone'));
+        $numero = $importacion->numeroConsecutivo();
 
         $despachoLike = (object) [
-            'id' => $importacion->id,
+            'id' => $numero,
             'conductor' => $importacion->conductor,
             'placa' => $importacion->placa,
         ];
 
         $pdf = Pdf::loadView('entrega-conformidad.pdf-documento', [
             'despacho' => $despachoLike,
+            'numero' => $numero,
             'lineas' => $lineas,
             'expedicionAt' => $expedicionAt,
             'logoDataUri' => $this->logoInstitucionalDataUri(),
@@ -202,7 +210,7 @@ class EntregaConformidadController extends Controller
 
         $pdf->setPaper('a4', 'portrait');
 
-        return $pdf->stream('documento-conformidad-importacion-'.$importacion->id.'.pdf');
+        return $pdf->stream('documento-conformidad-despacho-'.$numero.'.pdf');
     }
 
     public function destinosManifestJsonImportacion(DespachoImportacion $importacion): JsonResponse
@@ -220,9 +228,12 @@ class EntregaConformidadController extends Controller
             $filas[] = $parsed;
         }
 
+        $numero = $importacion->numeroConsecutivo();
+
         return response()->json([
             'despacho' => [
-                'id' => 'imp-'.$importacion->id,
+                'id' => $numero,
+                'numero' => $numero,
                 'conductor' => (string) ($importacion->conductor ?? ''),
                 'placa' => (string) ($importacion->placa ?? ''),
             ],
@@ -241,6 +252,7 @@ class EntregaConformidadController extends Controller
 
         $html = view('entrega-conformidad.destinos-manifest', [
             'despacho' => $despacho,
+            'numero' => $despacho->numeroOperativo(),
             'filas' => $payload['filas'],
             'numDestinos' => $payload['num_destinos'],
         ])->render();
@@ -257,9 +269,12 @@ class EntregaConformidadController extends Controller
     {
         $payload = $this->manifiestoDestinosPayload($despacho);
 
+        $numero = $despacho->numeroOperativo();
+
         return response()->json([
             'despacho' => [
-                'id' => $despacho->id,
+                'id' => $numero,
+                'numero' => $numero,
                 'conductor' => $despacho->conductor ?? '',
                 'placa' => $despacho->placa ?? '',
             ],

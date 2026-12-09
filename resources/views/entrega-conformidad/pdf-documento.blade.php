@@ -48,7 +48,7 @@
                 padding: 3px 5px;
                 text-align: center;
                 vertical-align: middle;
-                width: 25%;
+                width: 20%;
             }
             table.resumen thead th {
                 background: #e8f4ee;
@@ -146,9 +146,13 @@
             <div class="doc-title">Despacho de lenguas</div>
         </div>
 
+        @php
+            $numeroDoc = isset($numero) ? (int) $numero : (int) ($despacho->id ?? 0);
+        @endphp
         <table class="resumen" aria-label="Resumen del despacho">
             <thead>
                 <tr>
+                    <th scope="col">N° despacho</th>
                     <th scope="col">Conductor</th>
                     <th scope="col">Placa / vehículo</th>
                     <th scope="col">Fecha de expedición</th>
@@ -157,6 +161,7 @@
             </thead>
             <tbody>
                 <tr>
+                    <td>{{ $numeroDoc > 0 ? $numeroDoc : '—' }}</td>
                     <td>{{ $despacho->conductor !== null && $despacho->conductor !== '' ? $despacho->conductor : '—' }}</td>
                     <td>{{ $despacho->placa !== null && $despacho->placa !== '' ? $despacho->placa : '—' }}</td>
                     <td>{{ $expedicionAt->format('d/m/Y H:i') }}</td>

@@ -33,6 +33,14 @@
 - Solo se agregan códigos **nuevos**. Los que ya están en cualquier lote abierto se **omiten**.
 - Al cruzar inventario, no se reutiliza una fila de `ingreso_lenguas_locales` ya ligada a un código de lote abierto (evita marcar “en inventario” dos veces el mismo stock).
 
+## Consecutivo de despacho (misma cola)
+
+Al importar se reserva `numero_previsto` = siguiente tras los despachos **ya realizados** y los lotes Excel ya numerados (p. ej. si van en el 193, el próximo Excel es **194**).
+
+- Se muestra en Entrega (columna N°), PDF, llave/manifiesto y listado de Despacho.
+- Al cerrar el checklist, el aviso «Despacho #N» usa ese mismo número reservado.
+- Migración: `2026_12_08_190000_add_numero_previsto_to_despacho_importaciones.php`
+
 ## Tablas
 
 - `despacho_importaciones` — lote pendiente / en_alistamiento / cerrado

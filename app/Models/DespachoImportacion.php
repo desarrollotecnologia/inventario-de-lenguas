@@ -35,6 +35,7 @@ class DespachoImportacion extends Model
         'fecha_expedicion',
         'total_codigos',
         'total_en_inventario',
+        'numero_previsto',
         'estado',
         'despacho_id',
     ];
@@ -45,7 +46,45 @@ class DespachoImportacion extends Model
             'fecha_expedicion' => 'datetime',
             'total_codigos' => 'integer',
             'total_en_inventario' => 'integer',
+            'numero_previsto' => 'integer',
         ];
+    }
+
+    /**
+     * N° de despacho en la misma cola operativa (reservado al importar).
+     * Si aún no hay valor, calcula el siguiente libre.
+     */
+    public function numeroConsecutivo(): int
+    {
+        $n = (int) ($this->numero_previsto ?? 0);
+        if ($n > 0) {
+            return $n;
+        }
+
+        return self::asignarSiguienteNumeroPrevisto($this);
+    }
+
+    /**
+     * Calcula (y opcionalmente persiste) el siguiente consecutivo tras despachos
+     * realizados y lotes Excel ya numerados.
+     */
+    public static function asignarSiguienteNumeroPrevisto(?self $importacion = null): int
+    {
+        if ($importacion !== null && $importacion->exists && (int) ($importacion->numero_previsto ?? 0) > 0) {
+            return (int) $importacion->numero_previsto;
+        }
+
+        $maxPrevisto = (int) static::query()
+            ->whereNotNull('numero_previsto')
+            ->max('numero_previsto');
+        $siguiente = max(Despacho::query()->count(), $maxPrevisto) + 1;
+
+        if ($importacion !== null && $importacion->exists) {
+            $importacion->numero_previsto = $siguiente;
+            $importacion->save();
+        }
+
+        return $siguiente;
     }
 
     public function user(): BelongsTo

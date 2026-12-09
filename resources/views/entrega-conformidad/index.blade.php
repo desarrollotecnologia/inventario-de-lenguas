@@ -749,6 +749,7 @@
                     <table class="data">
                         <thead>
                             <tr>
+                                <th>N°</th>
                                 <th>Fecha despacho</th>
                                 <th class="col-empresa">Operador Logistico</th>
                                 <th>Conductor</th>
@@ -765,9 +766,11 @@
                                     $operadorImp = \App\Models\DespachoOperadorPlaca::operadorPorPlaca((string) ($imp->placa ?? ''));
                                     $pdfImpUrl = route('entrega.conformidad.importacion.pdf', $imp);
                                     $jsonImpUrl = route('entrega.conformidad.importacion.destinos_manifest_json', $imp);
+                                    $numeroImp = $imp->numeroConsecutivo();
                                 @endphp
                                 <tr
                                     data-importacion-id="{{ $imp->id }}"
+                                    data-numero="{{ $numeroImp }}"
                                     class="js-open-doc-modal"
                                     data-doc-kind="importacion"
                                     data-placa="{{ $imp->placa }}"
@@ -780,6 +783,7 @@
                                     data-json-url="{{ $jsonImpUrl }}"
                                     style="cursor:pointer;"
                                 >
+                                    <td><strong>{{ $numeroImp }}</strong></td>
                                     <td>{{ $imp->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}</td>
                                     <td class="col-empresa">{{ $operadorImp !== '' ? $operadorImp : '—' }}</td>
                                     <td>{{ $imp->conductor !== null && $imp->conductor !== '' ? $imp->conductor : '—' }}</td>
@@ -817,9 +821,11 @@
                                     if ($empresaDesp === '') {
                                         $empresaDesp = \App\Models\DespachoOperadorPlaca::operadorPorPlaca((string) ($d->placa ?? ''));
                                     }
+                                    $numeroDesp = $d->numeroOperativo();
                                 @endphp
                                 <tr
                                     data-despacho-id="{{ $d->id }}"
+                                    data-numero="{{ $numeroDesp }}"
                                     class="js-open-doc-modal"
                                     data-doc-kind="despacho"
                                     data-placa="{{ $d->placa }}"
@@ -830,6 +836,7 @@
                                     data-json-url="{{ route('entrega.conformidad.destinos_manifest_json', $d) }}"
                                     style="cursor:pointer;"
                                 >
+                                    <td><strong>{{ $numeroDesp }}</strong></td>
                                     <td>{{ $d->realizado_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}</td>
                                     <td class="col-empresa">{{ $empresaDesp !== '' ? $empresaDesp : '—' }}</td>
                                     <td>{{ $d->conductor !== null && $d->conductor !== '' ? $d->conductor : '—' }}</td>
@@ -925,6 +932,7 @@
                 $opAbrir = \App\Models\DespachoOperadorPlaca::operadorPorPlaca((string) ($abrirImportacion->placa ?? ''));
                 $abrirPayload = [
                     'kind' => 'importacion',
+                    'numero' => $abrirImportacion->numeroConsecutivo(),
                     'placa' => (string) ($abrirImportacion->placa ?? ''),
                     'conductor' => (string) ($abrirImportacion->conductor ?? ''),
                     'empresa' => $opAbrir !== '' ? $opAbrir : (string) ($abrirImportacion->destino_general ?? ''),
@@ -1170,6 +1178,7 @@
                         btnLlave.disabled = !current.jsonUrl;
 
                         var bits = [];
+                        if (data.numero) bits.push('N° ' + data.numero);
                         if (data.placa) bits.push('Placa: ' + data.placa);
                         if (data.conductor) bits.push('Conductor: ' + data.conductor);
                         if (data.empresa) bits.push('Operador: ' + data.empresa);
@@ -1191,6 +1200,7 @@
                     function readFromEl(el) {
                         return {
                             kind: el.getAttribute('data-doc-kind') || '',
+                            numero: el.getAttribute('data-numero') || '',
                             placa: el.getAttribute('data-placa') || '',
                             conductor: el.getAttribute('data-conductor') || '',
                             empresa: el.getAttribute('data-empresa') || '',
@@ -1272,6 +1282,7 @@
                     if (window.entregaDocAbrir && typeof window.entregaDocAbrir === 'object') {
                         var a = window.entregaDocAbrir;
                         openModal({
+                            numero: a.numero,
                             placa: a.placa,
                             conductor: a.conductor,
                             empresa: a.empresa || a.archivo,
@@ -1439,7 +1450,9 @@
 
                     function buildImportRow(r) {
                         var tr = document.createElement('tr');
+                        var numero = Number(r.numero || 0);
                         tr.setAttribute('data-importacion-id', String(r.id || ''));
+                        tr.setAttribute('data-numero', String(numero || ''));
                         tr.classList.add('js-open-doc-modal');
                         tr.setAttribute('data-doc-kind', 'importacion');
                         tr.setAttribute('data-placa', r.placa || '');
@@ -1454,6 +1467,7 @@
 
                         var estadoLabel = r.estado_label || (r.estado === 'en_alistamiento' ? 'En alistamiento' : 'Pendiente');
                         tr.innerHTML =
+                            '<td><strong>' + (numero > 0 ? String(numero) : '—') + '</strong></td>' +
                             '<td>' + esc(r.created_at_text) + '</td>' +
                             '<td class="col-empresa">' + esc(r.empresa) + '</td>' +
                             '<td>' + esc(r.conductor) + '</td>' +
@@ -1471,8 +1485,10 @@
                         knownIds.add(id);
                         var esNuevo = esNuevoDespacho(r);
 
+                        var numero = Number(r.numero || 0);
                         var tr = document.createElement('tr');
                         tr.setAttribute('data-despacho-id', String(id));
+                        tr.setAttribute('data-numero', String(numero || ''));
                         tr.classList.add('js-open-doc-modal');
                         tr.setAttribute('data-doc-kind', 'despacho');
                         tr.setAttribute('data-placa', r.placa || '');
@@ -1509,6 +1525,7 @@
                         }
 
                         tr.innerHTML =
+                            '<td><strong>' + (numero > 0 ? String(numero) : '—') + '</strong></td>' +
                             '<td>' + esc(r.realizado_at_text) + '</td>' +
                             '<td class="col-empresa">' + esc(r.empresa) + '</td>' +
                             '<td>' + esc(r.conductor) + '</td>' +

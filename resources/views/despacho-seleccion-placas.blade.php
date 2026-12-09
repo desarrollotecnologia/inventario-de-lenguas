@@ -420,7 +420,7 @@
                     <table class="data">
                         <thead>
                             <tr>
-                                <th>#</th>
+                                <th>N°</th>
                                 <th>Placa</th>
                                 <th>Conductor</th>
                                 <th>En inventario</th>
@@ -430,7 +430,7 @@
                         <tbody id="importaciones-excel-tbody">
                             @foreach ($importaciones as $imp)
                                 <tr data-importacion-id="{{ $imp->id }}">
-                                    <td data-label="#">{{ $imp->id }}</td>
+                                    <td data-label="N°">{{ $imp->numeroConsecutivo() }}</td>
                                     <td data-label="Placa">{{ $imp->placa ?: '—' }}</td>
                                     <td data-label="Conductor">{{ $imp->conductor ?: '—' }}</td>
                                     <td data-label="En inventario">{{ (int) $imp->total_en_inventario }}</td>
@@ -591,8 +591,8 @@
                         tr.setAttribute('data-importacion-id', String(r.id || ''));
 
                         var tdId = document.createElement('td');
-                        tdId.setAttribute('data-label', '#');
-                        tdId.textContent = dash(r.id);
+                        tdId.setAttribute('data-label', 'N°');
+                        tdId.textContent = dash(r.numero || r.id);
 
                         var tdPlaca = document.createElement('td');
                         tdPlaca.setAttribute('data-label', 'Placa');

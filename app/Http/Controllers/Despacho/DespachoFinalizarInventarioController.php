@@ -220,7 +220,11 @@ class DespachoFinalizarInventarioController extends Controller
 
         if ($despachoId) {
             $despachoAvisado = Despacho::query()->find($despachoId);
-            $numero = (int) Despacho::query()->where('id', '<=', $despachoId)->count();
+            // Misma cola que el Excel: si el lote tenía N° reservado, el aviso usa ese consecutivo.
+            $numeroPrevisto = $importacion !== null ? (int) ($importacion->numero_previsto ?? 0) : 0;
+            $numero = $numeroPrevisto > 0
+                ? $numeroPrevisto
+                : (int) Despacho::query()->where('id', '<=', $despachoId)->count();
             Cache::put('despacho.conformidad.aviso', [
                 'id' => $despachoId,
                 'numero' => $numero,

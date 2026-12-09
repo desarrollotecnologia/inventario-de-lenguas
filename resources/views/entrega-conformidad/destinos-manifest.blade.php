@@ -3,7 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Destinos despacho {{ $despacho->id }} — {{ config('app.name') }}</title>
+        <title>Destinos despacho {{ $numero ?? $despacho->id }} — {{ config('app.name') }}</title>
         <style>
             * {
                 box-sizing: border-box;
@@ -138,7 +138,7 @@
         </div>
 
         <p class="hint">
-            Vista para imprimir (Ctrl+P). Despacho #{{ $despacho->id }} —
+            Vista para imprimir (Ctrl+P). Despacho #{{ $numero ?? $despacho->id }} —
             {{ $despacho->realizado_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}.
         </p>
     </body>

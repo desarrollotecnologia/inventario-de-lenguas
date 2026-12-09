@@ -98,6 +98,7 @@ class DespachoSeleccionPlacasController extends Controller
         $rows = $this->importacionesPendientesVivas()->map(static function (DespachoImportacion $imp): array {
             return [
                 'id' => (int) $imp->id,
+                'numero' => $imp->numeroConsecutivo(),
                 'placa' => (string) ($imp->placa ?? ''),
                 'conductor' => (string) ($imp->conductor ?? ''),
                 'en_inventario' => (int) $imp->total_en_inventario,

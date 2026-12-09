@@ -134,8 +134,15 @@ final class DespachoImportacionRegistrar
                     'fecha_expedicion' => $parsed['fecha_expedicion'],
                     'total_codigos' => 0,
                     'total_en_inventario' => 0,
+                    'numero_previsto' => DespachoImportacion::asignarSiguienteNumeroPrevisto(),
                     'estado' => DespachoImportacion::ESTADO_PENDIENTE,
                 ]);
+            }
+
+            // Lotes viejos o fusión sin número: reservar en la misma cola de despachos.
+            if ((int) ($importacion->numero_previsto ?? 0) <= 0) {
+                DespachoImportacion::asignarSiguienteNumeroPrevisto($importacion);
+                $importacion->refresh();
             }
 
             $agregados = 0;

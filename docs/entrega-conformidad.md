@@ -20,6 +20,7 @@ También: **Importar Excel** en la misma pantalla de Entrega (tarjeta con arrast
 - Chip `NUEVO` con la misma regla de 10 min / se quita al abrir o imprimir.
 - Modal de documento a pantalla casi completa (iframe PDF) con datos de placa, conductor y operador del catálogo local.
 - Reimportar con la misma placa **fusiona** códigos nuevos en el lote abierto; no duplica fila. Ver `docs/entrega-importar-excel.md`.
+- Columna **N°**: mismo consecutivo de despachos realizados (`numero_previsto` al importar; PDF/aviso usan ese N°).
 
 ### 1) Alistamientos en curso (tabla superior)
 
