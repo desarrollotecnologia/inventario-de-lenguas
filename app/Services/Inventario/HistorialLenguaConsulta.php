@@ -26,7 +26,7 @@ final class HistorialLenguaConsulta
      *     query: string,
      *     resumen: ?array<string, mixed>,
      *     eventos: list<array<string, mixed>>,
-     *     serie_cava: list<array{fecha: string, dias_en_cava: int}>,
+     *     serie_cava: list<array{fecha: string, dia_nombre: string, dia_corto: string, etiqueta: string, dias_en_cava: int}>,
      *     sugerencias: list<array{id_producto: string, estado: string}>
      * }
      */
@@ -431,7 +431,9 @@ final class HistorialLenguaConsulta
     }
 
     /**
-     * @return list<array{fecha: string, dias_en_cava: int}>
+     * Un punto por cada día calendario desde el ingreso hasta la salida (o hoy).
+     *
+     * @return list<array{fecha: string, dia_nombre: string, dia_corto: string, etiqueta: string, dias_en_cava: int}>
      */
     private function serieDiasEnCava(IngresoLenguaLocal $ingreso): array
     {
@@ -449,17 +451,33 @@ final class HistorialLenguaConsulta
             $fin = $inicio->copy();
         }
 
-        // Limitar puntos para no saturar el DOM (máx. ~120 días muestreados).
+        // Lenguas suelen estar pocos días; tope de seguridad para no saturar el SVG.
+        $maxPuntos = 120;
         $diasTotales = (int) $inicio->diffInDays($fin, false);
-        $step = $diasTotales > 120 ? (int) ceil($diasTotales / 120) : 1;
+        $step = $diasTotales + 1 > $maxPuntos ? (int) ceil(($diasTotales + 1) / $maxPuntos) : 1;
+
+        $nombres = [
+            0 => ['domingo', 'dom'],
+            1 => ['lunes', 'lun'],
+            2 => ['martes', 'mar'],
+            3 => ['miércoles', 'mié'],
+            4 => ['jueves', 'jue'],
+            5 => ['viernes', 'vie'],
+            6 => ['sábado', 'sáb'],
+        ];
 
         $serie = [];
         $cursor = $inicio->copy();
         $i = 0;
         while ($cursor->lte($fin)) {
             if ($i % $step === 0 || $cursor->equalTo($fin)) {
+                $dow = (int) $cursor->dayOfWeek;
+                $nom = $nombres[$dow] ?? ['día', 'día'];
                 $serie[] = [
                     'fecha' => $cursor->format('Y-m-d'),
+                    'dia_nombre' => $nom[0],
+                    'dia_corto' => $nom[1],
+                    'etiqueta' => $nom[1].' '.$cursor->format('d/m'),
                     'dias_en_cava' => (int) $inicio->diffInDays($cursor, false),
                 ];
             }

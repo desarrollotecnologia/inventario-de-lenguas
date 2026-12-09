@@ -279,6 +279,7 @@
             .cava-svg {
                 width: 100%;
                 height: auto;
+                min-height: 16rem;
                 display: block;
                 background: rgba(0, 0, 0, 0.22);
                 border-radius: 0.75rem;
@@ -429,9 +430,9 @@
                         <svg
                             class="cava-svg"
                             id="cava-chart"
-                            viewBox="0 0 640 220"
+                            viewBox="0 0 720 280"
                             role="img"
-                            aria-label="Gráfica de días en cava desde el ingreso hasta la salida o hoy"
+                            aria-label="Gráfica de días en cava: eje X días calendario, eje Y conteo de días en existencia"
                         ></svg>
                         <p class="cava-hint" id="cava-hint"></p>
                     @endif
@@ -511,8 +512,12 @@
                 var hint = document.getElementById('cava-hint');
                 if (!svg || !serie || !serie.length) return;
 
-                var W = 640, H = 220;
-                var pad = { t: 24, r: 18, b: 36, l: 42 };
+                var n = serie.length;
+                var slot = n <= 8 ? 72 : (n <= 16 ? 52 : 40);
+                var pad = { t: 28, r: 24, b: 78, l: 48 };
+                var W = Math.max(720, pad.l + pad.r + Math.max(1, n) * slot);
+                var H = 280;
+                svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
                 var innerW = W - pad.l - pad.r;
                 var innerH = H - pad.t - pad.b;
                 var maxY = 0;
@@ -520,13 +525,20 @@
                     if (Number(p.dias_en_cava) > maxY) maxY = Number(p.dias_en_cava);
                 });
                 if (maxY < 1) maxY = 1;
-                var n = serie.length;
                 function xAt(i) {
                     if (n <= 1) return pad.l + innerW / 2;
                     return pad.l + (i / (n - 1)) * innerW;
                 }
                 function yAt(v) {
                     return pad.t + innerH - (Number(v) / maxY) * innerH;
+                }
+                function etiquetaX(p) {
+                    if (p.etiqueta) return String(p.etiqueta);
+                    if (p.dia_corto && p.fecha) {
+                        var parts = String(p.fecha).split('-');
+                        if (parts.length === 3) return p.dia_corto + ' ' + parts[2] + '/' + parts[1];
+                    }
+                    return String(p.dia_nombre || p.fecha || '');
                 }
 
                 var ns = 'http://www.w3.org/2000/svg';
@@ -536,14 +548,15 @@
                     return node;
                 }
 
-                // grid
-                for (var g = 0; g <= 4; g++) {
-                    var gy = pad.t + (innerH * g) / 4;
+                // Eje Y: conteo de días en cava
+                var yTicks = Math.min(maxY, 8);
+                for (var g = 0; g <= yTicks; g++) {
+                    var val = Math.round((maxY * g) / yTicks);
+                    var gy = yAt(val);
                     svg.appendChild(el('line', {
                         x1: pad.l, y1: gy, x2: W - pad.r, y2: gy,
-                        stroke: 'rgba(124,232,173,0.18)', 'stroke-width': '1'
+                        stroke: 'rgba(124,232,173,0.16)', 'stroke-width': '1'
                     }));
-                    var val = Math.round(maxY * (1 - g / 4));
                     var lab = el('text', {
                         x: pad.l - 8, y: gy + 4,
                         fill: 'rgba(244,255,250,0.55)',
@@ -552,6 +565,15 @@
                     lab.textContent = String(val);
                     svg.appendChild(lab);
                 }
+                var yTitle = el('text', {
+                    x: 14, y: pad.t + innerH / 2,
+                    fill: 'rgba(244,255,250,0.45)',
+                    'font-size': '10',
+                    'text-anchor': 'middle',
+                    transform: 'rotate(-90 14 ' + (pad.t + innerH / 2) + ')'
+                });
+                yTitle.textContent = 'Días en cava';
+                svg.appendChild(yTitle);
 
                 var d = '';
                 serie.forEach(function (p, i) {
@@ -567,33 +589,48 @@
                     'stroke-linecap': 'round'
                 }));
 
-                var last = serie[serie.length - 1];
+                // Un punto + etiqueta X por cada día en existencia
+                var rotar = n > 10;
+                serie.forEach(function (p, i) {
+                    var x = xAt(i);
+                    var y = yAt(p.dias_en_cava);
+                    var esPrimero = i === 0;
+                    var esUltimo = i === n - 1;
+                    svg.appendChild(el('circle', {
+                        cx: x, cy: y,
+                        r: esUltimo ? 5 : (esPrimero ? 4.5 : 3.5),
+                        fill: esUltimo ? '#7ce8ad' : (esPrimero ? '#f9dff8' : '#9fd9c0')
+                    }));
+                    var tick = el('line', {
+                        x1: x, y1: pad.t + innerH,
+                        x2: x, y2: pad.t + innerH + 6,
+                        stroke: 'rgba(244,255,250,0.35)', 'stroke-width': '1'
+                    });
+                    svg.appendChild(tick);
+                    var tx = el('text', {
+                        x: x,
+                        y: pad.t + innerH + (rotar ? 14 : 20),
+                        fill: 'rgba(244,255,250,0.78)',
+                        'font-size': n > 18 ? '9' : '11',
+                        'text-anchor': rotar ? 'end' : 'middle'
+                    });
+                    if (rotar) {
+                        tx.setAttribute('transform', 'rotate(-48 ' + x + ' ' + (pad.t + innerH + 14) + ')');
+                    }
+                    tx.textContent = etiquetaX(p);
+                    svg.appendChild(tx);
+                });
+
                 var first = serie[0];
-                svg.appendChild(el('circle', {
-                    cx: xAt(0), cy: yAt(first.dias_en_cava), r: 4, fill: '#f9dff8'
-                }));
-                svg.appendChild(el('circle', {
-                    cx: xAt(n - 1), cy: yAt(last.dias_en_cava), r: 4.5, fill: '#7ce8ad'
-                }));
-
-                var t0 = el('text', {
-                    x: pad.l, y: H - 12,
-                    fill: 'rgba(244,255,250,0.7)', 'font-size': '11'
-                });
-                t0.textContent = first.fecha;
-                svg.appendChild(t0);
-                var t1 = el('text', {
-                    x: W - pad.r, y: H - 12,
-                    fill: 'rgba(244,255,250,0.7)', 'font-size': '11', 'text-anchor': 'end'
-                });
-                t1.textContent = last.fecha;
-                svg.appendChild(t1);
-
+                var last = serie[serie.length - 1];
                 if (hint) {
+                    var desde = (first.dia_nombre || '') + ' ' + (first.fecha || '');
+                    var hasta = (last.dia_nombre || '') + ' ' + (last.fecha || '');
                     hint.textContent =
-                        'Desde ' + first.fecha + ' hasta ' + last.fecha +
-                        ': ' + last.dias_en_cava + ' día(s) en cava' +
-                        (enStock ? ' (aún en stock).' : ' al salir del sistema.');
+                        'Cada punto es un día en existencia. X: día calendario · Y: días acumulados en cava. ' +
+                        'Desde ' + desde.trim() + ' hasta ' + hasta.trim() +
+                        ': ' + last.dias_en_cava + ' día(s)' +
+                        (enStock ? ' (aún en stock).' : ' al salir.');
                 }
             })();
         </script>

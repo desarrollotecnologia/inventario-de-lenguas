@@ -34,6 +34,17 @@ Cada vez que el destino cambia se registra en `destino_cambios` con origen:
 
 **Nota:** los cambios anteriores a desplegar esta bitácora no se reconstruyen; desde el despliegue en adelante sí aparecen en la línea de tiempo (p. ej. de «cava» a un destino reprogramado en SIRT o ajustado a mano).
 
+### Gráfica de días en cava
+
+Un **punto por cada día calendario** desde el ingreso hasta la salida (o hasta hoy si sigue en stock):
+
+| Eje | Significado |
+|-----|-------------|
+| **X** | Día de la semana + fecha corta (`lun 01/12`, `mar 02/12`, …) |
+| **Y** | Conteo acumulado de días en cava (0 el día de ingreso, 1 al día siguiente, …) |
+
+La serie se arma en `HistorialLenguaConsulta::serieDiasEnCava` (campos `fecha`, `dia_nombre`, `dia_corto`, `etiqueta`, `dias_en_cava`). Tope de seguridad ~120 puntos si el rango es muy largo.
+
 ## Despliegue
 
 ```bash
