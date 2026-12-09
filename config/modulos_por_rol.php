@@ -10,7 +10,7 @@
  * Destinos y etiquetas aunque aquí ya no figure). Ver README → Despliegue y docs/roles-y-modulos.md.
  *
  * Claves: dashboard, gestion_usuarios, observatorio, inventario, cambios_destinos, ingresos, despacho,
- *          desposte, historial, entrega, decomisos
+ *          desposte, historial, historial_lenguas, entrega, decomisos
  *
  * Nota: la clave `cambios_destinos` corresponde al módulo de menú «Destinos y etiquetas»
  * (destino logístico + marcas Adicional / Salida). No renombrar la clave sin migrar pivots.
@@ -31,6 +31,7 @@ return [
             'despacho',
             'desposte',
             'historial',
+            'historial_lenguas',
             'entrega',
             'decomisos',
         ],
@@ -42,6 +43,7 @@ return [
             'despacho',
             'desposte',
             'historial',
+            'historial_lenguas',
             'entrega',
             'decomisos',
         ],
@@ -57,6 +59,7 @@ return [
             'despacho',
             'desposte',
             'historial',
+            'historial_lenguas',
             'entrega',
             'decomisos',
         ],
@@ -65,6 +68,7 @@ return [
             'inventario',
             'ingresos',
             'historial',
+            'historial_lenguas',
             'decomisos',
         ],
         'logistico' => [
@@ -73,22 +77,26 @@ return [
             'despacho',
             'desposte',
             'historial',
+            'historial_lenguas',
         ],
         'auxiliar' => [
             'dashboard',
             'inventario',
             'historial',
+            'historial_lenguas',
             'entrega',
             'decomisos',
         ],
         'planillaje' => [
             'dashboard',
             'inventario',
+            'historial_lenguas',
             'decomisos',
         ],
         'calidad' => [
             'dashboard',
             'inventario',
+            'historial_lenguas',
             'decomisos',
         ],
         /**
@@ -101,11 +109,13 @@ return [
             'despacho',
             'desposte',
             'historial',
+            'historial_lenguas',
         ],
         'user' => [
             'dashboard',
             'inventario',
             'historial',
+            'historial_lenguas',
             'entrega',
             'decomisos',
         ],

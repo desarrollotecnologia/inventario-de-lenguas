@@ -166,6 +166,7 @@ Aplicativo web para gestionar el **inventario local de lenguas**, el **despacho 
 | **Despacho de Lenguas** | Selección de placa (Colbeef o importación Excel), checklist, cierre de despacho |
 | **Lenguas Desposte** | Salida de lenguas a desposte |
 | **Historial** | Consulta de despachos/despostes realizados |
+| **Historial del producto** | Ficha por código: línea de tiempo (ingreso, cambios de destino SIRT/manual, despacho/desposte/decomiso) y gráfica de días en cava |
 | **Entrega de conformidad** | Seguimiento de alistamientos, despachos, PDF/manifiestos, **importación Excel** para armar el checklist del logístico |
 | **Decomisos** | Consulta SIRT + registro manual (según rol) y Excel |
 | **Gestión de usuarios** | Alta/edición, activar/inactivar, reset de clave, módulos adicionales |
@@ -180,7 +181,7 @@ Aplicativo web para gestionar el **inventario local de lenguas**, el **despacho 
 5. **Calidad / roles autorizados** registran decomisos manuales cuando corresponde.
 6. **Planillaje / admin** ajustan destinos y etiquetas cuando el proceso de negocio lo requiere.
 
-Documentación detallada adicional: `docs/entrega-importar-excel.md`, `docs/entrega-conformidad.md`, `docs/roles-y-modulos.md`, `docs/sincronizacion-inventario.md`.
+Documentación detallada adicional: `docs/entrega-importar-excel.md`, `docs/entrega-conformidad.md`, `docs/roles-y-modulos.md`, `docs/sincronizacion-inventario.md`, `docs/historial-lenguas.md`.
 
 ### 2.2 Manual de usuario por roles
 
@@ -190,12 +191,12 @@ El acceso efectivo de un usuario es: **módulos del rol ∪ módulos adicionales
 |-----|--------|---------------------|----------------------------------|
 | **super_admin** | Control total | Todos, incl. usuarios y observatorio | Administración completa; recibe aviso sonoro de despacho nuevo |
 | **admin** | Administración operativa | Operativos (sin usuarios/observatorio) | Decomisos con escritura; destinos y etiquetas |
-| **supervisor** | Turno / planta | Dashboard, inventario, ingresos, despacho, desposte, historial, entrega, decomisos | Sin Destinos y etiquetas; decomisos **solo lectura** |
-| **gerencia** | Consulta gerencial | Dashboard, inventario, ingresos, historial, decomisos | Sin destinos ni despacho; decomisos lectura |
-| **logistico** / **operador** | Operación de salida | Dashboard, inventario, despacho, desposte, historial | Ejecuta checklists y cierra despachos/despostes |
-| **auxiliar** / **user** | Apoyo de entrega | Dashboard, inventario, historial, entrega, decomisos | Decomisos lectura; aviso sonoro al cerrar despacho; importa Excel y genera documentos |
-| **planillaje** | Planillas | Dashboard, inventario, decomisos | Decomisos lectura; el módulo de destinos/etiquetas no viene en la matriz base de este rol (se puede ampliar por extras o mejora pendiente) |
-| **calidad** | Calidad | Dashboard, inventario, decomisos | Decomisos con **escritura** |
+| **supervisor** | Turno / planta | Dashboard, inventario, ingresos, despacho, desposte, historial, historial del producto, entrega, decomisos | Sin Destinos y etiquetas; decomisos **solo lectura** |
+| **gerencia** | Consulta gerencial | Dashboard, inventario, ingresos, historial, historial del producto, decomisos | Sin destinos ni despacho; decomisos lectura |
+| **logistico** / **operador** | Operación de salida | Dashboard, inventario, despacho, desposte, historial, historial del producto | Ejecuta checklists y cierra despachos/despostes |
+| **auxiliar** / **user** | Apoyo de entrega | Dashboard, inventario, historial, historial del producto, entrega, decomisos | Decomisos lectura; aviso sonoro al cerrar despacho; importa Excel y genera documentos |
+| **planillaje** | Planillas | Dashboard, inventario, historial del producto, decomisos | Decomisos lectura; el módulo de destinos/etiquetas no viene en la matriz base de este rol (se puede ampliar por extras o mejora pendiente) |
+| **calidad** | Calidad | Dashboard, inventario, historial del producto, decomisos | Decomisos con **escritura** |
 
 **Notas**
 
@@ -208,8 +209,9 @@ El acceso efectivo de un usuario es: **módulos del rol ∪ módulos adicionales
 
 ### 3.1 Funcionalidades implementadas y operativas
 
-- Autenticación, menú por roles, dashboard, inventario local con sync SIRT, destinos y etiquetas, ingresos en vivo, despacho (Colbeef y checklist), desposte, historial, entrega a conformidad (PDF/manifiestos, polling, badge NUEVO), decomisos, gestión de usuarios, observatorio, restablecimiento de contraseña por correo.
+- Autenticación, menú por roles, dashboard, inventario local con sync SIRT, destinos y etiquetas, ingresos en vivo, despacho (Colbeef y checklist), desposte, historial de despacho, **historial del producto** (ficha + timeline + días en cava + bitácora de destinos), entrega a conformidad (PDF/manifiestos, polling, badge NUEVO), decomisos, gestión de usuarios, observatorio, restablecimiento de contraseña por correo.
 - **Importación de Excel en Entrega a conformidad** para obtener las lenguas a despachar, cruzarlas con el inventario local y habilitar el checklist del rol logístico (con fusión por placa y omisión de códigos ya presentes en lotes abiertos).
+- **Bitácora de cambios de destino** (`destino_cambios`): registra altas/reprogramaciones desde SIRT y ediciones en Destinos y etiquetas para la línea de tiempo del producto.
 
 ### 3.2 Funcionalidades en desarrollo
 
@@ -288,7 +290,8 @@ El sistema se encuentra **en operación y funcionando**, a la espera de **nuevos
 | Ingresos | `/ingresos-de-lenguas` |
 | Despacho | selección de placas, checklist, checklist-importación, finalizar, alistamiento-estado, operador-placa |
 | Desposte | vista + finalizar |
-| Historial | listado y detalle |
+| Historial | listado y detalle de despacho/desposte |
+| Historial del producto | `/historial-de-lenguas` (+ sugerencias) |
 | Entrega | index, importar Excel, detalle importación, PDF, destinos JSON, estados/avisos/importaciones |
 | Decomisos | index, Excel, sugerencias, alta manual |
 

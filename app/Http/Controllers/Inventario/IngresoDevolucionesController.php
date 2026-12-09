@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Inventario;
 use App\Http\Controllers\Controller;
 use App\Models\DespachoOperadorPlaca;
 use App\Models\IngresoLenguaLocal;
+use App\Services\Inventario\DestinoCambioRegistrar;
 use App\Services\Inventario\DevolucionVehiculoConsultaSirt;
 use App\Support\DespachoInventarioMatch;
 use App\Support\VencimientoLengua;
@@ -27,6 +28,7 @@ class IngresoDevolucionesController extends Controller
 {
     public function __construct(
         protected DevolucionVehiculoConsultaSirt $consulta,
+        protected DestinoCambioRegistrar $destinoCambioRegistrar,
     ) {}
 
     public function index(): View
@@ -153,12 +155,14 @@ class IngresoDevolucionesController extends Controller
 
                 if ($existeIns !== null) {
                     $eraDespachado = $existeIns->despachado_at !== null;
+                    $destinoAnterior = $existeIns->destino;
+                    $destinoNuevo = $existeIns->destino_local ? $existeIns->destino : $sirt['destino'];
                     $existeIns->update(array_merge($metaDevolucion, [
                         'id_producto' => $sirt['id_producto'],
                         'fecha_registro' => $sirt['fecha_registro'],
                         'hora_registro' => $sirt['hora_registro'],
                         'propietario' => $sirt['propietario'],
-                        'destino' => $existeIns->destino_local ? $existeIns->destino : $sirt['destino'],
+                        'destino' => $destinoNuevo,
                         'peso' => $sirt['peso'],
                         'fecha_turno_referencia' => $sirt['fecha_registro'] ?? Carbon::now(VencimientoLengua::zona())->toDateString(),
                         'despachado_at' => null,
@@ -167,6 +171,15 @@ class IngresoDevolucionesController extends Controller
                         'imported_at' => $ahora,
                         'user_id' => $request->user()?->id,
                     ]));
+                    if (! $existeIns->destino_local) {
+                        $this->destinoCambioRegistrar->registrar(
+                            $existeIns,
+                            $destinoAnterior !== null ? (string) $destinoAnterior : null,
+                            $destinoNuevo !== null ? (string) $destinoNuevo : null,
+                            DestinoCambioRegistrar::ORIGEN_DEVOLUCION,
+                            $request->user()?->id,
+                        );
+                    }
                     $ok++;
                     if ($eraDespachado) {
                         $reabiertos++;
@@ -175,7 +188,7 @@ class IngresoDevolucionesController extends Controller
                     continue;
                 }
 
-                IngresoLenguaLocal::query()->create(array_merge($metaDevolucion, [
+                $creado = IngresoLenguaLocal::query()->create(array_merge($metaDevolucion, [
                     'insensibilizacion_id' => $sirt['insensibilizacion_id'],
                     'id_producto' => $sirt['id_producto'],
                     'fecha_registro' => $sirt['fecha_registro'],
@@ -190,6 +203,13 @@ class IngresoDevolucionesController extends Controller
                     'imported_at' => $ahora,
                     'user_id' => $request->user()?->id,
                 ]));
+                $this->destinoCambioRegistrar->registrar(
+                    $creado,
+                    null,
+                    $sirt['destino'] !== null ? (string) $sirt['destino'] : null,
+                    DestinoCambioRegistrar::ORIGEN_DEVOLUCION,
+                    $request->user()?->id,
+                );
                 $ok++;
                 $creados++;
             }

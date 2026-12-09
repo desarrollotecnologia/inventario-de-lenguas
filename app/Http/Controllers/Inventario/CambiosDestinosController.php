@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Inventario;
 
 use App\Http\Controllers\Controller;
 use App\Models\IngresoLenguaLocal;
+use App\Services\Inventario\DestinoCambioRegistrar;
 use App\Support\DespachoCodigoBarras;
 use App\Support\DespachoInventarioMatch;
 use App\Support\VencimientoLengua;
@@ -16,6 +17,10 @@ use Illuminate\View\View;
 class CambiosDestinosController extends Controller
 {
     private const LISTADO_LIMIT = 500;
+
+    public function __construct(
+        protected DestinoCambioRegistrar $destinoCambioRegistrar,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -113,10 +118,18 @@ class CambiosDestinosController extends Controller
             $destino = $destino === '' ? null : $destino;
         }
 
+        $anterior = $ingreso->destino;
         $ingreso->update([
             'destino' => $destino,
             'destino_local' => true,
         ]);
+        $this->destinoCambioRegistrar->registrar(
+            $ingreso,
+            $anterior !== null ? (string) $anterior : null,
+            $destino,
+            DestinoCambioRegistrar::ORIGEN_MANUAL,
+            $request->user()?->id,
+        );
 
         return redirect()
             ->route('cambios.destinos', $this->redirectQueryFromValidated($validated))
@@ -200,6 +213,12 @@ class CambiosDestinosController extends Controller
                     'destino' => $destino,
                     'destino_local' => true,
                 ]);
+                $this->destinoCambioRegistrar->registrar(
+                    $ingreso,
+                    $actual,
+                    $destino,
+                    DestinoCambioRegistrar::ORIGEN_MANUAL,
+                );
                 $destinosOk++;
             }
 

@@ -21,6 +21,7 @@ use App\Http\Controllers\Entrega\EntregaImportacionExcelController;
 use App\Http\Controllers\EntregaConformidadController;
 use App\Http\Controllers\Ingresos\IngresosLenguasController;
 use App\Http\Controllers\Inventario\CambiosDestinosController;
+use App\Http\Controllers\Inventario\HistorialLenguasController;
 use App\Http\Controllers\Inventario\IngresoDevolucionesController;
 use App\Http\Controllers\Inventario\InventarioLenguasController;
 use App\Http\Controllers\MenuController;
@@ -158,6 +159,13 @@ Route::middleware('auth')->group(function () {
             ->name('historia.desposte.lenguas.detalle');
         Route::get('/historia-despacho-lenguas/{despacho}/detalle', [HistoriaDespachoLenguasController::class, 'detalle'])
             ->name('historia.despacho.lenguas.detalle');
+    });
+
+    Route::middleware('module:historial_lenguas')->group(function () {
+        Route::get('/historial-de-lenguas', [HistorialLenguasController::class, 'index'])
+            ->name('historial.lenguas');
+        Route::get('/historial-de-lenguas/sugerencias', [HistorialLenguasController::class, 'sugerencias'])
+            ->name('historial.lenguas.sugerencias');
     });
 
     Route::middleware('module:entrega')->group(function () {

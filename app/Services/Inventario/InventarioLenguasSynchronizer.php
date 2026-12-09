@@ -38,6 +38,7 @@ class InventarioLenguasSynchronizer
     public function __construct(
         protected IngresosLenguasConsultaSirt $consultaSirt,
         protected InventarioBaseline $baseline,
+        protected DestinoCambioRegistrar $destinoCambioRegistrar,
     ) {}
 
     /**
@@ -300,6 +301,12 @@ class InventarioLenguasSynchronizer
 
                     $row->destino = $nuevoNorm;
                     $row->save();
+                    $this->destinoCambioRegistrar->registrar(
+                        $row,
+                        $actual,
+                        $nuevoNorm,
+                        DestinoCambioRegistrar::ORIGEN_SIRT,
+                    );
                     $actualizados++;
                 }
             });
@@ -505,15 +512,30 @@ class InventarioLenguasSynchronizer
                         }
                         $attrs['destino'] = $destinoSirt;
                         $attrs['destino_local'] = false;
-                        IngresoLenguaLocal::query()->create(array_merge(
+                        $creado = IngresoLenguaLocal::query()->create(array_merge(
                             ['insensibilizacion_id' => $insId],
                             $attrs,
                         ));
+                        $this->destinoCambioRegistrar->registrar(
+                            $creado,
+                            null,
+                            $destinoSirt,
+                            DestinoCambioRegistrar::ORIGEN_SIRT_ALTA,
+                        );
                     } else {
+                        $destinoAnterior = $existente->destino;
                         if (! $existente->destino_local) {
                             $attrs['destino'] = $destinoSirt;
                         }
                         $existente->update($attrs);
+                        if (! $existente->destino_local && array_key_exists('destino', $attrs)) {
+                            $this->destinoCambioRegistrar->registrar(
+                                $existente,
+                                $destinoAnterior,
+                                $attrs['destino'] ?? null,
+                                DestinoCambioRegistrar::ORIGEN_SIRT,
+                            );
+                        }
                     }
                     $importados++;
                     $maxId = $maxId === null ? $insId : max($maxId, $insId);

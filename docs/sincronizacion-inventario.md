@@ -37,6 +37,9 @@ Flujo de importación:
    asignación (`parte_producto_empresa`, p. ej. tras programación `/ MxM`, `/ CxC`,
    etc.) y se actualiza `destino` aunque el turno ya esté fuera de la ventana de fechas.
    Desactivar: `INVENTARIO_REFRESCAR_DESTINOS_STOCK=false`.
+   Cada cambio efectivo se registra en **`destino_cambios`** (origen `sirt` / `sirt_alta`)
+   para el módulo **Historial del producto**. Las ediciones en Destinos y etiquetas
+   usan origen `manual`. Ver `docs/historial-lenguas.md`.
 4. El listado de inventario muestra filas con `despachado_at` nulo (disponibles).
 
 **Sacrificio de emergencia:** la consulta SIRT también incluye filas de

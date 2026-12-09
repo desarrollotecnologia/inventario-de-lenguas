@@ -137,6 +137,14 @@ class ModulosMatrizSynchronizer
                 'requires_manage_users' => false,
             ],
             [
+                'clave' => 'historial_lenguas',
+                'nombre' => 'Historial del producto',
+                'descripcion' => 'Consulta el recorrido de un código: ingreso, cava, despacho, desposte o decomiso.',
+                'route_name' => 'historial.lenguas',
+                'orden' => 47,
+                'requires_manage_users' => false,
+            ],
+            [
                 'clave' => 'entrega',
                 'nombre' => 'Entrega de Conformidad',
                 'descripcion' => 'Generación e impresión de la guía de despacho de lenguas.',
