@@ -15,6 +15,10 @@
                 --welcome-base: #050807;
                 --welcome-surface: rgba(6, 18, 14, 0.78);
                 --text: #f4fffa;
+                --cava-ok: #7ce8ad;
+                --cava-warn: #ffc56e;
+                --cava-danger: #ff8f8f;
+                --cava-dev: #a78bfa;
             }
             * { box-sizing: border-box; }
             body {
@@ -186,25 +190,137 @@
                 background: color-mix(in srgb, #ffb4a8 14%, transparent);
                 color: #ffb4a8;
             }
-            .meta-grid {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-                gap: 0.65rem 1rem;
-                margin: 0 0 0.85rem;
+            .ficha-table-wrap {
+                margin: 0 0 0.95rem;
+                overflow: hidden;
+                border-radius: 1rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 32%, transparent);
+                background:
+                    linear-gradient(145deg, rgba(8, 28, 20, 0.72), rgba(3, 10, 8, 0.88)),
+                    radial-gradient(ellipse 90% 70% at 0% 0%, rgba(124, 232, 173, 0.12), transparent 55%);
+                box-shadow:
+                    inset 0 1px 0 rgba(124, 232, 173, 0.14),
+                    0 12px 36px rgba(0, 0, 0, 0.28);
             }
-            .meta-grid dt {
-                margin: 0;
-                font-size: 0.7rem;
-                font-weight: 700;
-                letter-spacing: 0.04em;
+            .ficha-table {
+                width: 100%;
+                border-collapse: collapse;
+                min-width: 28rem;
+                font-size: 0.9rem;
+            }
+            .ficha-table th,
+            .ficha-table td {
+                padding: 0.72rem 1rem;
+                text-align: left;
+                vertical-align: middle;
+                border-bottom: 1px solid color-mix(in srgb, var(--brand-green) 12%, transparent);
+            }
+            .ficha-table thead th {
+                font-size: 0.68rem;
+                font-weight: 800;
+                letter-spacing: 0.08em;
                 text-transform: uppercase;
-                opacity: 0.65;
+                color: color-mix(in srgb, var(--brand-green) 85%, #fff);
+                background:
+                    linear-gradient(90deg, color-mix(in srgb, var(--brand-green) 18%, transparent), color-mix(in srgb, var(--brand-rose) 8%, transparent));
+                border-bottom: 1px solid color-mix(in srgb, var(--brand-green) 28%, transparent);
             }
-            .meta-grid dd {
-                margin: 0.15rem 0 0;
-                font-size: 0.95rem;
+            .ficha-table tbody th {
+                width: 12rem;
+                font-weight: 700;
+                font-size: 0.72rem;
+                letter-spacing: 0.05em;
+                text-transform: uppercase;
+                color: rgba(244, 255, 250, 0.62);
+                white-space: nowrap;
+                position: relative;
+                background: color-mix(in srgb, var(--brand-green) 4%, transparent);
+            }
+            .ficha-table tbody th::before {
+                content: "";
+                position: absolute;
+                left: 0;
+                top: 18%;
+                bottom: 18%;
+                width: 3px;
+                border-radius: 9999px;
+                background: color-mix(in srgb, var(--brand-green) 55%, transparent);
+                opacity: 0.55;
+            }
+            .ficha-table tbody td {
                 font-weight: 600;
                 word-break: break-word;
+                line-height: 1.4;
+            }
+            .ficha-table tbody tr {
+                transition: background 0.18s ease;
+            }
+            .ficha-table tbody tr:hover td,
+            .ficha-table tbody tr:hover th {
+                background: color-mix(in srgb, var(--brand-green) 9%, transparent);
+            }
+            .ficha-table tbody tr:nth-child(even) td {
+                background: rgba(255, 255, 255, 0.015);
+            }
+            .ficha-table tbody tr:last-child th,
+            .ficha-table tbody tr:last-child td {
+                border-bottom: none;
+            }
+            .ficha-table tr.is-key th::before {
+                background: var(--brand-green);
+                opacity: 1;
+                box-shadow: 0 0 10px color-mix(in srgb, var(--brand-green) 55%, transparent);
+            }
+            .ficha-table tr.is-key td {
+                font-size: 1.02rem;
+                font-weight: 800;
+                font-variant-numeric: tabular-nums;
+                letter-spacing: -0.01em;
+            }
+            .ficha-table tr.is-plan th::before {
+                background: var(--brand-rose);
+                opacity: 0.9;
+                box-shadow: 0 0 10px color-mix(in srgb, var(--brand-rose) 45%, transparent);
+            }
+            .ficha-table tr.is-alert-ok td { color: var(--cava-ok); }
+            .ficha-table tr.is-alert-warn td { color: var(--cava-warn); }
+            .ficha-table tr.is-alert-danger td { color: var(--cava-danger); }
+            .ficha-table tr.is-alert-dev td { color: var(--cava-dev); }
+            .ficha-table .val-mono {
+                font-variant-numeric: tabular-nums;
+                letter-spacing: 0.01em;
+            }
+            .ficha-table .val-muted { opacity: 0.55; font-weight: 500; }
+            .ficha-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.35rem;
+                padding: 0.2rem 0.65rem;
+                border-radius: 9999px;
+                font-size: 0.78rem;
+                font-weight: 700;
+                letter-spacing: 0.03em;
+                text-transform: uppercase;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 45%, transparent);
+                background: color-mix(in srgb, var(--brand-green) 14%, transparent);
+                color: var(--brand-green);
+            }
+            .ficha-pill--despachado,
+            .ficha-pill--desposte,
+            .ficha-pill--salida {
+                border-color: color-mix(in srgb, var(--brand-rose) 50%, transparent);
+                background: color-mix(in srgb, var(--brand-rose) 12%, transparent);
+                color: var(--brand-rose);
+            }
+            .ficha-pill--decomisado {
+                border-color: color-mix(in srgb, #ffb4a8 55%, transparent);
+                background: color-mix(in srgb, #ffb4a8 14%, transparent);
+                color: #ffb4a8;
+            }
+            .ficha-pill--devolucion_stock {
+                border-color: color-mix(in srgb, var(--cava-dev) 55%, transparent);
+                background: color-mix(in srgb, var(--cava-dev) 16%, transparent);
+                color: var(--cava-dev);
             }
             .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.75rem; }
             .chip {
@@ -281,14 +397,75 @@
                 height: auto;
                 min-height: 16rem;
                 display: block;
-                background: rgba(0, 0, 0, 0.22);
-                border-radius: 0.75rem;
-                border: 1px solid color-mix(in srgb, var(--brand-green) 25%, transparent);
+                background:
+                    radial-gradient(ellipse 80% 60% at 15% 20%, rgba(124, 232, 173, 0.12), transparent 55%),
+                    radial-gradient(ellipse 70% 50% at 90% 80%, rgba(167, 139, 250, 0.1), transparent 50%),
+                    linear-gradient(180deg, rgba(4, 18, 14, 0.95), rgba(2, 8, 6, 0.98));
+                border-radius: 0.85rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 28%, transparent);
+                box-shadow:
+                    inset 0 1px 0 rgba(124, 232, 173, 0.12),
+                    0 0 40px rgba(124, 232, 173, 0.06);
+            }
+            .cava-legend {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.55rem 1rem;
+                margin: 0.65rem 0 0;
+                padding: 0;
+                list-style: none;
+                font-size: 0.78rem;
+                font-weight: 600;
+            }
+            .cava-legend li {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.4rem;
+                opacity: 0.9;
+            }
+            .cava-legend i {
+                width: 0.7rem;
+                height: 0.7rem;
+                border-radius: 9999px;
+                box-shadow: 0 0 8px currentColor;
+            }
+            .cava-legend .lg-ok { color: var(--cava-ok); background: var(--cava-ok); }
+            .cava-legend .lg-warn { color: var(--cava-warn); background: var(--cava-warn); }
+            .cava-legend .lg-danger { color: var(--cava-danger); background: var(--cava-danger); }
+            .cava-legend .lg-dev { color: var(--cava-dev); background: var(--cava-dev); }
+            .cava-total {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: baseline;
+                gap: 0.45rem 0.85rem;
+                margin: 0.85rem 0 0.35rem;
+                padding: 0.75rem 1rem;
+                border-radius: 0.65rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 40%, transparent);
+                background: color-mix(in srgb, var(--brand-green) 14%, transparent);
+            }
+            .cava-total-num {
+                font-size: clamp(1.85rem, 4.5vw, 2.45rem);
+                font-weight: 800;
+                line-height: 1;
+                letter-spacing: -0.03em;
+                color: var(--brand-green);
+                font-variant-numeric: tabular-nums;
+            }
+            .cava-total-label {
+                font-size: 1rem;
+                font-weight: 700;
+            }
+            .cava-total-sub {
+                flex: 1 1 100%;
+                margin: 0.15rem 0 0;
+                font-size: 0.82rem;
+                opacity: 0.75;
             }
             .cava-hint {
-                margin: 0.55rem 0 0;
-                font-size: 0.8rem;
-                opacity: 0.72;
+                margin: 0.35rem 0 0;
+                font-size: 0.78rem;
+                opacity: 0.65;
             }
             .sug-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
             .sug-list a {
@@ -354,6 +531,27 @@
                 @php
                     $r = $resultado['resumen'];
                     $estadoClass = 'estado--'.$r['estado'];
+                    $diasCavaNum = $r['dias_en_cava'];
+                    $alertaCava = 'ok';
+                    if ($r['es_devolucion'] ?? false) {
+                        $alertaCava = 'dev';
+                    } elseif (is_numeric($diasCavaNum) && (int) $diasCavaNum > 4) {
+                        $alertaCava = 'danger';
+                    } elseif (is_numeric($diasCavaNum) && (int) $diasCavaNum >= 3) {
+                        $alertaCava = 'warn';
+                    }
+                    $vidaNum = null;
+                    if (isset($r['fecha_registro']) && $r['fecha_registro'] !== null) {
+                        $vidaNum = \App\Support\VencimientoLengua::diasHastaVencimiento(
+                            \Carbon\Carbon::parse($r['fecha_registro'], \App\Support\VencimientoLengua::zona())
+                        );
+                    }
+                    $alertaVida = 'ok';
+                    if ($vidaNum !== null && $vidaNum < 0) {
+                        $alertaVida = 'danger';
+                    } elseif ($vidaNum !== null && $vidaNum <= 1) {
+                        $alertaVida = 'warn';
+                    }
                 @endphp
                 <article class="ficha">
                     <h2 class="ficha-code">{{ $r['id_producto'] }}</h2>
@@ -363,36 +561,73 @@
                         @if ($r['es_salida']) <span class="chip">SAL.</span> @endif
                         @if ($r['es_devolucion']) <span class="chip chip--dev">Devolución</span> @endif
                     </div>
-                    <dl class="meta-grid">
-                        <div>
-                            <dt>Propietario</dt>
-                            <dd>{{ $r['propietario'] !== '' ? $r['propietario'] : '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt>Destino</dt>
-                            <dd>{{ $r['destino'] !== '' ? $r['destino'] : '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt>Fecha registro</dt>
-                            <dd>{{ $r['fecha_registro'] ?? '—' }}</dd>
-                        </div>
-                        <div>
-                            <dt>Días en cava</dt>
-                            <dd>{{ $r['dias_en_cava_texto'] }}</dd>
-                        </div>
-                        <div>
-                            <dt>Vida útil</dt>
-                            <dd>{{ $r['vida_util_texto'] }}</dd>
-                        </div>
-                        <div>
-                            <dt>Vencimiento</dt>
-                            <dd>{{ $r['fecha_vencimiento'] }}</dd>
-                        </div>
-                        <div>
-                            <dt>Salida</dt>
-                            <dd>{{ $r['despachado_at'] ?? 'Aún en stock' }}</dd>
-                        </div>
-                    </dl>
+                    <div class="ficha-table-wrap">
+                        <table class="ficha-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Campo</th>
+                                    <th scope="col">Valor</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="is-key">
+                                    <th scope="row">Código</th>
+                                    <td class="val-mono">{{ $r['id_producto'] }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Estado</th>
+                                    <td>
+                                        <span class="ficha-pill ficha-pill--{{ $r['estado'] }}">{{ $r['estado_label'] }}</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Propietario</th>
+                                    <td>{{ $r['propietario'] !== '' ? $r['propietario'] : '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Destino</th>
+                                    <td>{{ $r['destino'] !== '' ? $r['destino'] : '—' }}</td>
+                                </tr>
+                                <tr class="is-plan">
+                                    <th scope="row">Plan de faena</th>
+                                    <td>{{ $r['plan_faena_texto'] ?? '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Ref. turno (local)</th>
+                                    <td class="val-mono">{{ $r['fecha_turno_referencia'] ?? '—' }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Fecha registro</th>
+                                    <td class="val-mono">
+                                        {{ $r['fecha_registro'] ?? '—' }}
+                                        @if (! empty($r['hora_registro']))
+                                            <span class="val-muted">· {{ $r['hora_registro'] }}</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Peso</th>
+                                    <td class="val-mono">{{ $r['peso_texto'] ?? '—' }}</td>
+                                </tr>
+                                <tr class="is-alert-{{ $alertaCava }}">
+                                    <th scope="row">Días en cava</th>
+                                    <td>{{ $r['dias_en_cava_texto'] }}</td>
+                                </tr>
+                                <tr class="is-alert-{{ $alertaVida }}">
+                                    <th scope="row">Vida útil</th>
+                                    <td>{{ $r['vida_util_texto'] }}</td>
+                                </tr>
+                                <tr class="is-alert-{{ $alertaVida }}">
+                                    <th scope="row">Vencimiento</th>
+                                    <td class="val-mono">{{ $r['fecha_vencimiento'] }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row">Salida</th>
+                                    <td>{{ $r['despachado_at'] ?? 'Aún en stock' }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                     <div class="links">
                         @if (! empty($r['pdf_url']) && $canEntrega)
                             <a href="{{ $r['pdf_url'] }}" target="_blank" rel="noopener">PDF conformidad</a>
@@ -434,6 +669,17 @@
                             role="img"
                             aria-label="Gráfica de días en cava: eje X días calendario, eje Y conteo de días en existencia"
                         ></svg>
+                        <ul class="cava-legend" aria-label="Leyenda de colores">
+                            <li><i class="lg-ok" aria-hidden="true"></i> En vida útil</li>
+                            <li><i class="lg-warn" aria-hidden="true"></i> Próxima a vencer</li>
+                            <li><i class="lg-danger" aria-hidden="true"></i> Vencida</li>
+                            <li><i class="lg-dev" aria-hidden="true"></i> Devolución</li>
+                        </ul>
+                        <div class="cava-total" id="cava-total" hidden>
+                            <span class="cava-total-num" id="cava-total-num">0</span>
+                            <span class="cava-total-label" id="cava-total-label">días en cava</span>
+                            <p class="cava-total-sub" id="cava-total-sub"></p>
+                        </div>
                         <p class="cava-hint" id="cava-hint"></p>
                     @endif
                 </div>
@@ -505,19 +751,43 @@
                     $serieCavaJson = $resultado['serie_cava'] ?? [];
                     $estadoResumen = (string) (($resultado['resumen']['estado'] ?? ''));
                     $enStockCava = in_array($estadoResumen, ['en_stock', 'devolucion_stock'], true);
+                    $esDevolucionCava = (bool) (($resultado['resumen']['es_devolucion'] ?? false));
                 @endphp
                 var serie = @json($serieCavaJson);
                 var enStock = @json($enStockCava);
+                var esDevolucion = @json($esDevolucionCava);
                 var svg = document.getElementById('cava-chart');
                 var hint = document.getElementById('cava-hint');
                 if (!svg || !serie || !serie.length) return;
 
+                var COL = {
+                    ok: '#7ce8ad',
+                    warn: '#ffc56e',
+                    danger: '#ff8f8f',
+                    dev: '#a78bfa',
+                    grid: 'rgba(124,232,173,0.12)',
+                    text: 'rgba(244,255,250,0.72)'
+                };
+                // Misma lógica inventario: vida útil = 4 − días en cava.
+                // <3 ok · 3–4 por vencer · >4 vencida
+                function banda(dias) {
+                    var d = Number(dias) || 0;
+                    if (d > 4) return 'danger';
+                    if (d >= 3) return 'warn';
+                    return 'ok';
+                }
+                function colorBanda(b) {
+                    return COL[b] || COL.ok;
+                }
+
                 var n = serie.length;
                 var slot = n <= 8 ? 72 : (n <= 16 ? 52 : 40);
-                var pad = { t: 28, r: 24, b: 78, l: 48 };
+                var pad = { t: 32, r: 26, b: 78, l: 50 };
                 var W = Math.max(720, pad.l + pad.r + Math.max(1, n) * slot);
                 var H = 280;
                 svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+                while (svg.firstChild) svg.removeChild(svg.firstChild);
+
                 var innerW = W - pad.l - pad.r;
                 var innerH = H - pad.t - pad.b;
                 var maxY = 0;
@@ -548,71 +818,188 @@
                     return node;
                 }
 
-                // Eje Y: conteo de días en cava
+                var defs = el('defs', {});
+                var glow = el('filter', { id: 'cavaGlow', x: '-40%', y: '-40%', width: '180%', height: '180%' });
+                glow.appendChild(el('feGaussianBlur', { stdDeviation: '3.2', result: 'b' }));
+                var merge = el('feMerge', {});
+                merge.appendChild(el('feMergeNode', { in: 'b' }));
+                merge.appendChild(el('feMergeNode', { in: 'SourceGraphic' }));
+                glow.appendChild(merge);
+                defs.appendChild(glow);
+
+                var softGlow = el('filter', { id: 'cavaSoft', x: '-50%', y: '-50%', width: '200%', height: '200%' });
+                softGlow.appendChild(el('feGaussianBlur', { stdDeviation: '6', result: 'b' }));
+                var merge2 = el('feMerge', {});
+                merge2.appendChild(el('feMergeNode', { in: 'b' }));
+                merge2.appendChild(el('feMergeNode', { in: 'SourceGraphic' }));
+                softGlow.appendChild(merge2);
+                defs.appendChild(softGlow);
+
+                var areaGrad = el('linearGradient', {
+                    id: 'cavaArea', x1: '0', y1: '0', x2: '0', y2: '1'
+                });
+                var tipColor = esDevolucion ? COL.dev : colorBanda(banda(serie[serie.length - 1].dias_en_cava));
+                areaGrad.appendChild(el('stop', { offset: '0%', 'stop-color': tipColor, 'stop-opacity': '0.38' }));
+                areaGrad.appendChild(el('stop', { offset: '55%', 'stop-color': tipColor, 'stop-opacity': '0.1' }));
+                areaGrad.appendChild(el('stop', { offset: '100%', 'stop-color': tipColor, 'stop-opacity': '0' }));
+                defs.appendChild(areaGrad);
+
+                // Gradiente horizontal de la línea según bandas a lo largo del tiempo
+                var lineGrad = el('linearGradient', {
+                    id: 'cavaLine', x1: '0', y1: '0', x2: '1', y2: '0'
+                });
+                serie.forEach(function (p, i) {
+                    var pct = n <= 1 ? 0 : (i / (n - 1)) * 100;
+                    var c = esDevolucion && i === n - 1
+                        ? COL.dev
+                        : colorBanda(banda(p.dias_en_cava));
+                    lineGrad.appendChild(el('stop', {
+                        offset: pct + '%',
+                        'stop-color': c,
+                        'stop-opacity': '1'
+                    }));
+                });
+                defs.appendChild(lineGrad);
+                svg.appendChild(defs);
+
+                // Bandas de fondo (vida útil / por vencer / vencida) sobre el eje Y
+                function bandRect(y0, y1, fill, opacity) {
+                    var top = Math.min(yAt(y0), yAt(y1));
+                    var h = Math.abs(yAt(y0) - yAt(y1));
+                    if (h < 1) return;
+                    svg.appendChild(el('rect', {
+                        x: pad.l, y: top, width: innerW, height: h,
+                        fill: fill, opacity: String(opacity),
+                        rx: '0'
+                    }));
+                }
+                var okTop = Math.min(maxY, 2.999);
+                bandRect(0, okTop, COL.ok, 0.05);
+                if (maxY >= 3) {
+                    bandRect(3, Math.min(maxY, 4), COL.warn, 0.07);
+                }
+                if (maxY > 4) {
+                    bandRect(4.001, maxY, COL.danger, 0.08);
+                }
+                if (esDevolucion) {
+                    svg.appendChild(el('rect', {
+                        x: pad.l, y: pad.t, width: innerW, height: innerH,
+                        fill: COL.dev, opacity: '0.04'
+                    }));
+                }
+
+                // Grid futurista
                 var yTicks = Math.min(maxY, 8);
                 for (var g = 0; g <= yTicks; g++) {
                     var val = Math.round((maxY * g) / yTicks);
                     var gy = yAt(val);
                     svg.appendChild(el('line', {
                         x1: pad.l, y1: gy, x2: W - pad.r, y2: gy,
-                        stroke: 'rgba(124,232,173,0.16)', 'stroke-width': '1'
+                        stroke: COL.grid, 'stroke-width': '1',
+                        'stroke-dasharray': g === 0 || g === yTicks ? '0' : '3 5'
                     }));
                     var lab = el('text', {
                         x: pad.l - 8, y: gy + 4,
-                        fill: 'rgba(244,255,250,0.55)',
-                        'font-size': '11', 'text-anchor': 'end'
+                        fill: COL.text,
+                        'font-size': '11', 'text-anchor': 'end',
+                        'font-family': 'Instrument Sans, ui-sans-serif, system-ui, sans-serif'
                     });
                     lab.textContent = String(val);
                     svg.appendChild(lab);
                 }
                 var yTitle = el('text', {
                     x: 14, y: pad.t + innerH / 2,
-                    fill: 'rgba(244,255,250,0.45)',
+                    fill: 'rgba(244,255,250,0.4)',
                     'font-size': '10',
                     'text-anchor': 'middle',
+                    'font-family': 'Instrument Sans, ui-sans-serif, system-ui, sans-serif',
                     transform: 'rotate(-90 14 ' + (pad.t + innerH / 2) + ')'
                 });
                 yTitle.textContent = 'Días en cava';
                 svg.appendChild(yTitle);
 
-                var d = '';
+                // Área bajo la curva + trazo neón
+                var dLine = '';
+                var dArea = '';
                 serie.forEach(function (p, i) {
                     var x = xAt(i), y = yAt(p.dias_en_cava);
-                    d += (i === 0 ? 'M' : 'L') + x + ' ' + y + ' ';
+                    dLine += (i === 0 ? 'M' : 'L') + x + ' ' + y + ' ';
+                    if (i === 0) {
+                        dArea = 'M' + x + ' ' + (pad.t + innerH) + ' L' + x + ' ' + y + ' ';
+                    } else {
+                        dArea += 'L' + x + ' ' + y + ' ';
+                    }
+                    if (i === n - 1) {
+                        dArea += 'L' + x + ' ' + (pad.t + innerH) + ' Z';
+                    }
                 });
                 svg.appendChild(el('path', {
-                    d: d.trim(),
+                    d: dArea.trim(),
+                    fill: 'url(#cavaArea)',
+                    stroke: 'none'
+                }));
+                // Halo
+                svg.appendChild(el('path', {
+                    d: dLine.trim(),
                     fill: 'none',
-                    stroke: '#7ce8ad',
-                    'stroke-width': '2.5',
+                    stroke: tipColor,
+                    'stroke-width': '7',
+                    'stroke-opacity': '0.22',
                     'stroke-linejoin': 'round',
-                    'stroke-linecap': 'round'
+                    'stroke-linecap': 'round',
+                    filter: 'url(#cavaSoft)'
+                }));
+                svg.appendChild(el('path', {
+                    d: dLine.trim(),
+                    fill: 'none',
+                    stroke: 'url(#cavaLine)',
+                    'stroke-width': '2.75',
+                    'stroke-linejoin': 'round',
+                    'stroke-linecap': 'round',
+                    filter: 'url(#cavaGlow)'
                 }));
 
-                // Un punto + etiqueta X por cada día en existencia
+                // Puntos + etiquetas X
                 var rotar = n > 10;
                 serie.forEach(function (p, i) {
                     var x = xAt(i);
                     var y = yAt(p.dias_en_cava);
-                    var esPrimero = i === 0;
+                    var b = banda(p.dias_en_cava);
+                    var c = colorBanda(b);
+                    if (esDevolucion && i === n - 1) c = COL.dev;
                     var esUltimo = i === n - 1;
+                    // anillo exterior
+                    svg.appendChild(el('circle', {
+                        cx: x, cy: y, r: esUltimo ? 9 : 6.5,
+                        fill: 'none',
+                        stroke: c,
+                        'stroke-width': '1.25',
+                        'stroke-opacity': '0.35'
+                    }));
                     svg.appendChild(el('circle', {
                         cx: x, cy: y,
-                        r: esUltimo ? 5 : (esPrimero ? 4.5 : 3.5),
-                        fill: esUltimo ? '#7ce8ad' : (esPrimero ? '#f9dff8' : '#9fd9c0')
+                        r: esUltimo ? 5.2 : 3.8,
+                        fill: c,
+                        filter: 'url(#cavaGlow)'
                     }));
-                    var tick = el('line', {
+                    // núcleo
+                    svg.appendChild(el('circle', {
+                        cx: x, cy: y,
+                        r: esUltimo ? 2.1 : 1.5,
+                        fill: '#f4fffa'
+                    }));
+                    svg.appendChild(el('line', {
                         x1: x, y1: pad.t + innerH,
                         x2: x, y2: pad.t + innerH + 6,
-                        stroke: 'rgba(244,255,250,0.35)', 'stroke-width': '1'
-                    });
-                    svg.appendChild(tick);
+                        stroke: 'rgba(244,255,250,0.3)', 'stroke-width': '1'
+                    }));
                     var tx = el('text', {
                         x: x,
                         y: pad.t + innerH + (rotar ? 14 : 20),
-                        fill: 'rgba(244,255,250,0.78)',
+                        fill: COL.text,
                         'font-size': n > 18 ? '9' : '11',
-                        'text-anchor': rotar ? 'end' : 'middle'
+                        'text-anchor': rotar ? 'end' : 'middle',
+                        'font-family': 'Instrument Sans, ui-sans-serif, system-ui, sans-serif'
                     });
                     if (rotar) {
                         tx.setAttribute('transform', 'rotate(-48 ' + x + ' ' + (pad.t + innerH + 14) + ')');
@@ -623,14 +1010,32 @@
 
                 var first = serie[0];
                 var last = serie[serie.length - 1];
-                if (hint) {
-                    var desde = (first.dia_nombre || '') + ' ' + (first.fecha || '');
-                    var hasta = (last.dia_nombre || '') + ' ' + (last.fecha || '');
-                    hint.textContent =
-                        'Cada punto es un día en existencia. X: día calendario · Y: días acumulados en cava. ' +
+                var totalDias = Number(last.dias_en_cava) || 0;
+                var desde = (first.dia_nombre || '') + ' ' + (first.fecha || '');
+                var hasta = (last.dia_nombre || '') + ' ' + (last.fecha || '');
+                var totalBox = document.getElementById('cava-total');
+                var totalNum = document.getElementById('cava-total-num');
+                var totalLabel = document.getElementById('cava-total-label');
+                var totalSub = document.getElementById('cava-total-sub');
+                if (totalBox && totalNum && totalLabel && totalSub) {
+                    var lastBanda = banda(totalDias);
+                    var accent = esDevolucion ? COL.dev : colorBanda(lastBanda);
+                    totalNum.textContent = String(totalDias);
+                    totalNum.style.color = accent;
+                    totalBox.style.borderColor = accent;
+                    totalBox.style.background = 'color-mix(in srgb, ' + accent + ' 16%, transparent)';
+                    totalLabel.textContent = totalDias === 1 ? 'día en cava' : 'días en cava';
+                    var estadoTxt = esDevolucion
+                        ? 'devolución'
+                        : (lastBanda === 'danger' ? 'vencida' : (lastBanda === 'warn' ? 'próxima a vencer' : 'en vida útil'));
+                    totalSub.textContent =
                         'Desde ' + desde.trim() + ' hasta ' + hasta.trim() +
-                        ': ' + last.dias_en_cava + ' día(s)' +
-                        (enStock ? ' (aún en stock).' : ' al salir.');
+                        (enStock ? ' (aún en stock)' : ' al salir') +
+                        ' · ' + estadoTxt + '.';
+                    totalBox.hidden = false;
+                }
+                if (hint) {
+                    hint.textContent = 'Colores: verde = vida útil · ámbar = próxima a vencer · rojo = vencida · morado = devolución. X: día · Y: días en cava.';
                 }
             })();
         </script>

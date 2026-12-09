@@ -309,7 +309,9 @@ SQL;
     }
 
     /**
-     * Lenguas registradas (ingresos) por fecha_registro en los últimos N días.
+     * Lenguas registradas (ingresos) por día de plan/turno (`fecha_turno_referencia`).
+     * Así un registro pasado de medianoche sigue contando en el turno del día anterior,
+     * alineado con el filtro de fechas del Inventario.
      *
      * @return list<array{fecha: string, etiqueta: string, total: int}>
      */
@@ -321,10 +323,10 @@ SQL;
         $finYmd = $fin->toDateString();
 
         $raw = IngresoLenguaLocal::query()
-            ->whereNotNull('fecha_registro')
-            ->whereBetween('fecha_registro', [$inicioYmd, $finYmd])
-            ->selectRaw('fecha_registro as dia, COUNT(*) as total')
-            ->groupBy('fecha_registro')
+            ->whereNotNull('fecha_turno_referencia')
+            ->whereBetween('fecha_turno_referencia', [$inicioYmd, $finYmd])
+            ->selectRaw('fecha_turno_referencia as dia, COUNT(*) as total')
+            ->groupBy('fecha_turno_referencia')
             ->pluck('total', 'dia');
 
         $out = [];

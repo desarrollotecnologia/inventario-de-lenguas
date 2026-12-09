@@ -4,6 +4,12 @@ Vista de KPIs y paneles de contacto (`GET /dashboard`, permiso `module:dashboard
 
 Guía de deploy en 205: `docs/inventario/PULL-EN-SERVER-205.md`
 
+## Gráfica «Ingresos · 5 días»
+
+Agrupa por **`fecha_turno_referencia`** (día del plan/turno de faena), no por `fecha_registro`.
+Así una lengua que ingresa pasada la medianoche sigue contando en el turno del día anterior.
+El clic abre Inventario con el mismo rango (`fecha_desde` / `fecha_hasta` ya filtran por ref. turno).
+
 ## KPIs (fila superior)
 
 Seis tarjetas clicables hacia Inventario (o Historia según el caso):

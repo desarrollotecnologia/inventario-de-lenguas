@@ -484,4 +484,98 @@ SQL;
             return ['destinos' => [], 'exception' => $e];
         }
     }
+
+    /**
+     * Plan de faena al que pertenece un id_producto en SIRT (el más reciente).
+     *
+     * @return array{
+     *     id_plan_faena: int|null,
+     *     id_turno: int|null,
+     *     fecha_plan: string|null,
+     *     exception: ?Throwable
+     * }
+     */
+    public function consultarPlanFaenaPorIdProducto(string $idProducto): array
+    {
+        $vacio = [
+            'id_plan_faena' => null,
+            'id_turno' => null,
+            'fecha_plan' => null,
+            'exception' => null,
+        ];
+
+        $idProducto = trim($idProducto);
+        if ($idProducto === '' || ! $this->externalPostgresEnabled()) {
+            return $vacio;
+        }
+
+        $connection = trim((string) config('ingresos_lenguas.connection'));
+        if ($connection === '') {
+            return $vacio;
+        }
+
+        $bind = strtolower(trim((string) config('ingresos_lenguas.turno_fecha_bind', 'plan_faena')));
+        if ($bind === 'plan_faena_turno') {
+            $colFecha = $this->resolveFechaColumn('ingresos_lenguas.plan_faena_turno_fecha_column', 'fecha_registro');
+            $fechaExpr = "(pft.{$colFecha})::date";
+        } elseif ($bind === 'turno') {
+            $colFecha = $this->resolveFechaColumn('ingresos_lenguas.turno_tabla_fecha_column', 'fecha');
+            $fechaExpr = "(tur.{$colFecha})::date";
+        } else {
+            $colFecha = $this->resolveFechaColumn('ingresos_lenguas.plan_faena_fecha_column', 'fecha_plan');
+            $fechaExpr = "(pf.{$colFecha})::date";
+        }
+
+        $joinTurno = $bind === 'turno'
+            ? "\nLEFT JOIN trazabilidad_proceso.turno tur ON tur.id = pf.id_turno"
+            : '';
+
+        $sql = <<<SQL
+SELECT
+    pfp.id_plan_faena,
+    pf.id_turno,
+    {$fechaExpr} AS fecha_plan
+FROM trazabilidad_proceso.plan_faena_producto pfp
+INNER JOIN trazabilidad_proceso.plan_faena pf
+    ON pf.id = pfp.id_plan_faena
+INNER JOIN trazabilidad_proceso.plan_faena_turno pft
+    ON pft.id_plan_faena = pfp.id_plan_faena{$joinTurno}
+WHERE pfp.id_producto::text = ?
+ORDER BY pfp.id_plan_faena DESC NULLS LAST
+LIMIT 1
+SQL;
+
+        try {
+            $row = DB::connection($connection)->selectOne($sql, [$idProducto]);
+            if ($row === null) {
+                return $vacio;
+            }
+            $a = (array) $row;
+            $fecha = $a['fecha_plan'] ?? null;
+            if ($fecha instanceof \DateTimeInterface) {
+                $fecha = $fecha->format('Y-m-d');
+            } elseif (is_string($fecha)) {
+                $fecha = substr(trim($fecha), 0, 10);
+                $fecha = $fecha !== '' ? $fecha : null;
+            } else {
+                $fecha = null;
+            }
+
+            return [
+                'id_plan_faena' => isset($a['id_plan_faena']) ? (int) $a['id_plan_faena'] : null,
+                'id_turno' => isset($a['id_turno']) && $a['id_turno'] !== null ? (int) $a['id_turno'] : null,
+                'fecha_plan' => $fecha,
+                'exception' => null,
+            ];
+        } catch (Throwable $e) {
+            report($e);
+
+            return [
+                'id_plan_faena' => null,
+                'id_turno' => null,
+                'fecha_plan' => null,
+                'exception' => $e,
+            ];
+        }
+    }
 }

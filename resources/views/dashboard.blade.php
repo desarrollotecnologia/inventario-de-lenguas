@@ -915,7 +915,7 @@
                         </a>
                     @endforeach
                 </div>
-                <p class="chart-hint">Por fecha de registro. Clic en un día para ver el detalle.</p>
+                <p class="chart-hint">Por día de plan/turno (ref. turno). Clic en un día para ver el detalle.</p>
                 <p style="margin:0.65rem 0 0">
                     <a class="btn" href="{{ route('ingresos.lenguas') }}">Ver ingresos →</a>
                 </p>

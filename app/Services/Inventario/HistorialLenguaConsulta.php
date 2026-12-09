@@ -7,7 +7,9 @@ use App\Models\Despacho;
 use App\Models\Desposte;
 use App\Models\DestinoCambio;
 use App\Models\IngresoLenguaLocal;
+use App\Services\IngresosLenguas\IngresosLenguasConsultaSirt;
 use App\Support\DespachoInventarioMatch;
+use App\Support\PesoFormatter;
 use App\Support\VencimientoLengua;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +22,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class HistorialLenguaConsulta
 {
+    public function __construct(
+        protected IngresosLenguasConsultaSirt $consultaSirt,
+    ) {}
+
     /**
      * @return array{
      *     encontrado: bool,
@@ -221,6 +227,7 @@ final class HistorialLenguaConsulta
         $estado = $this->estadoClave($ingreso, $decomiso);
         $diasCava = VencimientoLengua::diasEnCava($ingreso->fecha_registro);
         $salidaAt = $ingreso->despachado_at;
+        $plan = $this->planFaenaDe((string) $ingreso->id_producto, $ingreso);
 
         return [
             'id' => (int) $ingreso->id,
@@ -230,8 +237,14 @@ final class HistorialLenguaConsulta
             'propietario' => (string) ($ingreso->propietario ?? ''),
             'destino' => (string) ($ingreso->destino ?? ''),
             'peso' => $ingreso->peso,
+            'peso_texto' => PesoFormatter::mostrar($ingreso->peso),
             'fecha_registro' => $ingreso->fecha_registro?->format('Y-m-d'),
             'hora_registro' => $ingreso->hora_registro !== null ? (string) $ingreso->hora_registro : null,
+            'fecha_turno_referencia' => $ingreso->fecha_turno_referencia?->format('Y-m-d'),
+            'id_plan_faena' => $plan['id_plan_faena'],
+            'id_turno_plan' => $plan['id_turno'],
+            'fecha_plan_faena' => $plan['fecha_plan'],
+            'plan_faena_texto' => $plan['texto'],
             'imported_at' => $ingreso->imported_at?->timezone(VencimientoLengua::zona())->format('d/m/Y H:i'),
             'dias_en_cava' => $diasCava,
             'dias_en_cava_texto' => VencimientoLengua::diasEnCavaTexto($ingreso->fecha_registro),
@@ -251,6 +264,41 @@ final class HistorialLenguaConsulta
                 : ($ingreso->desposte_id
                     ? route('historia.desposte.lenguas.detalle', $ingreso->desposte_id)
                     : null),
+        ];
+    }
+
+    /**
+     * @return array{id_plan_faena: int|null, id_turno: int|null, fecha_plan: string|null, texto: string}
+     */
+    private function planFaenaDe(string $codigo, IngresoLenguaLocal $ingreso): array
+    {
+        $localFecha = $ingreso->fecha_turno_referencia?->format('Y-m-d');
+        $sirt = $this->consultaSirt->consultarPlanFaenaPorIdProducto($codigo);
+
+        $idPlan = $sirt['id_plan_faena'];
+        $idTurno = $sirt['id_turno'];
+        $fechaPlan = $sirt['fecha_plan'] ?? $localFecha;
+
+        $partes = [];
+        if ($idPlan !== null) {
+            $partes[] = 'N° '.$idPlan;
+        }
+        if ($fechaPlan !== null && $fechaPlan !== '') {
+            $partes[] = 'fecha '.$fechaPlan;
+        }
+        if ($idTurno !== null) {
+            $partes[] = 'turno '.$idTurno;
+        }
+
+        if ($partes === [] && $localFecha !== null) {
+            $partes[] = 'ref. turno '.$localFecha;
+        }
+
+        return [
+            'id_plan_faena' => $idPlan,
+            'id_turno' => $idTurno,
+            'fecha_plan' => $fechaPlan,
+            'texto' => $partes !== [] ? implode(' · ', $partes) : '—',
         ];
     }
 
