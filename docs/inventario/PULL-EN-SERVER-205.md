@@ -88,6 +88,18 @@ DB_BACKUP_RETENTION_DAYS=14
 
 Guía completa (fallos, restore, checklist): **`docs/inventario/backup-db-server.md`**
 
+### Usuario super_admin de entrega (TIC)
+
+Los usuarios **no** vienen en Git; viven en la BD del server. Credenciales documentadas en `docs/entrega-documentacion-proyecto.md`.
+
+Si tras el pull no existe el usuario **TIC**:
+
+```bash
+php artisan tinker --execute="App\Models\User::query()->updateOrCreate(['username' => 'TIC'], ['name' => 'TIC', 'email' => 'tecnologia@colbeef.com', 'password' => 'Colbeef2026*', 'role' => 'super_admin', 'is_active' => true, 'must_change_password' => false]);"
+```
+
+Validar: login con usuario `TIC` / `Colbeef2026*` → acceso a **Gestión de usuarios**.
+
 ---
 
 ## Nginx en el 205 (obligatorio si sirve por `:8007`)

@@ -2,9 +2,29 @@
 
 **Sistema:** Inventario de Lenguas  
 **Organización:** Colbeef / desarrollo interno  
-**Fecha del documento:** 7 de diciembre de 2026  
+**Fecha del documento:** 8 de diciembre de 2026  
 **Repositorio:** https://github.com/desarrollotecnologia/inventario-de-lenguas  
 **Ambiente de producción:** http://192.168.20.205:8007/
+
+### Credencial de entrega — super administrador (TIC)
+
+Usuario de control registrado para entrega y soporte TIC. Rol: **`super_admin`** (acceso total, incluida Gestión de usuarios y Observatorio).
+
+| Campo | Valor |
+|-------|--------|
+| Nombre | TIC |
+| Usuario (login) | `TIC` |
+| Correo | tecnologia@colbeef.com |
+| Contraseña | `Colbeef2026*` |
+| Rol | `super_admin` |
+| Estado | Activo |
+
+**Notas**
+
+- El inicio de sesión es por **usuario** (`TIC`), no por correo (el correo corporativo puede repetirse en otras fichas).
+- URL de acceso producción: `http://192.168.20.205:8007/login`
+- Si en el servidor 205 aún no existe tras un `git pull`, crearlo con el comando de la sección 4.3 (los usuarios viven en la BD local, no en el repositorio Git).
+- Tratar esta contraseña como confidencial de entrega; se recomienda rotarla tras la puesta en marcha si la política de seguridad lo exige.
 
 ---
 
@@ -286,6 +306,16 @@ El detalle de nombres de rutas Laravel está en `routes/web.php` y `routes/api.p
 4. Inactivar impide el uso del sistema.
 5. Tras editar `config/modulos_por_rol.php` en código: ejecutar `php artisan modulos:sync-matriz` (no borra extras `user_modulo`).
 6. Documentación: `docs/roles-y-modulos.md`, `docs/auth-reset-password.md`, `docs/SSO_WORKCOLBEEF.md`.
+
+**Usuario de entrega TIC (`super_admin`)** — ver tabla al inicio de este documento.
+
+Crear o actualizar en el **servidor 205** (si no aparece en Gestión de usuarios):
+
+```bash
+php artisan tinker --execute="App\Models\User::query()->updateOrCreate(['username' => 'TIC'], ['name' => 'TIC', 'email' => 'tecnologia@colbeef.com', 'password' => 'Colbeef2026*', 'role' => 'super_admin', 'is_active' => true, 'must_change_password' => false]);"
+```
+
+Comprobar login: usuario `TIC` / contraseña `Colbeef2026*` → menú con todos los módulos y **Gestión de usuarios**.
 
 ### 4.4 Copias de seguridad y restauración de la base de datos
 
