@@ -79,6 +79,7 @@ class InventarioLenguasController extends Controller
             'Destino',
             'Peso',
             'Ref. turno',
+            'Días en cava',
             'Fecha de vencimiento',
             'Vida útil',
         ];
@@ -94,6 +95,7 @@ class InventarioLenguasController extends Controller
                 $row->destino !== null ? (string) $row->destino : '',
                 PesoFormatter::mostrar($row->peso),
                 $row->fecha_turno_referencia?->format('Y-m-d') ?? '',
+                VencimientoLengua::diasEnCavaTexto($row->fecha_registro),
                 VencimientoLengua::fechaVencimientoTexto($row->fecha_registro),
                 VencimientoLengua::diasHastaVencimientoTexto($row->fecha_registro),
             ];

@@ -6,7 +6,13 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 
 /**
- * Vencimiento operativo: 4 días calendario después de la fecha de registro (zona de operación).
+ * Fechas operativas de lenguas en inventario (zona {@see self::zona()}).
+ *
+ * - Vencimiento: fecha_registro + 4 días calendario.
+ * - Vida útil: días hasta ese vencimiento (positivo / 0 / negativo).
+ * - Días en cava: días calendario desde fecha_registro hasta hoy (antigüedad en stock).
+ *
+ * UI: columna «Días en cava» en Inventario (`inventario-lenguas/_listado`) y Excel export.
  */
 class VencimientoLengua
 {
@@ -53,6 +59,35 @@ class VencimientoLengua
     public static function diasHastaVencimientoTexto(?CarbonInterface $fechaRegistro): string
     {
         $n = self::diasHastaVencimiento($fechaRegistro);
+        if ($n === null) {
+            return '—';
+        }
+
+        $palabra = abs($n) === 1 ? 'día' : 'días';
+
+        return $n.' '.$palabra;
+    }
+
+    /**
+     * Días calendario que la lengua lleva en inventario/cava
+     * (hoy en zona operación − fecha de registro). 0 = ingresó hoy.
+     */
+    public static function diasEnCava(?CarbonInterface $fechaRegistro): ?int
+    {
+        if ($fechaRegistro === null) {
+            return null;
+        }
+
+        $z = self::zona();
+        $base = Carbon::parse($fechaRegistro->format('Y-m-d'), $z)->startOfDay();
+        $hoy = Carbon::now($z)->startOfDay();
+
+        return (int) $base->diffInDays($hoy, false);
+    }
+
+    public static function diasEnCavaTexto(?CarbonInterface $fechaRegistro): string
+    {
+        $n = self::diasEnCava($fechaRegistro);
         if ($n === null) {
             return '—';
         }

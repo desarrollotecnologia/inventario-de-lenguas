@@ -62,7 +62,7 @@
         <table class="data">
             <colgroup>
                 <col class="col-id-producto-col" />
-                <col span="8" />
+                <col span="9" />
             </colgroup>
             <thead>
                 <tr>
@@ -73,6 +73,7 @@
                     <th>Destino</th>
                     <th>Peso</th>
                     <th>Ref. turno</th>
+                    <th title="Días calendario desde la fecha de registro hasta hoy">Días en cava</th>
                     <th>Fecha de vencimiento</th>
                     <th>Vida útil</th>
                 </tr>
@@ -114,6 +115,7 @@
                         <td>{{ $row->destino !== null && $row->destino !== '' ? $row->destino : '—' }}</td>
                         <td>{{ \App\Support\PesoFormatter::mostrar($row->peso) }}</td>
                         <td>{{ $row->fecha_turno_referencia?->format('Y-m-d') ?? '—' }}</td>
+                        <td>{{ \App\Support\VencimientoLengua::diasEnCavaTexto($row->fecha_registro) }}</td>
                         <td @class([$celAlerta => $celAlerta !== ''])>{{ \App\Support\VencimientoLengua::fechaVencimientoTexto($row->fecha_registro) }}</td>
                         <td @class([$celAlerta => $celAlerta !== ''])>{{ \App\Support\VencimientoLengua::diasHastaVencimientoTexto($row->fecha_registro) }}</td>
                     </tr>

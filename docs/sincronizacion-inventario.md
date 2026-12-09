@@ -165,6 +165,22 @@ Luego: `php artisan config:clear`.
 - Tras una sync automática/manual, el aviso muestra solo el **total disponible** (sin conteos técnicos de SIRT).
 - Si la última sync tocó el tope de filas, aparece una alerta operativa (meta en caché: `inventario_lenguas.sync.meta`).
 
+### Columna «Días en cava»
+
+Antigüedad del código en inventario (días calendario desde `fecha_registro` hasta hoy, zona de operación).
+
+| Valor | Significado |
+|-------|-------------|
+| `0 días` | Ingresó hoy |
+| `N días` | Lleva N días desde la fecha de registro |
+| `—` | Sin `fecha_registro` |
+
+No confundir con **Vida útil** (días hasta el vencimiento = registro + 4 días).
+
+Código: `App\Support\VencimientoLengua::diasEnCava()` / `diasEnCavaTexto()` · UI: `resources/views/inventario-lenguas/_listado.blade.php` · también en export Excel.
+
+Tras pull: `php artisan view:clear` (no requiere migrate).
+
 **Nota:** la ventana “desde ayer” aplica a la **importación** desde SIRT, no a un filtro forzado del listado. Si la réplica local todavía tiene histórico antiguo, hay que limpiarla (sección 6).
 
 ---

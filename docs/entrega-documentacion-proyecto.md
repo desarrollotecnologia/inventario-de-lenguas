@@ -160,7 +160,7 @@ Aplicativo web para gestionar el **inventario local de lenguas**, el **despacho 
 | Módulo | Funcionalidad principal |
 |--------|-------------------------|
 | **Dashboard** | KPIs de stock, vencimientos, devoluciones y gráficas de seguimiento |
-| **Inventario de Lenguas** | Consulta de stock local, filtros, exportación, sync, devoluciones |
+| **Inventario de Lenguas** | Consulta de stock local, filtros, exportación, sync, devoluciones; columna **Días en cava** (antigüedad desde fecha de registro) |
 | **Destinos y etiquetas** | Cambio de destino logístico y marcas ADI. / SAL. |
 | **Ingresos de Lenguas** | Consulta en vivo a SIRT (no edita la réplica desde esta pantalla) |
 | **Despacho de Lenguas** | Selección de placa (Colbeef o importación Excel), checklist, cierre de despacho |

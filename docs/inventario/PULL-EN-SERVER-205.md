@@ -136,8 +136,9 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Validar: un código reprogramado en SIRT (p. ej. termina en `/ MxM`) debe mostrar ese destino en Inventario / Destinos tras `inventario:sync-lenguas`.
 - **Ingreso de Devoluciones** (`/inventario-de-lenguas/devoluciones`): ingreso **manual** (operador, placa, conductor, **motivo** + códigos); chip/subrayado morado (morado+rojo si vencida); motivo en `title` del chip.
 - Chip de filtro **Devoluciones** en Inventario (`?devoluciones=1`) con badge de stock disponible.
+- Columna **Días en cava** (antigüedad desde `fecha_registro`; distinta de Vida útil). Tras pull: `view:clear`.
 - Requiere migraciones `es_devolucion` / meta manual / `devolucion_motivo` (`php artisan migrate`).
-- Doc: `docs/inventario/ingreso-devoluciones.md` · `docs/inventario/filtro-id-producto-server.md` · `docs/sincronizacion-inventario.md`
+- Doc: `docs/inventario/ingreso-devoluciones.md` · `docs/inventario/filtro-id-producto-server.md` · `docs/sincronizacion-inventario.md` (§5 Días en cava)
 
 ### Dashboard / Observatorio
 
