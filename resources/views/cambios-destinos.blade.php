@@ -262,7 +262,46 @@
                 filter: brightness(1.05);
             }
             .btn-por-vencer.is-active {
-                box-shadow: 0 0 0 2px color-mix(in srgb, #f5d78e 45%, transparent);
+                color: #1f1604;
+                border-color: #ffe9a8;
+                background: linear-gradient(145deg, #ffe7a0, #f0c040);
+                box-shadow:
+                    0 0 0 2px rgba(255, 220, 120, 0.95),
+                    0 0 18px rgba(245, 215, 142, 0.85),
+                    0 0 36px rgba(245, 215, 142, 0.45),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+                filter: brightness(1.08);
+            }
+            .btn-vencidas {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0.42rem 1rem;
+                font-size: 0.78rem;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                text-decoration: none;
+                color: #3a1010;
+                border: 1px solid color-mix(in srgb, #ff8f8f 55%, #fff);
+                border-radius: 6px;
+                cursor: pointer;
+                font-family: inherit;
+                background: linear-gradient(145deg, #ffb4b4, color-mix(in srgb, #ff8f8f 70%, #c44a4a));
+            }
+            .btn-vencidas:hover {
+                filter: brightness(1.05);
+            }
+            .btn-vencidas.is-active {
+                color: #2a0808;
+                border-color: #ffc4c4;
+                background: linear-gradient(145deg, #ffc0c0, #ff6f6f);
+                box-shadow:
+                    0 0 0 2px rgba(255, 160, 160, 0.95),
+                    0 0 18px rgba(255, 143, 143, 0.85),
+                    0 0 36px rgba(255, 100, 100, 0.45),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+                filter: brightness(1.08);
             }
             .btn-marcar-adicional {
                 display: inline-flex;
@@ -467,10 +506,91 @@
                 white-space: nowrap;
                 vertical-align: middle;
             }
+            .col-sel {
+                width: 2.6rem;
+                text-align: center;
+                vertical-align: middle;
+            }
+            .col-sel input[type='checkbox'] {
+                width: 1.05rem;
+                height: 1.05rem;
+                cursor: pointer;
+            }
             .col-destino {
                 max-width: 16rem;
                 word-break: break-word;
                 overflow-wrap: anywhere;
+            }
+            .destino-masivo-bar {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: flex-end;
+                gap: 0.65rem 0.85rem;
+                margin: 0 0 0.85rem;
+                padding: 0.75rem 0.85rem;
+                border-radius: 0.65rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 28%, transparent);
+                background:
+                    linear-gradient(135deg, color-mix(in srgb, var(--brand-green) 10%, transparent), transparent 60%),
+                    rgba(0, 0, 0, 0.2);
+            }
+            .destino-masivo-bar__field {
+                flex: 1 1 16rem;
+                min-width: 12rem;
+            }
+            .destino-masivo-bar label {
+                display: block;
+                font-size: 0.68rem;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                margin-bottom: 0.28rem;
+                opacity: 0.92;
+            }
+            .destino-masivo-bar textarea {
+                width: 100%;
+                min-height: 2.6rem;
+                padding: 0.42rem 0.5rem;
+                font-size: 0.85rem;
+                font-family: inherit;
+                color: var(--text);
+                border-radius: 6px;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 40%, rgba(0, 0, 0, 0.55));
+                background: rgba(4, 14, 11, 0.92);
+                resize: vertical;
+            }
+            .destino-masivo-bar textarea:focus {
+                outline: 2px solid var(--brand-green);
+                outline-offset: 1px;
+            }
+            .btn-aplicar-destino {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0.5rem 1rem;
+                font-size: 0.78rem;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                color: #04261c;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 55%, #fff);
+                border-radius: 6px;
+                cursor: pointer;
+                font-family: inherit;
+                background: linear-gradient(145deg, #b8f5d4, var(--brand-green));
+                white-space: nowrap;
+            }
+            .btn-aplicar-destino:hover {
+                filter: brightness(1.06);
+            }
+            .destino-masivo-meta {
+                flex: 1 1 100%;
+                margin: 0;
+                font-size: 0.75rem;
+                opacity: 0.75;
+            }
+            tr.is-sel-destino > td {
+                box-shadow: inset 3px 0 0 var(--brand-green);
             }
             .destino-input {
                 width: 100%;
@@ -732,8 +852,14 @@
                             value="{{ $filters['propietario'] }}"
                             maxlength="200"
                             autocomplete="off"
-                            placeholder="Parcial o completo"
+                            list="filtro-propietario-list"
+                            placeholder="Escriba o elija de la lista"
                         />
+                        <datalist id="filtro-propietario-list">
+                            @foreach ($propietariosOpciones ?? [] as $propOpt)
+                                <option value="{{ $propOpt }}"></option>
+                            @endforeach
+                        </datalist>
                     </div>
                     <div class="filtros-field filtros-field--check">
                         <label
@@ -800,6 +926,9 @@
                     @if (! empty($filters['por_vencer']))
                         <input type="hidden" name="por_vencer" value="1" />
                     @endif
+                    @if (! empty($filters['vencidas']))
+                        <input type="hidden" name="vencidas" value="1" />
+                    @endif
                 </div>
                 <div class="filtros-actions">
                     <button type="submit" class="btn-filtrar">Buscar en inventario</button>
@@ -809,6 +938,13 @@
                         title="Lista lenguas disponibles que vencen hoy o mañana (vida útil 4 días)"
                     >
                         Próximas a vencer
+                    </a>
+                    <a
+                        class="btn-vencidas{{ ! empty($filters['vencidas']) ? ' is-active' : '' }}"
+                        href="/cambios-de-destinos?_=1&vencidas=1"
+                        title="Lista lenguas disponibles ya vencidas (pasaron la vida útil de 4 días)"
+                    >
+                        Lenguas vencidas
                     </a>
                     @if ($filtrosActivos)
                         <a class="link-limpiar" href="/cambios-de-destinos">Limpiar</a>
@@ -836,15 +972,17 @@
                 <p class="muted">
                     Indique un criterio (<strong>ID producto</strong>, <strong>propietario</strong>,
                     <strong>solo adicionales</strong>, <strong>solo salidas</strong>) o pulse
-                    <strong>Próximas a vencer</strong>. Solo se listan lenguas aún disponibles (no despachadas).
+                    <strong>Próximas a vencer</strong> / <strong>Lenguas vencidas</strong>. Solo se listan lenguas aún disponibles (no despachadas).
                     En búsquedas normales, máximo {{ number_format($listadoLimit, 0, ',', '.') }} filas;
-                    <strong>Próximas a vencer</strong> lista todas.
+                    <strong>Próximas a vencer</strong> y <strong>Lenguas vencidas</strong> listan todas.
                 </p>
             @elseif ($rows->isEmpty())
                 <p class="muted">
                     @if (! empty($filters['por_vencer']))
                         No hay lenguas <strong>próximas a vencer</strong> (hoy o mañana) disponibles en inventario
                         con los demás filtros aplicados.
+                    @elseif (! empty($filters['vencidas']))
+                        No hay lenguas <strong>vencidas</strong> disponibles en inventario con los demás filtros aplicados.
                     @else
                         No hay registros que coincidan. Este módulo usa la misma base de datos local que
                         <strong>Inventario de lenguas</strong> y solo muestra filas <strong>disponibles</strong> (sin
@@ -856,6 +994,8 @@
                     <strong>{{ number_format($totalCoincidencias, 0, ',', '.') }}</strong> registro(s) encontrado(s)
                     @if (! empty($filters['por_vencer']))
                         (próximas a vencer: hoy o mañana)
+                    @elseif (! empty($filters['vencidas']))
+                        (lenguas vencidas)
                     @endif
                     @if (! empty($filters['solo_adicionales']) && ! empty($filters['solo_salidas']))
                         · solo adicionales y salidas
@@ -868,9 +1008,29 @@
                         · listando las primeras <strong>{{ number_format($rows->count(), 0, ',', '.') }}</strong>
                         (máx. {{ number_format($listadoLimit, 0, ',', '.') }})
                     @endif
-                    . Edite destinos o active/desactive <strong>ADI.</strong> / <strong>SAL.</strong> en cada fila;
-                    luego pulse <strong>Guardar cambios</strong> (arriba o abajo) para confirmar todo junto.
+                    . Marque filas y use <strong>Aplicar destino</strong> para el mismo destino en varias,
+                    o edite uno a uno; active/desactive <strong>ADI.</strong> / <strong>SAL.</strong>;
+                    luego pulse <strong>Guardar cambios</strong> para confirmar.
                 </p>
+
+                <div class="destino-masivo-bar" role="group" aria-label="Asignar destino masivo">
+                    <div class="destino-masivo-bar__field">
+                        <label for="destino-masivo-valor">Destino a aplicar</label>
+                        <textarea
+                            id="destino-masivo-valor"
+                            rows="2"
+                            maxlength="60000"
+                            placeholder="Ej. CAVA / EMPRESA / SUCURSAL…"
+                        ></textarea>
+                    </div>
+                    <button type="button" class="btn-aplicar-destino" id="btn-aplicar-destino">
+                        Aplicar destino
+                    </button>
+                    <p class="destino-masivo-meta" id="destino-masivo-meta">
+                        Seleccione códigos en la columna <strong>SEL.</strong> y pulse el botón. Luego confirme con
+                        <strong>Guardar cambios</strong>.
+                    </p>
+                </div>
 
                 <div class="listado-filtro-rapido">
                     <div>
@@ -915,11 +1075,23 @@
                     @if (! empty($filters['por_vencer']))
                         <input type="hidden" name="por_vencer" value="1" />
                     @endif
+                    @if (! empty($filters['vencidas']))
+                        <input type="hidden" name="vencidas" value="1" />
+                    @endif
 
                     <div class="table-wrap">
                         <table class="data">
                             <thead>
                                 <tr>
+                                    <th class="col-sel" scope="col" title="Seleccionar filas para aplicar destino masivo">
+                                        <span class="col-check-label" aria-hidden="true">SEL.</span>
+                                        <label class="sr-only" for="check-todos-destino-sel">Seleccionar visibles</label>
+                                        <input
+                                            type="checkbox"
+                                            id="check-todos-destino-sel"
+                                            title="Seleccionar / deseleccionar filas visibles"
+                                        />
+                                    </th>
                                     <th class="col-check" scope="col" title="Adicional — estado deseado (visibles)">
                                         <span class="col-check-label" aria-hidden="true">ADI.</span>
                                         <label class="sr-only" for="check-todos-adicionales">Marcar ADI. en visibles</label>
@@ -956,6 +1128,15 @@
                                         data-id-producto="{{ strtolower($row->id_producto) }}"
                                         @class(['row-adicional' => $esAdicional, 'row-salida' => $esSalida])
                                     >
+                                        <td class="col-sel">
+                                            <input
+                                                type="checkbox"
+                                                class="check-destino-sel"
+                                                value="{{ $row->id }}"
+                                                aria-label="Seleccionar {{ $row->id_producto }} para destino masivo"
+                                                title="Seleccionar para aplicar el mismo destino"
+                                            />
+                                        </td>
                                         <td class="col-check">
                                             <input
                                                 type="checkbox"
@@ -1103,6 +1284,10 @@
                     var tbody = document.getElementById('tabla-destinos-body');
                     var checkTodos = document.getElementById('check-todos-adicionales');
                     var checkTodosSalidas = document.getElementById('check-todos-salidas');
+                    var checkTodosDestinoSel = document.getElementById('check-todos-destino-sel');
+                    var destinoMasivoInput = document.getElementById('destino-masivo-valor');
+                    var btnAplicarDestino = document.getElementById('btn-aplicar-destino');
+                    var destinoMasivoMeta = document.getElementById('destino-masivo-meta');
                     var filtroRapido = document.getElementById('filtro-rapido-id');
                     var visiblesEl = document.getElementById('filtro-rapido-visibles');
                     var backdrop = document.getElementById('cambios-confirm-backdrop');
@@ -1222,6 +1407,7 @@
                         var ta = tr.querySelector('textarea.destino-input');
                         var cbAdi = tr.querySelector('.check-adicional-row');
                         var cbSal = tr.querySelector('.check-salida-row');
+                        var cbSel = tr.querySelector('.check-destino-sel');
                         var dirtyDest =
                             ta &&
                             norm(ta.value) !== norm(ta.getAttribute('data-original'));
@@ -1243,7 +1429,64 @@
                         if (cbSal) {
                             cbSal.classList.toggle('is-flag-dirty', dirtySal);
                         }
+                        tr.classList.toggle('is-sel-destino', !!(cbSel && cbSel.checked));
                         tr.classList.toggle('row-pendiente', dirtyDest || dirtyAdi || dirtySal);
+                    }
+
+                    function actualizarMetaDestinoMasivo() {
+                        if (!destinoMasivoMeta) {
+                            return;
+                        }
+                        var n = filasVisibles().filter(function (tr) {
+                            var cb = tr.querySelector('.check-destino-sel');
+                            return cb && cb.checked;
+                        }).length;
+                        destinoMasivoMeta.innerHTML =
+                            n === 0
+                                ? 'Seleccione códigos en la columna <strong>SEL.</strong> y pulse el botón. Luego confirme con <strong>Guardar cambios</strong>.'
+                                : (n === 1
+                                    ? '1 fila seleccionada'
+                                    : n + ' filas seleccionadas') +
+                                  '. Escriba el destino y pulse <strong>Aplicar destino</strong>; luego <strong>Guardar cambios</strong>.';
+                    }
+
+                    function aplicarDestinoMasivo() {
+                        if (!destinoMasivoInput) {
+                            return;
+                        }
+                        var valor = String(destinoMasivoInput.value || '');
+                        var seleccionadas = filasVisibles().filter(function (tr) {
+                            var cb = tr.querySelector('.check-destino-sel');
+                            return cb && cb.checked;
+                        });
+                        if (seleccionadas.length === 0) {
+                            alert('Seleccione al menos una fila en la columna SEL.');
+                            return;
+                        }
+                        if (norm(valor) === '') {
+                            if (
+                                !confirm(
+                                    'El destino está vacío. ¿Aplicar destino vacío a ' +
+                                        seleccionadas.length +
+                                        ' fila(s)?',
+                                )
+                            ) {
+                                return;
+                            }
+                        }
+                        seleccionadas.forEach(function (tr) {
+                            var ta = tr.querySelector('textarea.destino-input');
+                            if (ta) {
+                                ta.value = valor;
+                            }
+                        });
+                        refresh();
+                        if (destinoMasivoMeta) {
+                            destinoMasivoMeta.innerHTML =
+                                'Destino aplicado a <strong>' +
+                                seleccionadas.length +
+                                '</strong> fila(s). Revise y pulse <strong>Guardar cambios</strong>.';
+                        }
                     }
 
                     function syncHeaderCheck(rowClass, checkTodosEl) {
@@ -1314,6 +1557,8 @@
                         }
                         syncHeaderCheck('check-adicional-row', checkTodos);
                         syncHeaderCheck('check-salida-row', checkTodosSalidas);
+                        syncHeaderCheck('check-destino-sel', checkTodosDestinoSel);
+                        actualizarMetaDestinoMasivo();
                     }
 
                     function openModal(c) {
@@ -1479,7 +1724,8 @@
                             }
                             if (
                                 e.target.classList.contains('check-adicional-row') ||
-                                e.target.classList.contains('check-salida-row')
+                                e.target.classList.contains('check-salida-row') ||
+                                e.target.classList.contains('check-destino-sel')
                             ) {
                                 refresh();
                             }
@@ -1510,6 +1756,23 @@
                             });
                             refresh();
                         });
+                    }
+
+                    if (checkTodosDestinoSel) {
+                        checkTodosDestinoSel.addEventListener('change', function () {
+                            var on = checkTodosDestinoSel.checked;
+                            filasVisibles().forEach(function (tr) {
+                                var cb = tr.querySelector('.check-destino-sel');
+                                if (cb) {
+                                    cb.checked = on;
+                                }
+                            });
+                            refresh();
+                        });
+                    }
+
+                    if (btnAplicarDestino) {
+                        btnAplicarDestino.addEventListener('click', aplicarDestinoMasivo);
                     }
 
                     refresh();

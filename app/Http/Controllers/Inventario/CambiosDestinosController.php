@@ -31,12 +31,19 @@ class CambiosDestinosController extends Controller
         $soloAdicionales = $request->boolean('solo_adicionales');
         $soloSalidas = $request->boolean('solo_salidas');
         $porVencer = $request->boolean('por_vencer');
+        $vencidas = $request->boolean('vencidas');
+        if ($vencidas) {
+            $porVencer = false;
+        } elseif ($porVencer) {
+            $vencidas = false;
+        }
 
         $filtrosActivos = $idProducto !== ''
             || $propietario !== ''
             || $soloAdicionales
             || $soloSalidas
-            || $porVencer;
+            || $porVencer
+            || $vencidas;
 
         $rows = collect();
         $totalCoincidencias = 0;
@@ -44,9 +51,10 @@ class CambiosDestinosController extends Controller
 
         if ($filtrosActivos) {
             $op = $this->likeOperator();
+            $rangoPorVencer = VencimientoLengua::rangoFechaRegistroPorVencer();
+            $vencidasAntesDe = VencimientoLengua::fechaRegistroVencidasAntesDe();
 
             $patProp = '%'.$propietario.'%';
-            $rangoPorVencer = VencimientoLengua::rangoFechaRegistroPorVencer();
 
             $query = IngresoLenguaLocal::query()
                 ->sinDespachar()
@@ -60,6 +68,10 @@ class CambiosDestinosController extends Controller
                     $q->whereNotNull('fecha_registro')
                         ->whereDate('fecha_registro', '>=', $rangoPorVencer['desde'])
                         ->whereDate('fecha_registro', '<=', $rangoPorVencer['hasta']);
+                })
+                ->when($vencidas, function ($q) use ($vencidasAntesDe): void {
+                    $q->whereNotNull('fecha_registro')
+                        ->whereDate('fecha_registro', '<', $vencidasAntesDe);
                 });
 
             $totalCoincidencias = (clone $query)->count();
@@ -70,13 +82,25 @@ class CambiosDestinosController extends Controller
                 ->orderByDesc('imported_at')
                 ->orderByDesc('id');
 
-            // Próximas a vencer: listar todas (conteo real). Otros filtros: tope de seguridad.
-            if (! $porVencer) {
+            // Próximas a vencer / vencidas: listar todas. Otros filtros: tope de seguridad.
+            if (! $porVencer && ! $vencidas) {
                 $listadoLimitado = $totalCoincidencias > self::LISTADO_LIMIT;
                 $query->limit(self::LISTADO_LIMIT);
             }
 
             $rows = $query->get();
+        }
+
+        // Con próximas a vencer / vencidas: solo dueños de ese listado. Sin eso: todos los disponibles.
+        $propietariosOpciones = $this->propietariosDisponibles(
+            $idProducto,
+            $soloAdicionales,
+            $soloSalidas,
+            $porVencer,
+            $vencidas,
+        );
+        if ($propietario !== '' && ! in_array($propietario, $propietariosOpciones, true)) {
+            array_unshift($propietariosOpciones, $propietario);
         }
 
         return view('cambios-destinos', [
@@ -87,7 +111,9 @@ class CambiosDestinosController extends Controller
                 'solo_adicionales' => $soloAdicionales,
                 'solo_salidas' => $soloSalidas,
                 'por_vencer' => $porVencer,
+                'vencidas' => $vencidas,
             ],
+            'propietariosOpciones' => $propietariosOpciones,
             'filtrosActivos' => $filtrosActivos,
             'listadoLimit' => self::LISTADO_LIMIT,
             'totalCoincidencias' => $totalCoincidencias,
@@ -110,6 +136,7 @@ class CambiosDestinosController extends Controller
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
+            'vencidas' => ['nullable', 'boolean'],
         ]);
 
         $destino = $validated['destino'] ?? null;
@@ -158,6 +185,7 @@ class CambiosDestinosController extends Controller
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
+            'vencidas' => ['nullable', 'boolean'],
         ]);
 
         $destinos = is_array($validated['destinos'] ?? null) ? $validated['destinos'] : [];
@@ -323,6 +351,7 @@ class CambiosDestinosController extends Controller
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
+            'vencidas' => ['nullable', 'boolean'],
         ]);
 
         $accion = $validated['accion'] ?? 'marcar';
@@ -385,6 +414,7 @@ class CambiosDestinosController extends Controller
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
+            'vencidas' => ['nullable', 'boolean'],
         ]);
 
         $marcar = $validated['accion'] === 'marcar';
@@ -435,6 +465,7 @@ class CambiosDestinosController extends Controller
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
+            'vencidas' => ['nullable', 'boolean'],
         ]);
 
         $marcar = $validated['accion'] === 'marcar';
@@ -533,7 +564,7 @@ class CambiosDestinosController extends Controller
     }
 
     /**
-     * @return array{id_producto?: string, propietario?: string, solo_adicionales?: int, solo_salidas?: int, por_vencer?: int}
+     * @return array{id_producto?: string, propietario?: string, solo_adicionales?: int, solo_salidas?: int, por_vencer?: int, vencidas?: int}
      */
     private function redirectQuery(Request $request): array
     {
@@ -543,12 +574,13 @@ class CambiosDestinosController extends Controller
             'solo_adicionales' => $request->boolean('solo_adicionales'),
             'solo_salidas' => $request->boolean('solo_salidas'),
             'por_vencer' => $request->boolean('por_vencer'),
+            'vencidas' => $request->boolean('vencidas'),
         ]);
     }
 
     /**
      * @param  array<string, mixed>  $validated
-     * @return array{id_producto?: string, propietario?: string, solo_adicionales?: int, solo_salidas?: int, por_vencer?: int}
+     * @return array{id_producto?: string, propietario?: string, solo_adicionales?: int, solo_salidas?: int, por_vencer?: int, vencidas?: int}
      */
     private function redirectQueryFromValidated(array $validated): array
     {
@@ -563,10 +595,62 @@ class CambiosDestinosController extends Controller
         if (! empty($validated['solo_salidas'])) {
             $query['solo_salidas'] = 1;
         }
-        if (! empty($validated['por_vencer'])) {
+        if (! empty($validated['vencidas'])) {
+            $query['vencidas'] = 1;
+        } elseif (! empty($validated['por_vencer'])) {
             $query['por_vencer'] = 1;
         }
 
         return $query;
+    }
+
+    /**
+     * Propietarios para el datalist. Si hay filtro de próximas a vencer o vencidas,
+     * solo dueños con lenguas en ese subconjunto (sin aplicar el filtro de propietario).
+     *
+     * @return list<string>
+     */
+    private function propietariosDisponibles(
+        string $idProducto = '',
+        bool $soloAdicionales = false,
+        bool $soloSalidas = false,
+        bool $porVencer = false,
+        bool $vencidas = false,
+    ): array {
+        $op = $this->likeOperator();
+        $rangoPorVencer = VencimientoLengua::rangoFechaRegistroPorVencer();
+        $vencidasAntesDe = VencimientoLengua::fechaRegistroVencidasAntesDe();
+
+        $query = IngresoLenguaLocal::query()
+            ->sinDespachar()
+            ->whereNotNull('propietario')
+            ->where('propietario', '!=', '');
+
+        if ($porVencer || $vencidas) {
+            $query
+                ->when($idProducto !== '', fn ($q) => $this->applyIdProductoFlexibleFilter($q, $op, $idProducto))
+                ->when($soloAdicionales, fn ($q) => $q->where('es_adicional', true))
+                ->when($soloSalidas, fn ($q) => $q->where('es_salida', true))
+                ->when($porVencer, function ($q) use ($rangoPorVencer): void {
+                    $q->whereNotNull('fecha_registro')
+                        ->whereDate('fecha_registro', '>=', $rangoPorVencer['desde'])
+                        ->whereDate('fecha_registro', '<=', $rangoPorVencer['hasta']);
+                })
+                ->when($vencidas, function ($q) use ($vencidasAntesDe): void {
+                    $q->whereNotNull('fecha_registro')
+                        ->whereDate('fecha_registro', '<', $vencidasAntesDe);
+                });
+        }
+
+        return $query
+            ->distinct()
+            ->orderBy('propietario')
+            ->limit(2000)
+            ->pluck('propietario')
+            ->map(static fn ($v): string => trim((string) $v))
+            ->filter(static fn (string $v): bool => $v !== '')
+            ->unique()
+            ->values()
+            ->all();
     }
 }

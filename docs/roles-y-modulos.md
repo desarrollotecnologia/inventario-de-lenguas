@@ -34,7 +34,7 @@ Además del rol, en **Gestión de usuarios → Editar** se pueden marcar **módu
 |-------|----------------|-------|
 | `dashboard` | Dashboard | KPIs |
 | `inventario` | Inventario de Lenguas | Réplica local; filtros Adicionales/Salidas con badge |
-| `cambios_destinos` | **Destinos y etiquetas** | Destino logístico + marcas **Adicional (ADI.)** y **Salida (SAL.)**. La clave interna no cambió (`cambios_destinos`) para no romper rutas/permisos. |
+| `cambios_destinos` | **Destinos y etiquetas** | Destino logístico + marcas **Adicional (ADI.)** y **Salida (SAL.)**; filtros próximas a vencer / vencidas; aplicar destino masivo a selección. La clave interna no cambió (`cambios_destinos`) para no romper rutas/permisos. |
 | `ingresos` | Ingresos de Lenguas | Solo consulta SIRT |
 | `despacho` | Despacho de Lenguas | Placas / checklist |
 | `desposte` | Lenguas Desposte | Movimiento a planta |
