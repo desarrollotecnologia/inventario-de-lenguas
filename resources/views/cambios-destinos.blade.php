@@ -524,42 +524,44 @@
             .destino-masivo-bar {
                 display: flex;
                 flex-wrap: wrap;
-                align-items: flex-end;
-                gap: 0.65rem 0.85rem;
-                margin: 0 0 0.85rem;
-                padding: 0.75rem 0.85rem;
-                border-radius: 0.65rem;
-                border: 1px solid color-mix(in srgb, var(--brand-green) 28%, transparent);
-                background:
-                    linear-gradient(135deg, color-mix(in srgb, var(--brand-green) 10%, transparent), transparent 60%),
-                    rgba(0, 0, 0, 0.2);
+                align-items: center;
+                gap: 0.45rem 0.65rem;
+                margin: 0 0 0.65rem;
+                padding: 0.45rem 0.65rem;
+                border-radius: 0.55rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 26%, transparent);
+                background: color-mix(in srgb, var(--brand-green) 7%, rgba(0, 0, 0, 0.22));
             }
             .destino-masivo-bar__field {
-                flex: 1 1 16rem;
-                min-width: 12rem;
+                flex: 1 1 14rem;
+                min-width: 10rem;
+                display: flex;
+                align-items: center;
+                gap: 0.45rem;
             }
             .destino-masivo-bar label {
-                display: block;
+                flex: 0 0 auto;
+                margin: 0;
                 font-size: 0.68rem;
                 font-weight: 700;
                 letter-spacing: 0.04em;
                 text-transform: uppercase;
-                margin-bottom: 0.28rem;
-                opacity: 0.92;
+                opacity: 0.8;
+                white-space: nowrap;
             }
-            .destino-masivo-bar textarea {
+            .destino-masivo-bar input[type='text'] {
+                flex: 1 1 auto;
+                min-width: 0;
                 width: 100%;
-                min-height: 2.6rem;
-                padding: 0.42rem 0.5rem;
-                font-size: 0.85rem;
+                padding: 0.38rem 0.5rem;
+                font-size: 0.82rem;
                 font-family: inherit;
                 color: var(--text);
                 border-radius: 6px;
                 border: 1px solid color-mix(in srgb, var(--brand-green) 40%, rgba(0, 0, 0, 0.55));
                 background: rgba(4, 14, 11, 0.92);
-                resize: vertical;
             }
-            .destino-masivo-bar textarea:focus {
+            .destino-masivo-bar input[type='text']:focus {
                 outline: 2px solid var(--brand-green);
                 outline-offset: 1px;
             }
@@ -567,8 +569,8 @@
                 display: inline-flex;
                 align-items: center;
                 justify-content: center;
-                padding: 0.5rem 1rem;
-                font-size: 0.78rem;
+                padding: 0.38rem 0.85rem;
+                font-size: 0.72rem;
                 font-weight: 700;
                 letter-spacing: 0.04em;
                 text-transform: uppercase;
@@ -584,10 +586,10 @@
                 filter: brightness(1.06);
             }
             .destino-masivo-meta {
-                flex: 1 1 100%;
                 margin: 0;
-                font-size: 0.75rem;
-                opacity: 0.75;
+                font-size: 0.7rem;
+                opacity: 0.7;
+                white-space: nowrap;
             }
             tr.is-sel-destino > td {
                 box-shadow: inset 3px 0 0 var(--brand-green);
@@ -1015,21 +1017,19 @@
 
                 <div class="destino-masivo-bar" role="group" aria-label="Asignar destino masivo">
                     <div class="destino-masivo-bar__field">
-                        <label for="destino-masivo-valor">Destino a aplicar</label>
-                        <textarea
+                        <label for="destino-masivo-valor">Destino</label>
+                        <input
                             id="destino-masivo-valor"
-                            rows="2"
+                            type="text"
                             maxlength="60000"
-                            placeholder="Ej. CAVA / EMPRESA / SUCURSAL…"
-                        ></textarea>
+                            placeholder="Mismo destino para las filas SEL."
+                            autocomplete="off"
+                        />
                     </div>
                     <button type="button" class="btn-aplicar-destino" id="btn-aplicar-destino">
                         Aplicar destino
                     </button>
-                    <p class="destino-masivo-meta" id="destino-masivo-meta">
-                        Seleccione códigos en la columna <strong>SEL.</strong> y pulse el botón. Luego confirme con
-                        <strong>Guardar cambios</strong>.
-                    </p>
+                    <p class="destino-masivo-meta" id="destino-masivo-meta">0 seleccionadas</p>
                 </div>
 
                 <div class="listado-filtro-rapido">
@@ -1051,6 +1051,7 @@
                         @if (($totalCoincidencias ?? 0) > $rows->count())
                             · total coincidencias: <strong>{{ number_format($totalCoincidencias, 0, ',', '.') }}</strong>
                         @endif
+                        · SEL.: <strong id="filtro-rapido-sel">0</strong>
                         · Pendientes: <strong id="filtro-rapido-editadas">0</strong>
                         · ADI.: <strong>{{ $rows->where('es_adicional', true)->count() }}</strong>
                         · SAL.: <strong>{{ $rows->where('es_salida', true)->count() }}</strong>
@@ -1281,6 +1282,7 @@
                     var hints = document.querySelectorAll('.pendientes-hint');
                     var resumenEls = document.querySelectorAll('.js-pendientes-resumen');
                     var editadasEl = document.getElementById('filtro-rapido-editadas');
+                    var selEl = document.getElementById('filtro-rapido-sel');
                     var tbody = document.getElementById('tabla-destinos-body');
                     var checkTodos = document.getElementById('check-todos-adicionales');
                     var checkTodosSalidas = document.getElementById('check-todos-salidas');
@@ -1433,21 +1435,22 @@
                         tr.classList.toggle('row-pendiente', dirtyDest || dirtyAdi || dirtySal);
                     }
 
-                    function actualizarMetaDestinoMasivo() {
-                        if (!destinoMasivoMeta) {
-                            return;
-                        }
-                        var n = filasVisibles().filter(function (tr) {
+                    function contarSeleccionDestino() {
+                        return filasVisibles().filter(function (tr) {
                             var cb = tr.querySelector('.check-destino-sel');
                             return cb && cb.checked;
                         }).length;
-                        destinoMasivoMeta.innerHTML =
-                            n === 0
-                                ? 'Seleccione códigos en la columna <strong>SEL.</strong> y pulse el botón. Luego confirme con <strong>Guardar cambios</strong>.'
-                                : (n === 1
-                                    ? '1 fila seleccionada'
-                                    : n + ' filas seleccionadas') +
-                                  '. Escriba el destino y pulse <strong>Aplicar destino</strong>; luego <strong>Guardar cambios</strong>.';
+                    }
+
+                    function actualizarMetaDestinoMasivo() {
+                        var n = contarSeleccionDestino();
+                        if (selEl) {
+                            selEl.textContent = String(n);
+                        }
+                        if (destinoMasivoMeta) {
+                            destinoMasivoMeta.textContent =
+                                n === 1 ? '1 seleccionada' : n + ' seleccionadas';
+                        }
                     }
 
                     function aplicarDestinoMasivo() {
@@ -1482,10 +1485,8 @@
                         });
                         refresh();
                         if (destinoMasivoMeta) {
-                            destinoMasivoMeta.innerHTML =
-                                'Destino aplicado a <strong>' +
-                                seleccionadas.length +
-                                '</strong> fila(s). Revise y pulse <strong>Guardar cambios</strong>.';
+                            destinoMasivoMeta.textContent =
+                                'Aplicado a ' + seleccionadas.length + ' · guarde cambios';
                         }
                     }
 

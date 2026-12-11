@@ -161,7 +161,7 @@ Aplicativo web para gestionar el **inventario local de lenguas**, el **despacho 
 |--------|-------------------------|
 | **Dashboard** | KPIs de stock, vencimientos, devoluciones y gráficas de seguimiento |
 | **Inventario de Lenguas** | Consulta de stock local, filtros, exportación, sync, devoluciones; columna **Días en cava** (antigüedad desde fecha de registro) |
-| **Destinos y etiquetas** | Cambio de destino logístico y marcas ADI. / SAL.; filtros próximas a vencer / vencidas; propietario con sugerencias; **aplicar destino masivo** a filas seleccionadas |
+| **Destinos y etiquetas** | Destino logístico + ADI./SAL.; filtros próximas a vencer / vencidas; propietario con datalist; **aplicar destino masivo** (SEL.). Doc: `docs/destinos-y-etiquetas.md` |
 | **Ingresos de Lenguas** | Consulta en vivo a SIRT (no edita la réplica desde esta pantalla) |
 | **Despacho de Lenguas** | Selección de placa (Colbeef o importación Excel), checklist, cierre de despacho |
 | **Lenguas Desposte** | Salida de lenguas a desposte |
@@ -181,7 +181,7 @@ Aplicativo web para gestionar el **inventario local de lenguas**, el **despacho 
 5. **Calidad / roles autorizados** registran decomisos manuales cuando corresponde.
 6. **Planillaje / admin** ajustan destinos y etiquetas cuando el proceso de negocio lo requiere.
 
-Documentación detallada adicional: `docs/entrega-importar-excel.md`, `docs/entrega-conformidad.md`, `docs/roles-y-modulos.md`, `docs/sincronizacion-inventario.md`, `docs/historial-lenguas.md`.
+Documentación detallada adicional: `docs/entrega-importar-excel.md`, `docs/entrega-conformidad.md`, `docs/roles-y-modulos.md`, `docs/sincronizacion-inventario.md`, `docs/historial-lenguas.md`, `docs/destinos-y-etiquetas.md`.
 
 ### 2.2 Manual de usuario por roles
 

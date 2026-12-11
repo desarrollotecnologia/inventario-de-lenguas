@@ -31,7 +31,7 @@ php artisan modulos:sync-matriz
 | `php artisan migrate --force` | Tabla **`user_modulo`** (extras). Bitácora **`destino_cambios`** (historial del producto). Sin migrar fallan extras o la timeline de destinos. Reset de contraseña usa `password_reset_tokens` (ya existe). |
 | Editar **`.env`** (SMTP + `APP_URL`) | Sin esto «¿Olvidaste tu contraseña?» no envía correo o el enlace apunta a localhost / otra IP. |
 | `php artisan config:clear` | Carga MAIL_* y APP_URL nuevos. |
-| `php artisan view:clear` | Login, olvido de clave, dashboard/observatorio (gráficas), menú WorkColbeef. |
+| `php artisan view:clear` | Login, olvido de clave, dashboard/observatorio (gráficas), menú WorkColbeef, Destinos y etiquetas (destino masivo / filtros). |
 | `php artisan route:clear` | Rutas `/olvide-contrasena` y `/restablecer-contrasena`. |
 | `php artisan modulos:sync-matriz` | Matriz rol↔módulo (incluye **Historial del producto** / `historial_lenguas`). **No borra** extras en `user_modulo`. |
 | Configurar **backup diario** (`DB_BACKUP_*`) + probar `php artisan db:backup` | Dumps en `storage/backups`. Sin schedule activo no corre solo. Guía: `docs/inventario/backup-db-server.md`. |
