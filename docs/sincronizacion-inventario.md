@@ -40,14 +40,20 @@ Flujo de importación:
    Cada cambio efectivo se registra en **`destino_cambios`** (origen `sirt` / `sirt_alta`)
    para el módulo **Historial del producto**. Las ediciones en Destinos y etiquetas
    usan origen `manual`. Ver `docs/historial-lenguas.md`.
-4. El listado de inventario muestra filas con `despachado_at` nulo (disponibles).
+4. **`id_plan_faena`:** en cada alta/actualización se guarda el id del plan de faena
+   más reciente de `plan_faena_producto`. Tras la ventana de fechas, un refresco
+   completa `id_plan_faena` en stock sin despachar cuando aún está vacío.
+   La columna **Plan de faena** del listado / Excel / Destinos muestra ese id
+   (no la fecha). El filtro avanzado por fechas sigue usando `fecha_turno_referencia`.
+5. El listado de inventario muestra filas con `despachado_at` nulo (disponibles).
 
 **Sacrificio de emergencia:** la consulta SIRT también incluye filas de
 `insensibilizacion` con `id_proceso = 40` y/o `id_puesto_trabajo = 7` aunque **no**
 tengan `plan_faena_producto`. En ese caso `fecha_turno_referencia` usa
-`fecha_registro`. Config: `INGRESOS_LENGUAS_INCLUIR_EMERGENCIA` (default `true`) en
-`config/ingresos_lenguas.php`. Tras desplegar: `php artisan config:clear` y
-`php artisan inventario:sync-lenguas`.
+`fecha_registro` y `id_plan_faena` queda nulo (`—` en UI). Config:
+`INGRESOS_LENGUAS_INCLUIR_EMERGENCIA` (default `true`) en
+`config/ingresos_lenguas.php`. Tras desplegar: `php artisan migrate --force`,
+`php artisan config:clear` y `php artisan inventario:sync-lenguas`.
 
 Servicio central de sync: `App\Services\Inventario\InventarioLenguasSynchronizer`.
 Consulta: `App\Services\IngresosLenguas\IngresosLenguasConsultaSirt`.
@@ -164,7 +170,9 @@ Luego: `php artisan config:clear`.
 ## 5. Comportamiento del inventario en pantalla
 
 - Al abrir **Inventario de Lenguas** sin fechas, el listado muestra **todo el stock disponible** en la réplica local (sin acotar “ayer + hoy” en la UI).
-- Chips útiles: **Por vencer**, **Vencidas**, **Solo hoy** (ref. turno = día de operación). Fechas opcionales en Avanzado.
+- Chips útiles: **Por vencer**, **Vencidas**, **Solo hoy** (fecha de plan de faena = día de operación). Fechas opcionales en Avanzado (filtro por `fecha_turno_referencia`).
+- Columna **Plan de faena**: muestra `id_plan_faena` (SIRT). Migración:
+  `2026_12_11_150000_add_id_plan_faena_to_ingreso_lenguas_locales_table`.
 - Tras una sync automática/manual, el aviso muestra solo el **total disponible** (sin conteos técnicos de SIRT).
 - Si la última sync tocó el tope de filas, aparece una alerta operativa (meta en caché: `inventario_lenguas.sync.meta`).
 

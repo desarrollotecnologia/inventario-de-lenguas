@@ -1104,7 +1104,7 @@
                                     </th>
                                     <th class="col-producto">ID producto</th>
                                     <th class="col-prop">Propietario</th>
-                                    <th>Ref. turno</th>
+                                    <th title="Identificador del plan de faena en SIRT">Plan de faena</th>
                                     <th class="col-destino">Destino</th>
                                     <th class="col-check col-check--salida" scope="col" title="Salida — estado deseado (visibles)">
                                         <span class="col-check-label" aria-hidden="true">SAL.</span>
@@ -1160,7 +1160,7 @@
                                         </td>
                                         <td class="col-prop">{{ $row->propietario !== null && $row->propietario !== '' ? $row->propietario : '—' }}</td>
                                         <td>
-                                            {{ $row->fecha_turno_referencia?->format('d/m/Y') ?? '—' }}
+                                            {{ $row->id_plan_faena ?: '—' }}
                                         </td>
                                         <td class="col-destino">
                                             <label class="sr-only" for="destino-{{ $row->id }}">Destino para {{ $row->id_producto }}</label>

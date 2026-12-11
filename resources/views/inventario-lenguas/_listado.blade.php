@@ -72,7 +72,7 @@
                     <th>Propietario</th>
                     <th>Destino</th>
                     <th>Peso</th>
-                    <th>Ref. turno</th>
+                    <th title="Identificador del plan de faena en SIRT">Plan de faena</th>
                     <th title="Días calendario desde la fecha de registro hasta hoy">Días en cava</th>
                     <th>Fecha de vencimiento</th>
                     <th>Vida útil</th>
@@ -114,7 +114,7 @@
                         <td>{{ $row->propietario ?? '—' }}</td>
                         <td>{{ $row->destino !== null && $row->destino !== '' ? $row->destino : '—' }}</td>
                         <td>{{ \App\Support\PesoFormatter::mostrar($row->peso) }}</td>
-                        <td>{{ $row->fecha_turno_referencia?->format('Y-m-d') ?? '—' }}</td>
+                        <td>{{ $row->id_plan_faena ?: '—' }}</td>
                         <td>{{ \App\Support\VencimientoLengua::diasEnCavaTexto($row->fecha_registro) }}</td>
                         <td @class([$celAlerta => $celAlerta !== ''])>{{ \App\Support\VencimientoLengua::fechaVencimientoTexto($row->fecha_registro) }}</td>
                         <td @class([$celAlerta => $celAlerta !== ''])>{{ \App\Support\VencimientoLengua::diasHastaVencimientoTexto($row->fecha_registro) }}</td>

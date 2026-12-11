@@ -292,6 +292,23 @@
                 white-space: nowrap;
                 vertical-align: middle;
             }
+            .dispatch-table th.col-codigo {
+                cursor: pointer;
+                user-select: none;
+            }
+            .dispatch-table th.col-codigo::after {
+                content: ' ↕';
+                opacity: 0.45;
+                font-weight: 400;
+            }
+            .dispatch-table th.col-codigo[data-sort="asc"]::after {
+                content: ' ↑';
+                opacity: 0.85;
+            }
+            .dispatch-table th.col-codigo[data-sort="desc"]::after {
+                content: ' ↓';
+                opacity: 0.85;
+            }
             .dispatch-cell.dispatch-cell--codigo {
                 white-space: nowrap;
                 word-break: normal;
@@ -938,7 +955,14 @@
                         <table class="dispatch-table" aria-label="Lenguas en despacho">
                             <thead>
                                 <tr>
-                                    <th scope="col" class="col-codigo">Código</th>
+                                    <th
+                                        scope="col"
+                                        class="col-codigo"
+                                        id="th-codigo-despacho"
+                                        data-sort="asc"
+                                        title="Ordenar por código"
+                                        aria-sort="ascending"
+                                    >Código</th>
                                     <th scope="col">Propietario</th>
                                     <th scope="col">Destino</th>
                                     <th scope="col">Fecha despacho</th>
@@ -1768,6 +1792,56 @@
                 var agregarEnCurso = false;
                 var finalizarEnCurso = false;
                 var alistamientoPingTimer = null;
+                var thCodigo = document.getElementById('th-codigo-despacho');
+                var codigoSortDir = 'asc';
+
+                function codigoTextoFila(tr) {
+                    var hidden = tr.querySelector('input.inp-codigo-despacho');
+                    if (hidden && String(hidden.value || '').trim() !== '') {
+                        return String(hidden.value).trim();
+                    }
+                    var cell = tr.querySelector('.dispatch-cell--codigo');
+                    return cell ? String(cell.textContent || '').trim() : '';
+                }
+
+                function ordenarFilasPorCodigo(dir) {
+                    if (!tbody) {
+                        return;
+                    }
+                    codigoSortDir = dir === 'desc' ? 'desc' : 'asc';
+                    var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+                    rows.sort(function (a, b) {
+                        var cmp = codigoTextoFila(a).localeCompare(codigoTextoFila(b), undefined, {
+                            numeric: true,
+                            sensitivity: 'base',
+                        });
+                        return codigoSortDir === 'desc' ? -cmp : cmp;
+                    });
+                    rows.forEach(function (tr) {
+                        tbody.appendChild(tr);
+                    });
+                    if (thCodigo) {
+                        thCodigo.setAttribute('data-sort', codigoSortDir);
+                        thCodigo.setAttribute(
+                            'aria-sort',
+                            codigoSortDir === 'desc' ? 'descending' : 'ascending'
+                        );
+                    }
+                }
+
+                if (thCodigo) {
+                    thCodigo.addEventListener('click', function () {
+                        ordenarFilasPorCodigo(codigoSortDir === 'asc' ? 'desc' : 'asc');
+                    });
+                    thCodigo.addEventListener('keydown', function (ev) {
+                        if (ev.key === 'Enter' || ev.key === ' ') {
+                            ev.preventDefault();
+                            ordenarFilasPorCodigo(codigoSortDir === 'asc' ? 'desc' : 'asc');
+                        }
+                    });
+                    thCodigo.tabIndex = 0;
+                    thCodigo.setAttribute('role', 'button');
+                }
 
                 function csrfTokenLocal() {
                     var meta = document.querySelector('meta[name="csrf-token"]');
@@ -2418,6 +2492,7 @@
                     tr.appendChild(td4);
                     tr.appendChild(td5);
                     tbody.appendChild(tr);
+                    ordenarFilasPorCodigo(codigoSortDir);
                     if (esDecomisado) {
                         aplicarEstiloDecomisoFila(tr, jsonLookup);
                         alert(
@@ -2432,6 +2507,8 @@
                         reportarAlistamiento('activity');
                     }
                 }
+
+                ordenarFilasPorCodigo('asc');
 
                 if (esChecklist) {
                     checklistBindFilas();

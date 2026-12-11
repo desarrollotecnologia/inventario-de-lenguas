@@ -92,7 +92,7 @@ Consulta el **stock disponible** (réplica local sincronizada desde SIRT). Solo 
 | ID producto | Código de la lengua |
 | Propietario | Dueño / empresa |
 | Destino | Destino logístico local |
-| Ref. turno | Fecha de referencia del plan/turno |
+| Plan de faena | Identificador del plan de faena en SIRT (`id_plan_faena`) |
 | Días en cava | Antigüedad desde la fecha de registro |
 | Fecha de vencimiento / Vida útil | Vencimiento = registro + 4 días |
 

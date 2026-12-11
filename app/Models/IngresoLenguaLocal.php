@@ -29,6 +29,7 @@ class IngresoLenguaLocal extends Model
         'devolucion_motivo',
         'peso',
         'fecha_turno_referencia',
+        'id_plan_faena',
         'imported_at',
         'user_id',
         'despacho_id',
@@ -41,6 +42,7 @@ class IngresoLenguaLocal extends Model
         return [
             'fecha_registro' => 'date',
             'fecha_turno_referencia' => 'date',
+            'id_plan_faena' => 'integer',
             'peso' => 'float',
             'es_adicional' => 'boolean',
             'es_salida' => 'boolean',

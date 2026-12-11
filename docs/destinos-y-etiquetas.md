@@ -36,6 +36,11 @@ Un solo **Guardar cambios** aplica juntos:
 
 Las ediciones ponen `destino_local = true` para que la sync SIRT no las pise.
 
+## Columna Plan de faena
+
+Muestra el **`id_plan_faena`** de SIRT (mismo dato que en Inventario), no la fecha
+del plan. El filtro de fechas del inventario sigue usando `fecha_turno_referencia`.
+
 ## Archivos
 
 - `app/Http/Controllers/Inventario/CambiosDestinosController.php`
@@ -46,8 +51,11 @@ Las ediciones ponen `destino_local = true` para que la sync SIRT no las pise.
 
 ```bash
 git pull
+php artisan migrate --force
 php artisan view:clear
 php artisan route:clear
+php artisan inventario:sync-lenguas
 ```
 
-No requiere migración nueva (la bitácora `destino_cambios` ya se desplegó con Historial del producto).
+La migración añade `id_plan_faena` a `ingreso_lenguas_locales`. La sync (o el refresco
+post-sync) rellena el stock disponible que aún no lo tenga.

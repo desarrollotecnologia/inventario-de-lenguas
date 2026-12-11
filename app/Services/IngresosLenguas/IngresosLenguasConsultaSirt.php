@@ -222,6 +222,24 @@ SQL;
     }
 
     /**
+     * id_plan_faena más reciente del producto (misma resolución que la fecha de turno).
+     *
+     * @param  string  $idProductoExpr  expresión SQL del id_producto (p. ej. i.id_producto)
+     */
+    public function buildPlanFaenaIdScalarSubquery(string $idProductoExpr): string
+    {
+        return <<<SQL
+(
+    SELECT pfp_id.id_plan_faena
+    FROM trazabilidad_proceso.plan_faena_producto pfp_id
+    WHERE pfp_id.id_producto = {$idProductoExpr}
+    ORDER BY pfp_id.id_plan_faena DESC NULLS LAST
+    LIMIT 1
+)
+SQL;
+    }
+
+    /**
      * @param  array{id_producto: string, propietario: string}  $filters
      * @return array{rows: array<int, object>, exception: Throwable|null, total_coincidentes: int}
      */
@@ -302,10 +320,13 @@ SQL;
 
         $colIdIns = $incluirIdInsensibilizacion ? "    i.id AS insensibilizacion_id,\n" : '';
         $colFechaTurnoRef = '';
+        $colPlanFaenaId = '';
         if ($incluirIdInsensibilizacion) {
             // Sin plan de faena (emergencia): usar fecha_registro como ref. de turno.
             $fechaTurnoSql = $this->buildTurnoFechaReferenciaScalarSubquery('i.id_producto');
+            $planFaenaIdSql = $this->buildPlanFaenaIdScalarSubquery('i.id_producto');
             $colFechaTurnoRef = "    COALESCE({$fechaTurnoSql}, (i.fecha_registro)::date) AS fecha_turno_referencia,\n";
+            $colPlanFaenaId = "    {$planFaenaIdSql} AS id_plan_faena,\n";
         }
 
         $sql = <<<SQL
@@ -317,7 +338,7 @@ WITH ins_filtrada AS (
     LIMIT {$insLimit}
 )
 SELECT
-{$colIdIns}{$colFechaTurnoRef}    i.id_producto,
+{$colIdIns}{$colFechaTurnoRef}{$colPlanFaenaId}    i.id_producto,
     i.fecha_registro,
     i.hora_registro,
     prop.nombre AS propietario,
@@ -576,6 +597,63 @@ SQL;
                 'fecha_plan' => null,
                 'exception' => $e,
             ];
+        }
+    }
+
+    /**
+     * id_plan_faena vigente por lote de id_producto (último plan_faena_producto).
+     *
+     * @param  list<string>  $idProductos
+     * @return array{planes: array<string, int|null>, exception: ?Throwable}
+     */
+    public function consultarPlanesFaenaPorIdProductos(string $connection, array $idProductos): array
+    {
+        $ids = [];
+        foreach ($idProductos as $id) {
+            $id = trim((string) $id);
+            if ($id !== '') {
+                $ids[$id] = true;
+            }
+        }
+        $ids = array_keys($ids);
+        if ($ids === []) {
+            return ['planes' => [], 'exception' => null];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+        $sql = <<<SQL
+SELECT
+    p.id_producto::text AS id_producto,
+    plan.id_plan_faena
+FROM (SELECT UNNEST(ARRAY[{$placeholders}]::text[]) AS id_producto) p
+LEFT JOIN LATERAL (
+    SELECT pfp.id_plan_faena
+    FROM trazabilidad_proceso.plan_faena_producto pfp
+    WHERE pfp.id_producto::text = p.id_producto
+    ORDER BY pfp.id_plan_faena DESC NULLS LAST
+    LIMIT 1
+) plan ON true
+SQL;
+
+        try {
+            $rows = DB::connection($connection)->select($sql, $ids);
+            $map = [];
+            foreach ($rows as $row) {
+                $a = (array) $row;
+                $pid = trim((string) ($a['id_producto'] ?? ''));
+                if ($pid === '') {
+                    continue;
+                }
+                $map[$pid] = isset($a['id_plan_faena']) && $a['id_plan_faena'] !== null
+                    ? (int) $a['id_plan_faena']
+                    : null;
+            }
+
+            return ['planes' => $map, 'exception' => null];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['planes' => [], 'exception' => $e];
         }
     }
 }

@@ -83,6 +83,13 @@ class DespachoLenguasController extends Controller
             ];
         }
 
+        usort($checklistLines, static function (array $a, array $b): int {
+            $ka = (string) ($a['canonical_id_producto'] ?: $a['id_producto_colbeef']);
+            $kb = (string) ($b['canonical_id_producto'] ?: $b['id_producto_colbeef']);
+
+            return strnatcasecmp($ka, $kb);
+        });
+
         $base = $this->buildBaseViewData((int) $vehiculo->id_vehiculo_asignado);
 
         $placaPrefill = trim((string) ($vehiculo->placa_vehiculo ?? ''));

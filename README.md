@@ -166,7 +166,7 @@ Detalle operativo: **[docs/sincronizacion-inventario.md](docs/sincronizacion-inv
 - En SIRT estas lenguas están en `insensibilizacion` pero **sin** `plan_faena_producto`.
 - Criterio Colbeef validado: `id_proceso = 40` (*Insensibilizacion Sacrificio de Emergencia*) y/o `id_puesto_trabajo = 7` (*Sacrificio De Emergencia*).
 - Ingresos las incluye con el mismo rango de fechas sobre `fecha_registro`.
-- Inventario las sincroniza; si no hay plan, `fecha_turno_referencia` = `fecha_registro`.
+- Inventario las sincroniza; si no hay plan, `fecha_turno_referencia` = `fecha_registro` y `id_plan_faena` queda vacío. La columna **Plan de faena** muestra el id SIRT.
 - Variables (opcionales): `INGRESOS_LENGUAS_INCLUIR_EMERGENCIA`, `…_EMERGENCIA_ID_PROCESO`, `…_EMERGENCIA_ID_PUESTO` — ver [`.env.example`](.env.example) y `config/ingresos_lenguas.php`.
 
 ### Despacho — día operativo

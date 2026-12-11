@@ -28,7 +28,7 @@ php artisan modulos:sync-matriz
 
 | Paso | Por qué |
 |------|---------|
-| `php artisan migrate --force` | Tabla **`user_modulo`** (extras). Bitácora **`destino_cambios`** (historial del producto). Sin migrar fallan extras o la timeline de destinos. Reset de contraseña usa `password_reset_tokens` (ya existe). |
+| `php artisan migrate --force` | Tabla **`user_modulo`** (extras). Bitácora **`destino_cambios`**. Columna **`id_plan_faena`** en `ingreso_lenguas_locales` (UI Inventario / Destinos). Sin migrar fallan extras, timeline de destinos o la columna Plan de faena. Reset de contraseña usa `password_reset_tokens` (ya existe). |
 | Editar **`.env`** (SMTP + `APP_URL`) | Sin esto «¿Olvidaste tu contraseña?» no envía correo o el enlace apunta a localhost / otra IP. |
 | `php artisan config:clear` | Carga MAIL_* y APP_URL nuevos. |
 | `php artisan view:clear` | Login, olvido de clave, dashboard/observatorio (gráficas), menú WorkColbeef, Destinos y etiquetas (destino masivo / filtros). |

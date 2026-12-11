@@ -56,6 +56,13 @@ class DespachoImportacionChecklistController extends Controller
             ];
         }
 
+        usort($checklistLines, static function (array $a, array $b): int {
+            $ka = (string) ($a['canonical_id_producto'] ?: $a['id_producto_colbeef']);
+            $kb = (string) ($b['canonical_id_producto'] ?: $b['id_producto_colbeef']);
+
+            return strnatcasecmp($ka, $kb);
+        });
+
         if ($checklistLines === []) {
             return redirect()
                 ->route('despacho.lenguas')

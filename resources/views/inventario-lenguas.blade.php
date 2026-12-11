@@ -648,7 +648,7 @@
                 </div>
 
                 <details class="filters-advanced" @if ($tieneFechasAvanzadas) open @endif>
-                    <summary>Avanzado · filtro por fecha de ref. turno (opcional)</summary>
+                    <summary>Avanzado · filtro por fecha de plan de faena (opcional)</summary>
                     <div class="filters-grid filters-grid--single-row">
                         <div class="filter-field filter-field--date">
                             <label for="inv-fecha-desde">Fecha desde</label>
@@ -756,7 +756,7 @@
                     <a
                         class="btn-clear {{ ! $viendoPorVencer && ! $viendoVencidas && ! $viendoAdicionales && ! $viendoSalidas && ($filters['fecha_desde'] ?? '') === $hoyOperacion && ($filters['fecha_hasta'] ?? '') === $hoyOperacion ? 'is-active' : '' }}"
                         href="/inventario-de-lenguas?{{ http_build_query($chipQueryBase + ['fecha_desde' => $hoyOperacion, 'fecha_hasta' => $hoyOperacion]) }}"
-                        title="Acotar por ref. turno del día de operación"
+                        title="Acotar por fecha de plan de faena (día de operación)"
                     >Solo hoy</a>
                 </div>
             </form>

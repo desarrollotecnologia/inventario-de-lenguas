@@ -209,6 +209,17 @@ class InventarioLenguasSynchronizer
             $msg .= ' (No se pudo refrescar destinos del stock disponible.)';
         }
 
+        $planesFaenaActualizados = 0;
+        try {
+            $planesFaenaActualizados = $this->refrescarPlanesFaenaStockDisponible($connection);
+            if ($planesFaenaActualizados > 0) {
+                $msg .= " Planes de faena actualizados en stock: {$planesFaenaActualizados}.";
+            }
+        } catch (Throwable $e) {
+            report($e);
+            $msg .= ' (No se pudo refrescar planes de faena del stock disponible.)';
+        }
+
         $this->guardarMeta([
             'last_sync_at' => now()->toIso8601String(),
             'last_message' => $msg,
@@ -219,6 +230,7 @@ class InventarioLenguasSynchronizer
             'min_insensibilizacion_id' => $minId,
             'rango_key' => $rangoKey,
             'destinos_actualizados' => $destinosActualizados,
+            'planes_faena_actualizados' => $planesFaenaActualizados,
             'success' => true,
         ]);
 
@@ -231,6 +243,7 @@ class InventarioLenguasSynchronizer
             'max_insensibilizacion_id' => $maxId,
             'min_insensibilizacion_id' => $minId,
             'destinos_actualizados' => $destinosActualizados,
+            'planes_faena_actualizados' => $planesFaenaActualizados,
         ];
     }
 
@@ -307,6 +320,69 @@ class InventarioLenguasSynchronizer
                         $nuevoNorm,
                         DestinoCambioRegistrar::ORIGEN_SIRT,
                     );
+                    $actualizados++;
+                }
+            });
+
+        return $actualizados;
+    }
+
+    /**
+     * Completa id_plan_faena en stock sin despachar cuando aún está vacío.
+     */
+    public function refrescarPlanesFaenaStockDisponible(?string $connection = null): int
+    {
+        if (! $this->consultaSirt->externalPostgresEnabled()) {
+            return 0;
+        }
+
+        $connection = trim((string) ($connection ?: config('ingresos_lenguas.connection')));
+        if ($connection === '') {
+            return 0;
+        }
+
+        $chunk = max(20, min(500, (int) config('ingresos_lenguas.inventario_refrescar_destinos_chunk', 150)));
+        $actualizados = 0;
+
+        IngresoLenguaLocal::query()
+            ->sinDespachar()
+            ->whereNull('id_plan_faena')
+            ->orderBy('id')
+            ->select(['id', 'id_producto', 'id_plan_faena'])
+            ->chunkById($chunk, function ($rows) use ($connection, &$actualizados): void {
+                $ids = $rows
+                    ->pluck('id_producto')
+                    ->map(static fn ($v): string => trim((string) $v))
+                    ->filter(static fn (string $v): bool => $v !== '')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if ($ids === []) {
+                    return;
+                }
+
+                $result = $this->consultaSirt->consultarPlanesFaenaPorIdProductos($connection, $ids);
+                if ($result['exception'] instanceof Throwable) {
+                    throw $result['exception'];
+                }
+
+                $map = $result['planes'];
+                foreach ($rows as $row) {
+                    $pid = trim((string) $row->id_producto);
+                    if ($pid === '' || ! array_key_exists($pid, $map)) {
+                        continue;
+                    }
+                    $nuevo = $map[$pid];
+                    if ($nuevo === null || (int) $nuevo <= 0) {
+                        continue;
+                    }
+                    if ((int) ($row->id_plan_faena ?? 0) === (int) $nuevo) {
+                        continue;
+                    }
+
+                    $row->id_plan_faena = (int) $nuevo;
+                    $row->save();
                     $actualizados++;
                 }
             });
@@ -486,6 +562,16 @@ class InventarioLenguasSynchronizer
                         $fechaTurnoRef = null;
                     }
 
+                    $idPlanFaena = $r['id_plan_faena'] ?? null;
+                    if ($idPlanFaena !== null && $idPlanFaena !== '') {
+                        $idPlanFaena = (int) $idPlanFaena;
+                        if ($idPlanFaena <= 0) {
+                            $idPlanFaena = null;
+                        }
+                    } else {
+                        $idPlanFaena = null;
+                    }
+
                     // destino: en altas viene de SIRT; si ya fue editado en «Destinos y etiquetas»
                     // (destino_local), no se sobrescribe. es_adicional / es_salida tampoco se tocan.
                     $destinoSirt = isset($r['destino']) ? (string) $r['destino'] : null;
@@ -499,6 +585,9 @@ class InventarioLenguasSynchronizer
                         'imported_at' => now(),
                         'user_id' => $userId,
                     ];
+                    if ($idPlanFaena !== null) {
+                        $attrs['id_plan_faena'] = $idPlanFaena;
+                    }
 
                     $existente = IngresoLenguaLocal::query()
                         ->where('insensibilizacion_id', $insId)
@@ -512,6 +601,7 @@ class InventarioLenguasSynchronizer
                         }
                         $attrs['destino'] = $destinoSirt;
                         $attrs['destino_local'] = false;
+                        $attrs['id_plan_faena'] = $idPlanFaena;
                         $creado = IngresoLenguaLocal::query()->create(array_merge(
                             ['insensibilizacion_id' => $insId],
                             $attrs,
