@@ -181,7 +181,7 @@ Aplicativo web para gestionar el **inventario local de lenguas**, el **despacho 
 5. **Calidad / roles autorizados** registran decomisos manuales cuando corresponde.
 6. **Planillaje / admin** ajustan destinos y etiquetas cuando el proceso de negocio lo requiere.
 
-Documentación detallada adicional: `docs/entrega-importar-excel.md`, `docs/entrega-conformidad.md`, `docs/roles-y-modulos.md`, `docs/sincronizacion-inventario.md`, `docs/historial-lenguas.md`, `docs/destinos-y-etiquetas.md`.
+Documentación detallada adicional: `docs/entrega-importar-excel.md`, `docs/entrega-conformidad.md`, `docs/roles-y-modulos.md`, `docs/sincronizacion-inventario.md`, `docs/historial-lenguas.md`, `docs/destinos-y-etiquetas.md`, `docs/manual-usuario-planillaje.md`.
 
 ### 2.2 Manual de usuario por roles
 
@@ -195,7 +195,7 @@ El acceso efectivo de un usuario es: **módulos del rol ∪ módulos adicionales
 | **gerencia** | Consulta gerencial | Dashboard, inventario, ingresos, historial, historial del producto, decomisos | Sin destinos ni despacho; decomisos lectura |
 | **logistico** / **operador** | Operación de salida | Dashboard, inventario, despacho, desposte, historial, historial del producto | Ejecuta checklists y cierra despachos/despostes |
 | **auxiliar** / **user** | Apoyo de entrega | Dashboard, inventario, historial, historial del producto, entrega, decomisos | Decomisos lectura; aviso sonoro al cerrar despacho; importa Excel y genera documentos |
-| **planillaje** | Planillas | Dashboard, inventario, historial del producto, decomisos | Decomisos lectura; el módulo de destinos/etiquetas no viene en la matriz base de este rol (se puede ampliar por extras o mejora pendiente) |
+| **planillaje** | Planillas | Dashboard, inventario, historial del producto, decomisos | Decomisos lectura; destinos/etiquetas no vienen en matriz base (extras si aplica). Manual: `docs/manual-usuario-planillaje.md` |
 | **calidad** | Calidad | Dashboard, inventario, historial del producto, decomisos | Decomisos con **escritura** |
 
 **Notas**

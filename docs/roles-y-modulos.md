@@ -66,7 +66,7 @@ Campos locales en `ingreso_lenguas_locales` (independientes de SIRT):
 | `gerencia` | Consulta gerencial | Dashboard, inventario, ingresos, historial, historial del producto, decomisos (lectura) — **sin** destinos/etiquetas ni despacho |
 | `logistico` / `operador` | Operación de salida | Inventario, despacho, desposte, historial, historial del producto |
 | `auxiliar` / `user` | Apoyo | Inventario, historial, historial del producto, entrega, decomisos (lectura). Recibe aviso sonoro + toast al cerrarse un despacho (ver `docs/aviso-despacho-auxiliar.md`) |
-| `planillaje` | Planillas | Inventario + historial del producto + decomisos (lectura) |
+| `planillaje` | Planillas | Inventario + historial del producto + decomisos (lectura). Manual: `docs/manual-usuario-planillaje.md` |
 | `calidad` | Calidad | Inventario + historial del producto + decomisos (escritura) |
 
 ### Por qué `supervisor` queda así
