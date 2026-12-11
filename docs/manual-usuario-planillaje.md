@@ -3,7 +3,7 @@
 Guía práctica para quienes ingresan con el rol **Planillaje** en el Inventario de Lenguas.
 
 **Acceso típico:** menú principal tras iniciar sesión.  
-**Perfil:** consulta de stock, seguimiento por código y revisión de decomisos (sin registrar decomisos nuevos).
+**Perfil:** consulta de stock, ajuste de destinos/etiquetas, seguimiento por código y revisión de decomisos (sin registrar decomisos nuevos).
 
 ---
 
@@ -15,17 +15,17 @@ Guía práctica para quienes ingresan con el rol **Planillaje** en el Inventario
 |-------------------|-------|----------|
 | **Dashboard** | Ver KPIs, gráficas e ingresos por día de turno | — |
 | **Inventario de Lenguas** | Buscar, filtrar y exportar stock disponible | Despachar / despostar |
+| **Destinos y etiquetas** | Cambiar destino, marcar ADI./SAL., destino masivo, filtros por vencer/vencidas | — |
 | **Historial del producto** | Consultar ficha, línea de tiempo y días en cava de un código | — |
 | **Decomisos** | Consultar / filtrar / exportar (solo lectura) | Registrar decomiso manual |
 
 ### No viene en el menú base de Planillaje
 
-- Destinos y etiquetas  
 - Despacho / Desposte / Entrega a conformidad  
 - Historial de despacho  
 - Gestión de usuarios / Observatorio  
 
-Si su usuario necesita **Destinos y etiquetas** (cambiar destino, ADI./SAL.), un **super administrador** puede otorgarlo como **módulo adicional** en Gestión de usuarios. En ese caso use también `docs/destinos-y-etiquetas.md`.
+Detalle de Destinos y etiquetas: `docs/destinos-y-etiquetas.md` (y PDF del manual si se regenera).
 
 ---
 
@@ -104,7 +104,26 @@ Consulta el **stock disponible** (réplica local sincronizada desde SIRT). Solo 
 
 ---
 
-## 5. Historial del producto
+## 5. Destinos y etiquetas
+
+Módulo para ajustar el **destino logístico** y las marcas **ADI.** / **SAL.** sobre lenguas aún disponibles.
+
+1. Menú → **Destinos y etiquetas**.
+2. Busque por ID o propietario, o pulse **Próximas a vencer** / **Lenguas vencidas**.
+3. Edite el destino fila a fila, o:
+   - marque filas en **SEL.**,
+   - escriba el destino en la barra superior,
+   - pulse **Aplicar destino**,
+   - confirme con **Guardar cambios**.
+4. Active/desactive **ADI.** / **SAL.** según corresponda y guarde.
+
+Los destinos editados aquí no los pisa la sync de SIRT (`destino_local`). Quedan registrados en la bitácora del **Historial del producto**.
+
+Guía detallada: `docs/destinos-y-etiquetas.md`.
+
+---
+
+## 6. Historial del producto
 
 Sirve para seguir **un código** de punta a punta.
 
@@ -120,7 +139,7 @@ Sirve para seguir **un código** de punta a punta.
 
 ---
 
-## 6. Decomisos (solo consulta)
+## 7. Decomisos (solo consulta)
 
 1. Menú → **Decomisos**.
 2. Filtre por fechas, búsqueda libre u otros criterios disponibles.
@@ -133,39 +152,40 @@ Detalle técnico del módulo: `docs/decomisos-manual.md`.
 
 ---
 
-## 7. Flujo diario sugerido (Planillaje)
+## 8. Flujo diario sugerido (Planillaje)
 
 1. Abrir **Dashboard** → mirar por vencer / vencidas e ingresos del turno.  
 2. Ir a **Inventario** → filtrar por propietario, próximas a vencer o vencidas según la tarea.  
-3. Si un código genera duda → **Historial del producto** con ese ID.  
-4. Si hay que contrastar retiro sanitario → **Decomisos** (consulta).  
-5. Exportar a Excel cuando deba reportar o compartir.
+3. Ajustar destinos / ADI. / SAL. en **Destinos y etiquetas** cuando el proceso lo pida.  
+4. Si un código genera duda → **Historial del producto** con ese ID.  
+5. Si hay que contrastar retiro sanitario → **Decomisos** (consulta).  
+6. Exportar a Excel cuando deba reportar o compartir.
 
 ---
 
-## 8. Preguntas frecuentes
+## 9. Preguntas frecuentes
 
-**¿Por qué no veo Destinos y etiquetas?**  
-No está en la matriz base de Planillaje. Pida a un super administrador el módulo adicional `cambios_destinos` si el área lo autoriza.
+**¿Por qué no veo Destinos y etiquetas en el menú?**  
+Tras el despliegue que lo agregó a la matriz, en el servidor debe ejecutarse `php artisan modulos:sync-matriz` y usted debe **cerrar sesión y volver a entrar**.
 
-**¿Por qué un código no aparece en Inventario?**  
-Puede estar ya despachado, despostado o decomisado. Búsquelo en **Historial del producto**.
+**¿Por qué un código no aparece en Inventario o Destinos?**  
+Puede estar ya despachado, despostado o decomisado. Búsquelo en **Historial del producto**. Destinos solo lista disponibles (sin despachar).
 
 **¿El destino que veo es el de SIRT?**  
-En Inventario / Historial del producto se muestra el **destino local** de la réplica. Si alguien lo editó en Destinos y etiquetas, ese valor prevalece frente a la sync.
+En Inventario / Historial del producto / Destinos se muestra el **destino local** de la réplica. Si lo editó en Destinos y etiquetas, ese valor prevalece frente a la sync.
 
 **¿Cuántos días dura la lengua en cava antes de vencer?**  
 Vida útil operativa: **4 días** desde la fecha de registro (vencimiento = registro + 4).
 
 ---
 
-## 9. Referencias
+## 10. Referencias
 
 | Documento | Contenido |
 |-----------|-----------|
 | `docs/roles-y-modulos.md` | Matriz de roles y módulos |
 | `docs/historial-lenguas.md` | Historial del producto |
 | `docs/inventario/dashboard.md` | Dashboard |
-| `docs/destinos-y-etiquetas.md` | Si le habilitan Destinos y etiquetas |
+| `docs/destinos-y-etiquetas.md` | Destinos y etiquetas |
 | `docs/decomisos-manual.md` | Decomisos (técnico / consulta) |
 | `docs/entrega-documentacion-proyecto.md` | Documentación general del proyecto |

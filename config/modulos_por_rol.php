@@ -90,6 +90,7 @@ return [
         'planillaje' => [
             'dashboard',
             'inventario',
+            'cambios_destinos',
             'historial_lenguas',
             'decomisos',
         ],

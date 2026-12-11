@@ -195,7 +195,7 @@ El acceso efectivo de un usuario es: **módulos del rol ∪ módulos adicionales
 | **gerencia** | Consulta gerencial | Dashboard, inventario, ingresos, historial, historial del producto, decomisos | Sin destinos ni despacho; decomisos lectura |
 | **logistico** / **operador** | Operación de salida | Dashboard, inventario, despacho, desposte, historial, historial del producto | Ejecuta checklists y cierra despachos/despostes |
 | **auxiliar** / **user** | Apoyo de entrega | Dashboard, inventario, historial, historial del producto, entrega, decomisos | Decomisos lectura; aviso sonoro al cerrar despacho; importa Excel y genera documentos |
-| **planillaje** | Planillas | Dashboard, inventario, historial del producto, decomisos | Decomisos lectura; destinos/etiquetas no vienen en matriz base (extras si aplica). Manual: `docs/manual-usuario-planillaje.md` |
+| **planillaje** | Planillas | Dashboard, inventario, Destinos y etiquetas, historial del producto, decomisos | Decomisos lectura. Manual: `docs/manual-usuario-planillaje.md` |
 | **calidad** | Calidad | Dashboard, inventario, historial del producto, decomisos | Decomisos con **escritura** |
 
 **Notas**
@@ -219,7 +219,7 @@ El acceso efectivo de un usuario es: **módulos del rol ∪ módulos adicionales
 
 ### 3.3 Funcionalidades pendientes de implementar
 
-- Optimizar el módulo asociado a **planillaje / Destinos y etiquetas** (cambio de destinos), de acuerdo con la socialización con el área.
+- Seguir afinando **Destinos y etiquetas** con el área de Planillaje (el rol ya incluye el módulo en la matriz base).
 
 ### 3.4 Errores conocidos, limitaciones o inconvenientes identificados
 
@@ -415,7 +415,7 @@ Guías: `docs/inventario/deploy-server-205.md`, `docs/inventario/PULL-EN-SERVER-
 4. Sustituir el Excel de Entrega por consulta SIRT implica rediseñar el origen del checklist y validar con Logística/Entrega.
 5. SSO WorkColbeef está **apagado por defecto** y no asigna `super_admin` desde el aprovisionamiento externo.
 6. Avisos sonoros requieren pestaña abierta y gesto de usuario en el navegador.
-7. Ampliar el rol **planillaje** hacia Destinos y etiquetas requiere acuerdo de negocio + ajuste de matriz/extras.
+7. El rol **planillaje** incluye **Destinos y etiquetas** en la matriz base (`cambios_destinos`); tras pull ejecutar `php artisan modulos:sync-matriz`.
 8. Cualquier cambio de Nginx/`APP_URL` puede romper filtros, enlaces de correo o sugerencias si no se valida el checklist post-despliegue.
 
 ---
