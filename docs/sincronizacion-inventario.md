@@ -195,6 +195,7 @@ Luego: `php artisan config:clear`.
 - Chips útiles: **Por vencer**, **Vencidas**, **Solo hoy** (fecha de plan de faena = día de operación). Fechas opcionales en Avanzado (filtro por `fecha_turno_referencia`).
 - Columna **Plan de faena**: muestra `id_plan_faena` (SIRT). Migración:
   `2026_12_11_150000_add_id_plan_faena_to_ingreso_lenguas_locales_table`.
+- Al desplazarse hacia abajo aparece un botón flotante **↑** (abajo a la derecha) que vuelve al inicio de la página.
 - Tras una sync automática/manual, el aviso muestra solo el **total disponible** (sin conteos técnicos de SIRT).
 - Si la última sync tocó el tope de filas, aparece una alerta operativa (meta en caché: `inventario_lenguas.sync.meta`).
 

@@ -300,6 +300,44 @@
                 background: color-mix(in srgb, var(--brand-rose) 22%, transparent);
                 color: #ffe9fc;
             }
+            .btn-ir-arriba {
+                position: fixed;
+                right: 1.25rem;
+                bottom: 1.25rem;
+                z-index: 50;
+                width: 2.9rem;
+                height: 2.9rem;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+                border-radius: 9999px;
+                cursor: pointer;
+                color: #04261c;
+                background: linear-gradient(180deg, color-mix(in srgb, var(--brand-green) 92%, #fff), var(--brand-green));
+                border: 1px solid color-mix(in srgb, var(--brand-green) 60%, #fff);
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 14px color-mix(in srgb, var(--brand-green) 45%, transparent);
+                opacity: 0;
+                transform: translateY(0.75rem);
+                pointer-events: none;
+                transition: opacity 0.2s ease, transform 0.2s ease, filter 0.15s ease;
+            }
+            .btn-ir-arriba.is-visible {
+                opacity: 1;
+                transform: translateY(0);
+                pointer-events: auto;
+            }
+            .btn-ir-arriba:hover {
+                filter: brightness(1.08);
+            }
+            .btn-ir-arriba:focus-visible {
+                outline: 2px solid #fff;
+                outline-offset: 2px;
+            }
+            .btn-ir-arriba svg {
+                width: 1.35rem;
+                height: 1.35rem;
+            }
             .chip-prog {
                 display: inline-block;
                 margin-right: 0.35rem;
@@ -825,6 +863,36 @@
                 ])
             </div>
         </section>
+        <button
+            type="button"
+            id="btn-ir-arriba"
+            class="btn-ir-arriba"
+            title="Ir al inicio"
+            aria-label="Volver al inicio de la página"
+        >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 19V5" />
+                <path d="M5 12l7-7 7 7" />
+            </svg>
+        </button>
+        <script>
+            (function () {
+                const btn = document.getElementById('btn-ir-arriba');
+                if (!btn) {
+                    return;
+                }
+                const umbral = 400;
+                function actualizar() {
+                    btn.classList.toggle('is-visible', (window.scrollY || document.documentElement.scrollTop) > umbral);
+                }
+                window.addEventListener('scroll', actualizar, { passive: true });
+                actualizar();
+                btn.addEventListener('click', function () {
+                    const reducir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    window.scrollTo({ top: 0, behavior: reducir ? 'auto' : 'smooth' });
+                });
+            })();
+        </script>
         <script>
             (function () {
                 // Filtros: same-origin siempre (no depender de APP_URL / route absoluto).
