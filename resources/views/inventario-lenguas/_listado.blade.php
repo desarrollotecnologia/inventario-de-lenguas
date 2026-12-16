@@ -62,7 +62,7 @@
         <table class="data">
             <colgroup>
                 <col class="col-id-producto-col" />
-                <col span="9" />
+                <col span="10" />
             </colgroup>
             <thead>
                 <tr>
@@ -71,8 +71,9 @@
                     <th>Hora registro</th>
                     <th>Propietario</th>
                     <th>Destino</th>
+                    <th title="Programación SIRT (MxM, MxJ, JxV…)">Programación</th>
                     <th>Peso</th>
-                    <th title="Identificador del plan de faena en SIRT">Plan de faena</th>
+                    <th class="col-plan" title="Identificador del plan de faena en SIRT">Plan faena</th>
                     <th title="Días calendario desde la fecha de registro hasta hoy">Días en cava</th>
                     <th>Fecha de vencimiento</th>
                     <th>Vida útil</th>
@@ -113,8 +114,15 @@
                         <td>{{ $row->hora_registro ?? '—' }}</td>
                         <td>{{ $row->propietario ?? '—' }}</td>
                         <td>{{ $row->destino !== null && $row->destino !== '' ? $row->destino : '—' }}</td>
+                        <td class="col-programacion">
+                            @if (! empty($row->programacion))
+                                <span class="chip-prog">{{ $row->programacion }}</span>
+                            @else
+                                —
+                            @endif
+                        </td>
                         <td>{{ \App\Support\PesoFormatter::mostrar($row->peso) }}</td>
-                        <td>{{ $row->id_plan_faena ?: '—' }}</td>
+                        <td class="col-plan">{{ $row->id_plan_faena ?: '—' }}</td>
                         <td>{{ \App\Support\VencimientoLengua::diasEnCavaTexto($row->fecha_registro) }}</td>
                         <td @class([$celAlerta => $celAlerta !== ''])>{{ \App\Support\VencimientoLengua::fechaVencimientoTexto($row->fecha_registro) }}</td>
                         <td @class([$celAlerta => $celAlerta !== ''])>{{ \App\Support\VencimientoLengua::diasHastaVencimientoTexto($row->fecha_registro) }}</td>

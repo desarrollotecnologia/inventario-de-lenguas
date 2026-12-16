@@ -220,6 +220,14 @@ class InventarioLenguasSynchronizer
             $msg .= ' (No se pudo refrescar planes de faena del stock disponible.)';
         }
 
+        $programacionesActualizadas = 0;
+        try {
+            $programacionesActualizadas = $this->refrescarProgramacionStockDisponible($connection);
+        } catch (Throwable $e) {
+            report($e);
+            $msg .= ' (No se pudo refrescar la programación del stock disponible.)';
+        }
+
         $this->guardarMeta([
             'last_sync_at' => now()->toIso8601String(),
             'last_message' => $msg,
@@ -320,6 +328,71 @@ class InventarioLenguasSynchronizer
                         $nuevoNorm,
                         DestinoCambioRegistrar::ORIGEN_SIRT,
                     );
+                    $actualizados++;
+                }
+            });
+
+        return $actualizados;
+    }
+
+    /**
+     * Relee en SIRT la programación (sigla MxM/MxJ/JxV… y fecha de programación de despacho)
+     * de todo el stock sin despachar. Solo escribe si cambió.
+     */
+    public function refrescarProgramacionStockDisponible(?string $connection = null): int
+    {
+        if (! $this->consultaSirt->externalPostgresEnabled()) {
+            return 0;
+        }
+
+        $connection = trim((string) ($connection ?: config('ingresos_lenguas.connection')));
+        if ($connection === '') {
+            return 0;
+        }
+
+        $chunk = max(20, min(500, (int) config('ingresos_lenguas.inventario_refrescar_destinos_chunk', 150)));
+        $actualizados = 0;
+
+        IngresoLenguaLocal::query()
+            ->sinDespachar()
+            ->orderBy('id')
+            ->select(['id', 'id_producto', 'programacion', 'fecha_programacion_despacho'])
+            ->chunkById($chunk, function ($rows) use ($connection, &$actualizados): void {
+                $ids = $rows
+                    ->pluck('id_producto')
+                    ->map(static fn ($v): string => trim((string) $v))
+                    ->filter(static fn (string $v): bool => $v !== '')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if ($ids === []) {
+                    return;
+                }
+
+                $result = $this->consultaSirt->consultarProgramacionPorIdProductos($connection, $ids);
+                if ($result['exception'] instanceof Throwable) {
+                    throw $result['exception'];
+                }
+
+                $map = $result['programaciones'];
+                foreach ($rows as $row) {
+                    $pid = trim((string) $row->id_producto);
+                    if ($pid === '' || ! array_key_exists($pid, $map)) {
+                        continue;
+                    }
+                    $nuevaProg = $map[$pid]['programacion'];
+                    $nuevaFecha = $map[$pid]['fecha_programacion_despacho'];
+                    $actualProg = $row->programacion !== null && $row->programacion !== '' ? (string) $row->programacion : null;
+                    $actualFecha = $row->fecha_programacion_despacho?->format('Y-m-d');
+
+                    if ($actualProg === $nuevaProg && $actualFecha === $nuevaFecha) {
+                        continue;
+                    }
+
+                    $row->programacion = $nuevaProg;
+                    $row->fecha_programacion_despacho = $nuevaFecha;
+                    $row->save();
                     $actualizados++;
                 }
             });

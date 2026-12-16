@@ -601,6 +601,123 @@ SQL;
     }
 
     /**
+     * Sigla de programación según el día de la semana de la fecha de despacho programada
+     * (día y siguiente): lun=LxM, mar=MxM, mié=MxJ, jue=JxV, vie=VxS, sáb=SxD, dom=DxL.
+     */
+    public static function siglaProgramacionDesdeFecha(string $fechaYmd): ?string
+    {
+        try {
+            $dow = (int) \Carbon\Carbon::parse($fechaYmd)->dayOfWeek; // 0 = domingo
+        } catch (Throwable) {
+            return null;
+        }
+
+        return [
+            0 => 'DxL',
+            1 => 'LxM',
+            2 => 'MxM',
+            3 => 'MxJ',
+            4 => 'JxV',
+            5 => 'VxS',
+            6 => 'SxD',
+        ][$dow] ?? null;
+    }
+
+    /**
+     * Programación SIRT por id_producto:
+     * - sigla (MxM, MxJ, JxV…) del nombre de la sucursal en la asignación más reciente
+     *   (cualquier parte del producto, p. ej. media canal 1) que la tenga, p. ej. «E115 /MxM/».
+     * - fecha_programacion_despacho de la última asignación de la parte configurada (lengua).
+     *
+     * @param  list<string>  $idProductos
+     * @return array{programaciones: array<string, array{programacion: ?string, fecha_programacion_despacho: ?string}>, exception: ?Throwable}
+     */
+    public function consultarProgramacionPorIdProductos(string $connection, array $idProductos): array
+    {
+        $ids = [];
+        foreach ($idProductos as $id) {
+            $id = trim((string) $id);
+            if ($id !== '') {
+                $ids[$id] = true;
+            }
+        }
+        $ids = array_keys($ids);
+        if ($ids === []) {
+            return ['programaciones' => [], 'exception' => null];
+        }
+
+        $idParteProducto = (int) config('ingresos_lenguas.id_parte_producto', 4);
+        $placeholders = implode(', ', array_fill(0, count($ids), '?'));
+
+        $sql = <<<SQL
+SELECT
+    p.id_producto::text AS id_producto,
+    sig.sigla AS programacion,
+    fec.fecha_programacion_despacho::date AS fecha_programacion_despacho
+FROM (SELECT UNNEST(ARRAY[{$placeholders}]::text[]) AS id_producto) p
+LEFT JOIN LATERAL (
+    SELECT substring(s.nombre FROM '/\s*([A-Za-z]x[A-Za-z])\s*/') AS sigla
+    FROM trazabilidad_proceso.parte_producto_empresa e
+    INNER JOIN trazabilidad_proceso.parte_producto_empresa_local l
+        ON l.id_parte_producto_empresa = e.id
+    INNER JOIN organizaciones.sucursal s
+        ON s.id = l.id_local
+    WHERE e.id_producto::text = p.id_producto
+        AND s.nombre ~ '/\s*[A-Za-z]x[A-Za-z]\s*/'
+    ORDER BY e.id DESC
+    LIMIT 1
+) sig ON true
+LEFT JOIN LATERAL (
+    SELECT l2.fecha_programacion_despacho
+    FROM trazabilidad_proceso.parte_producto_empresa e2
+    INNER JOIN trazabilidad_proceso.parte_producto_empresa_local l2
+        ON l2.id_parte_producto_empresa = e2.id
+    WHERE e2.id_producto::text = p.id_producto
+        AND e2.id_parte_producto = ?
+    ORDER BY e2.id DESC
+    LIMIT 1
+) fec ON true
+SQL;
+
+        try {
+            $rows = DB::connection($connection)->select($sql, array_merge($ids, [$idParteProducto]));
+            $map = [];
+            foreach ($rows as $row) {
+                $a = (array) $row;
+                $pid = trim((string) ($a['id_producto'] ?? ''));
+                if ($pid === '') {
+                    continue;
+                }
+                $sigla = isset($a['programacion']) ? trim((string) $a['programacion']) : '';
+                if ($sigla !== '' && strlen($sigla) === 3) {
+                    $sigla = strtoupper($sigla[0]).'x'.strtoupper($sigla[2]);
+                } else {
+                    $sigla = '';
+                }
+                $fecha = isset($a['fecha_programacion_despacho']) ? trim((string) $a['fecha_programacion_despacho']) : '';
+                // SIRT no guarda la sigla: la pantalla la calcula con el día de la fecha de
+                // programación de despacho y el siguiente (mar+mié = MxM, mié+jue = MxJ, …).
+                if ($fecha !== '') {
+                    $derivada = self::siglaProgramacionDesdeFecha(substr($fecha, 0, 10));
+                    if ($derivada !== null) {
+                        $sigla = $derivada;
+                    }
+                }
+                $map[$pid] = [
+                    'programacion' => $sigla !== '' ? $sigla : null,
+                    'fecha_programacion_despacho' => $fecha !== '' ? substr($fecha, 0, 10) : null,
+                ];
+            }
+
+            return ['programaciones' => $map, 'exception' => null];
+        } catch (Throwable $e) {
+            report($e);
+
+            return ['programaciones' => [], 'exception' => $e];
+        }
+    }
+
+    /**
      * id_plan_faena vigente por lote de id_producto (último plan_faena_producto).
      *
      * @param  list<string>  $idProductos

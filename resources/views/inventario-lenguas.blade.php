@@ -182,6 +182,14 @@
             table.data td.col-id-producto {
                 white-space: nowrap;
             }
+            table.data th.col-plan,
+            table.data td.col-plan {
+                width: 1%;
+                white-space: nowrap;
+                text-align: center;
+                padding-left: 0.3rem;
+                padding-right: 0.3rem;
+            }
             table.data td.cel-vencida,
             table.data td.cel-vencida.col-id-producto {
                 color: #ff8f8f;
@@ -291,6 +299,19 @@
             .chip-adicional {
                 background: color-mix(in srgb, var(--brand-rose) 22%, transparent);
                 color: #ffe9fc;
+            }
+            .chip-prog {
+                display: inline-block;
+                margin-right: 0.35rem;
+                padding: 0.1rem 0.45rem;
+                border-radius: 9999px;
+                font-size: 0.7rem;
+                font-weight: 800;
+                letter-spacing: 0.04em;
+                background: color-mix(in srgb, #38bdf8 28%, transparent);
+                color: #e0f4ff;
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, #7dd3fc 55%, transparent);
+                vertical-align: middle;
             }
             .chip-salida {
                 background: color-mix(in srgb, var(--brand-green) 28%, transparent);
@@ -570,6 +591,7 @@
                     'id_producto' => $filters['id_producto'] ?? '',
                     'propietario' => $filters['propietario'] ?? '',
                     'destino' => $filters['destino'] ?? '',
+                    'programacion' => $filters['programacion'] ?? '',
                 ], static fn ($v) => $v !== null && $v !== '');
             @endphp
             <form
@@ -644,6 +666,16 @@
                         @error('destino')
                             <p class="err">{{ $message }}</p>
                         @enderror
+                    </div>
+                    <div class="filter-field">
+                        <label for="inv-programacion">Programación</label>
+                        <select id="inv-programacion" name="programacion">
+                            <option value="">Todas</option>
+                            @foreach (\App\Http\Controllers\Inventario\InventarioLenguasController::PROGRAMACIONES as $sigla)
+                                <option value="{{ $sigla }}" @selected(($filters['programacion'] ?? '') === $sigla)>{{ $sigla }}</option>
+                            @endforeach
+                            <option value="sin" @selected(($filters['programacion'] ?? '') === 'sin')>Sin programación</option>
+                        </select>
                     </div>
                 </div>
 
@@ -934,6 +966,7 @@
                         'id_producto',
                         'propietario',
                         'destino',
+                        'programacion',
                         'adicionales',
                         'salidas',
                         'devoluciones',

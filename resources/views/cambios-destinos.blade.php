@@ -361,6 +361,19 @@
                 color: #04261c;
                 background: color-mix(in srgb, var(--brand-green) 78%, #fff);
             }
+            .chip-prog {
+                display: inline-block;
+                margin-right: 0.35rem;
+                padding: 0.1rem 0.45rem;
+                border-radius: 9999px;
+                font-size: 0.7rem;
+                font-weight: 800;
+                letter-spacing: 0.04em;
+                background: color-mix(in srgb, #38bdf8 28%, transparent);
+                color: #e0f4ff;
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, #7dd3fc 55%, transparent);
+                vertical-align: middle;
+            }
             tr.row-adicional > td {
                 background: color-mix(in srgb, var(--brand-rose) 8%, transparent);
             }
@@ -502,6 +515,21 @@
                 white-space: nowrap;
             }
             .col-prop {
+                width: 1%;
+                white-space: nowrap;
+                vertical-align: middle;
+            }
+            table.data th.col-plan,
+            table.data td.col-plan {
+                width: 1%;
+                white-space: nowrap;
+                text-align: center;
+                padding-left: 0.3rem;
+                padding-right: 0.3rem;
+                vertical-align: middle;
+            }
+            table.data th.col-programacion,
+            table.data td.col-programacion {
                 width: 1%;
                 white-space: nowrap;
                 vertical-align: middle;
@@ -1104,7 +1132,8 @@
                                     </th>
                                     <th class="col-producto">ID producto</th>
                                     <th class="col-prop">Propietario</th>
-                                    <th title="Identificador del plan de faena en SIRT">Plan de faena</th>
+                                    <th class="col-plan" title="Identificador del plan de faena en SIRT">Plan faena</th>
+                                    <th class="col-programacion" title="Programación SIRT (MxM, MxJ, JxV…)">Programación</th>
                                     <th class="col-destino">Destino</th>
                                     <th class="col-check col-check--salida" scope="col" title="Salida — estado deseado (visibles)">
                                         <span class="col-check-label" aria-hidden="true">SAL.</span>
@@ -1159,8 +1188,13 @@
                                             @endif
                                         </td>
                                         <td class="col-prop">{{ $row->propietario !== null && $row->propietario !== '' ? $row->propietario : '—' }}</td>
-                                        <td>
-                                            {{ $row->id_plan_faena ?: '—' }}
+                                        <td class="col-plan">{{ $row->id_plan_faena ?: '—' }}</td>
+                                        <td class="col-programacion">
+                                            @if (! empty($row->programacion))
+                                                <span class="chip-prog">{{ $row->programacion }}</span>
+                                            @else
+                                                —
+                                            @endif
                                         </td>
                                         <td class="col-destino">
                                             <label class="sr-only" for="destino-{{ $row->id }}">Destino para {{ $row->id_producto }}</label>

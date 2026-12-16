@@ -53,6 +53,30 @@ MAIL_FROM_NAME="Inventario de Lenguas"
 
 Doc: `docs/auth-reset-password.md` · `docs/roles-y-modulos.md`
 
+### Plan de faena, Programación y orden de Código (cambio 2026-12-15)
+
+Orden recomendado en el server (**el orden importa**: migrar antes de sincronizar):
+
+```bash
+git pull origin main
+php artisan migrate --force          # añade id_plan_faena, programacion, fecha_programacion_despacho
+php artisan view:clear
+php artisan config:clear
+php artisan inventario:sync-lenguas  # rellena plan de faena y programación del stock disponible
+```
+
+| Qué | Detalle |
+|-----|---------|
+| Migraciones nuevas | `2026_12_11_150000_add_id_plan_faena_to_ingreso_lenguas_locales_table` y `2026_12_15_210000_add_programacion_to_ingreso_lenguas_locales_table` (solo agregan columnas nullable; no tocan datos). |
+| Sin migrar | Inventario / Destinos / Excel dan error 500 (columnas inexistentes). No sincronizar antes de migrar. |
+| **Plan faena** | Columna estrecha con el `id_plan_faena` de SIRT (no la fecha). El filtro avanzado por fechas sigue usando la fecha del plan. Emergencia sin plan → `—`. |
+| **Programación** | Etiqueta `LxM / MxM / MxJ / JxV / VxS / SxD / DxL`, calculada con el día de la fecha de programación de despacho de SIRT y el siguiente. Sin fecha → `—`. Select de filtro en Inventario (incluye «Sin programación»). |
+| Primera sync | Puede tardar algo más: relee SIRT por lotes para todo el stock (`INVENTARIO_REFRESCAR_DESTINOS_CHUNK`, default 150). Requiere conexión SIRT (VPN). Si falla, el aviso lo indica y la pantalla sigue funcionando; reintentar la sync. |
+| Despacho de lenguas | El checklist se ordena por **Código** y el encabezado alterna ↑/↓. Solo front/controladores, sin pasos extra. |
+| Verificar | Inventario: columnas Plan faena y Programación con datos; ejemplo `2612-03076` → `MxM` si su fecha programada cae en martes. |
+
+Doc: `docs/sincronizacion-inventario.md` · `docs/destinos-y-etiquetas.md` · `docs/entrega-conformidad.md`
+
 ### Destinos actualizados desde SIRT (programación MxM / etc.)
 
 Tras el pull de este cambio, **forzar una sync** para que el stock disponible tome el destino vigente de SIRT (incluye reprogramaciones tipo `/ MxM`, `/ CxC`, etc.), no solo la ventana ayer→hoy:
@@ -196,6 +220,9 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 5. **Gestión de usuarios** → extras de módulos on/off
 6. **Dashboard** → gráficas lollipop despachos/ingresos; KPI Devoluciones si hay stock
 7. **Inventario** / **Decomisos** / **Entrega** (alistamiento no deja fila fantasma al salir)
+   - Inventario: columnas **Plan faena** y **Programación** con datos tras `inventario:sync-lenguas`; select Programación filtra; Excel con ambas columnas.
+   - Destinos y etiquetas: mismas columnas (solo etiqueta, sin fecha).
+   - Despacho de lenguas (checklist): filas ordenadas por Código; clic en el encabezado invierte el orden.
 8. **Backup BD**: `php artisan db:backup` → `Backup OK` + archivo en `storage/backups/`; `schedule:list` muestra `db:backup`; schedule:work/cron activo
 
 Si algo falla: Nginx `try_files` → `APP_URL` + MAIL_* → `config:clear` / `view:clear` / `route:clear` → docs arriba.

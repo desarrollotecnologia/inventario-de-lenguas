@@ -41,6 +41,12 @@ Las ediciones ponen `destino_local = true` para que la sync SIRT no las pise.
 Muestra el **`id_plan_faena`** de SIRT (mismo dato que en Inventario), no la fecha
 del plan. El filtro de fechas del inventario sigue usando `fecha_turno_referencia`.
 
+## Columna Programación
+
+Sigla SIRT (`MxM`, `MxJ`, `JxV`…) como chip azul (sin fecha en pantalla).
+Solo lectura; se refresca en cada sync. Ver `docs/sincronizacion-inventario.md`.
+La columna **Plan faena** es estrecha (solo el id).
+
 ## Archivos
 
 - `app/Http/Controllers/Inventario/CambiosDestinosController.php`

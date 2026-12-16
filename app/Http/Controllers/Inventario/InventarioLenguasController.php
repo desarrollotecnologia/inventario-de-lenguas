@@ -23,6 +23,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InventarioLenguasController extends Controller
 {
+    /** Siglas de programación SIRT (día de despacho + siguiente) para el filtro. */
+    public const PROGRAMACIONES = ['LxM', 'MxM', 'MxJ', 'JxV', 'VxS', 'SxD', 'DxL'];
+
     public function __construct(
         protected IngresosLenguasConsultaSirt $consultaSirt,
         protected InventarioLenguasSynchronizer $synchronizer,
@@ -77,6 +80,7 @@ class InventarioLenguasController extends Controller
             'Hora registro',
             'Propietario',
             'Destino',
+            'Programación',
             'Peso',
             'Plan de faena',
             'Días en cava',
@@ -93,6 +97,7 @@ class InventarioLenguasController extends Controller
                 $row->hora_registro !== null ? (string) $row->hora_registro : '',
                 $row->propietario !== null ? (string) $row->propietario : '',
                 $row->destino !== null ? (string) $row->destino : '',
+                (string) ($row->programacion ?? ''),
                 PesoFormatter::mostrar($row->peso),
                 $row->id_plan_faena ? (string) $row->id_plan_faena : '',
                 VencimientoLengua::diasEnCavaTexto($row->fecha_registro),
@@ -153,6 +158,7 @@ class InventarioLenguasController extends Controller
             'id_producto',
             'propietario',
             'destino',
+            'programacion',
             'adicionales',
             'salidas',
             'vida_util',
@@ -250,6 +256,10 @@ class InventarioLenguasController extends Controller
         $idProducto = substr($request->string('id_producto')->trim()->toString(), 0, 80);
         $propietario = substr($request->string('propietario')->trim()->toString(), 0, 200);
         $destino = substr($request->string('destino')->trim()->toString(), 0, 200);
+        $programacion = substr($request->string('programacion')->trim()->toString(), 0, 12);
+        if ($programacion !== '' && $programacion !== 'sin' && ! in_array($programacion, self::PROGRAMACIONES, true)) {
+            $programacion = '';
+        }
 
         // Alertas de vida útil: stock completo (sin acotar ref. turno).
         if ($porVencer || $vencidas) {
@@ -263,6 +273,7 @@ class InventarioLenguasController extends Controller
             'id_producto' => $idProducto,
             'propietario' => $propietario,
             'destino' => $destino,
+            'programacion' => $programacion,
             'adicionales' => $soloAdicionales ? 'si' : '',
             'salidas' => $soloSalidas,
             'devoluciones' => $soloDevoluciones,
@@ -276,6 +287,7 @@ class InventarioLenguasController extends Controller
             || $filters['id_producto'] !== ''
             || $filters['propietario'] !== ''
             || $filters['destino'] !== ''
+            || $filters['programacion'] !== ''
             || $soloAdicionales
             || $soloSalidas
             || $soloDevoluciones
@@ -311,6 +323,7 @@ class InventarioLenguasController extends Controller
             $listadoLimit,
             $soloSalidas,
             $soloDevoluciones,
+            $programacion,
         );
 
         $listadoEmptyHint = 'global';
@@ -414,6 +427,7 @@ class InventarioLenguasController extends Controller
         int $listadoLimit = 2000,
         bool $soloSalidas = false,
         bool $soloDevoluciones = false,
+        string $programacion = '',
     ): array {
         $op = $this->likeOperator();
         $patId = '%'.$idProducto.'%';
@@ -445,6 +459,15 @@ class InventarioLenguasController extends Controller
             })
             ->when($destino !== '', function ($q) use ($op, $patDestino): void {
                 $q->where('destino', $op, $patDestino);
+            })
+            ->when($programacion !== '', function ($q) use ($programacion): void {
+                if ($programacion === 'sin') {
+                    $q->where(function ($w): void {
+                        $w->whereNull('programacion')->orWhere('programacion', '');
+                    });
+                } else {
+                    $q->where('programacion', $programacion);
+                }
             })
             ->when($adicionales === 'si', function ($q): void {
                 $q->where('es_adicional', true);

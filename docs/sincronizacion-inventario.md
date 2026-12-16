@@ -45,7 +45,29 @@ Flujo de importación:
    completa `id_plan_faena` en stock sin despachar cuando aún está vacío.
    La columna **Plan de faena** del listado / Excel / Destinos muestra ese id
    (no la fecha). El filtro avanzado por fechas sigue usando `fecha_turno_referencia`.
-5. El listado de inventario muestra filas con `despachado_at` nulo (disponibles).
+5. **Programación:** tras cada sync se relee en SIRT, para todo el stock disponible, la
+   **fecha de programación de despacho** (`parte_producto_empresa_local.fecha_programacion_despacho`
+   de la parte de lengua). SIRT **no guarda** la sigla en ninguna tabla: la pantalla la calcula,
+   y aquí se replica con el día de esa fecha y el siguiente:
+
+   | Día de la fecha | Sigla |
+   |-----------------|-------|
+   | lunes | `LxM` |
+   | martes | `MxM` |
+   | miércoles | `MxJ` |
+   | jueves | `JxV` |
+   | viernes | `VxS` |
+   | sábado | `SxD` |
+   | domingo | `DxL` |
+
+   Sin fecha programada, si la sucursal asignada trae sigla en el nombre (p. ej. `E115 /MxM/`) se usa esa.
+   Se guardan en `programacion` y `fecha_programacion_despacho` y se muestran en la columna
+   **Programación** de Inventario, Destinos y etiquetas y el Excel
+   (`IngresosLenguasConsultaSirt::siglaProgramacionDesdeFecha`).
+   En Inventario hay un **select Programación** (Todas / LxM … DxL / Sin programación)
+   junto a Destino; el parámetro de URL es `programacion` (y se conserva en los chips
+   Por vencer, Vencidas, etc.).
+6. El listado de inventario muestra filas con `despachado_at` nulo (disponibles).
 
 **Sacrificio de emergencia:** la consulta SIRT también incluye filas de
 `insensibilizacion` con `id_proceso = 40` y/o `id_puesto_trabajo = 7` aunque **no**
