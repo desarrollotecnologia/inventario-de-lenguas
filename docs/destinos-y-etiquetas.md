@@ -11,6 +11,7 @@ Clave de módulo: `cambios_destinos`
 |---------|----------------|
 | **ID producto** | Búsqueda flexible (parcial / variantes de guion) |
 | **Propietario** | Campo de texto con **datalist**: se puede escribir o elegir. Con **Próximas a vencer** o **Lenguas vencidas** activas, las sugerencias se acotan a dueños de ese listado |
+| **Programación** | Select: Todas / `LxM`…`DxL` / Sin programación. Parámetro `programacion`; se conserva al guardar cambios. Se puede combinar con los demás filtros |
 | **Solo adicionales / solo salidas** | Restringe a filas ya etiquetadas |
 | **Próximas a vencer** | Vida útil 0–1 día (misma lógica que Inventario). Botón con resplandor activo |
 | **Lenguas vencidas** | Ya pasaron la vida útil de 4 días. Mutuamente excluyente con próximas a vencer. Resplandor activo en rojo |

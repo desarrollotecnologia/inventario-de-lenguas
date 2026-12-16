@@ -121,7 +121,8 @@
                 margin-bottom: 0.28rem;
                 opacity: 0.92;
             }
-            .filtros-field input[type='text'] {
+            .filtros-field input[type='text'],
+            .filtros-field select {
                 width: 100%;
                 padding: 0.42rem 0.45rem;
                 font-size: 0.82rem;
@@ -130,6 +131,10 @@
                 border-radius: 6px;
                 border: 1px solid color-mix(in srgb, var(--brand-green) 35%, rgba(0, 0, 0, 0.55));
                 background: rgba(4, 14, 11, 0.92);
+            }
+            .filtros-field select option {
+                background: #04100c;
+                color: var(--text);
             }
             .filtros-field--check {
                 display: flex;
@@ -891,6 +896,16 @@
                             @endforeach
                         </datalist>
                     </div>
+                    <div class="filtros-field">
+                        <label for="filtro-programacion">Programación</label>
+                        <select id="filtro-programacion" name="programacion">
+                            <option value="">Todas</option>
+                            @foreach (\App\Http\Controllers\Inventario\InventarioLenguasController::PROGRAMACIONES as $sigla)
+                                <option value="{{ $sigla }}" @selected(($filters['programacion'] ?? '') === $sigla)>{{ $sigla }}</option>
+                            @endforeach
+                            <option value="sin" @selected(($filters['programacion'] ?? '') === 'sin')>Sin programación</option>
+                        </select>
+                    </div>
                     <div class="filtros-field filtros-field--check">
                         <label
                             class="check-adicionales"
@@ -1095,6 +1110,9 @@
                     @csrf
                     <input type="hidden" name="id_producto" value="{{ $filters['id_producto'] }}" />
                     <input type="hidden" name="propietario" value="{{ $filters['propietario'] }}" />
+                    @if (($filters['programacion'] ?? '') !== '')
+                        <input type="hidden" name="programacion" value="{{ $filters['programacion'] }}" />
+                    @endif
                     @if (! empty($filters['solo_adicionales']))
                         <input type="hidden" name="solo_adicionales" value="1" />
                     @endif

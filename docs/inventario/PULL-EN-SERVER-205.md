@@ -72,6 +72,7 @@ php artisan inventario:sync-lenguas  # rellena plan de faena y programación del
 | **Plan faena** | Columna estrecha con el `id_plan_faena` de SIRT (no la fecha). El filtro avanzado por fechas sigue usando la fecha del plan. Emergencia sin plan → `—`. |
 | **Programación** | Etiqueta `LxM / MxM / MxJ / JxV / VxS / SxD / DxL`, calculada con el día de la fecha de programación de despacho de SIRT y el siguiente. Sin fecha → `—`. Select de filtro en Inventario (incluye «Sin programación»). |
 | Primera sync | Puede tardar algo más: relee SIRT por lotes para todo el stock (`INVENTARIO_REFRESCAR_DESTINOS_CHUNK`, default 150). Requiere conexión SIRT (VPN). Si falla, el aviso lo indica y la pantalla sigue funcionando; reintentar la sync. |
+| Filtro Programación en Destinos y etiquetas | Select junto a Propietario (misma lista que Inventario). Solo front/controlador; requiere `view:clear`. |
 | Botón «ir arriba» | Inventario: flecha verde fija abajo a la derecha al bajar >400 px; sube al inicio. Solo front; requiere `view:clear`. |
 | Despacho de lenguas | El checklist se ordena por **Código** y el encabezado alterna ↑/↓. Solo front/controladores, sin pasos extra. |
 | Verificar | Inventario: columnas Plan faena y Programación con datos; ejemplo `2612-03076` → `MxM` si su fecha programada cae en martes. |

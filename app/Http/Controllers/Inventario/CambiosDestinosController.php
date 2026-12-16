@@ -28,6 +28,10 @@ class CambiosDestinosController extends Controller
         $idProducto = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}]/u', '', $idProducto) ?? '';
         $idProducto = str_replace(['–', '—', '−'], '-', $idProducto);
         $propietario = substr($request->string('propietario')->trim()->toString(), 0, 200);
+        $programacion = substr($request->string('programacion')->trim()->toString(), 0, 12);
+        if ($programacion !== '' && $programacion !== 'sin' && ! in_array($programacion, InventarioLenguasController::PROGRAMACIONES, true)) {
+            $programacion = '';
+        }
         $soloAdicionales = $request->boolean('solo_adicionales');
         $soloSalidas = $request->boolean('solo_salidas');
         $porVencer = $request->boolean('por_vencer');
@@ -40,6 +44,7 @@ class CambiosDestinosController extends Controller
 
         $filtrosActivos = $idProducto !== ''
             || $propietario !== ''
+            || $programacion !== ''
             || $soloAdicionales
             || $soloSalidas
             || $porVencer
@@ -60,6 +65,15 @@ class CambiosDestinosController extends Controller
                 ->sinDespachar()
                 ->when($idProducto !== '', fn ($q) => $this->applyIdProductoFlexibleFilter($q, $op, $idProducto))
                 ->when($propietario !== '', fn ($q) => $q->where('propietario', $op, $patProp))
+                ->when($programacion !== '', function ($q) use ($programacion): void {
+                    if ($programacion === 'sin') {
+                        $q->where(function ($w): void {
+                            $w->whereNull('programacion')->orWhere('programacion', '');
+                        });
+                    } else {
+                        $q->where('programacion', $programacion);
+                    }
+                })
                 ->when($soloAdicionales, fn ($q) => $q->where('es_adicional', true))
                 ->when($soloSalidas, fn ($q) => $q->where('es_salida', true))
                 ->when($porVencer, function ($q) use ($rangoPorVencer): void {
@@ -108,6 +122,7 @@ class CambiosDestinosController extends Controller
             'filters' => [
                 'id_producto' => $idProducto,
                 'propietario' => $propietario,
+                'programacion' => $programacion,
                 'solo_adicionales' => $soloAdicionales,
                 'solo_salidas' => $soloSalidas,
                 'por_vencer' => $porVencer,
@@ -133,6 +148,7 @@ class CambiosDestinosController extends Controller
             'destino' => ['nullable', 'string', 'max:60000'],
             'id_producto' => ['nullable', 'string', 'max:80'],
             'propietario' => ['nullable', 'string', 'max:200'],
+            'programacion' => ['nullable', 'string', 'max:12'],
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
@@ -182,6 +198,7 @@ class CambiosDestinosController extends Controller
             'salidas.*' => ['nullable', 'in:0,1'],
             'id_producto' => ['nullable', 'string', 'max:80'],
             'propietario' => ['nullable', 'string', 'max:200'],
+            'programacion' => ['nullable', 'string', 'max:12'],
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
@@ -348,6 +365,7 @@ class CambiosDestinosController extends Controller
             'accion' => ['nullable', 'in:marcar,desmarcar'],
             'id_producto' => ['nullable', 'string', 'max:80'],
             'propietario' => ['nullable', 'string', 'max:200'],
+            'programacion' => ['nullable', 'string', 'max:12'],
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
@@ -411,6 +429,7 @@ class CambiosDestinosController extends Controller
             'accion' => ['required', 'in:marcar,desmarcar'],
             'id_producto' => ['nullable', 'string', 'max:80'],
             'propietario' => ['nullable', 'string', 'max:200'],
+            'programacion' => ['nullable', 'string', 'max:12'],
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
@@ -462,6 +481,7 @@ class CambiosDestinosController extends Controller
             'accion' => ['required', 'in:marcar,desmarcar'],
             'id_producto' => ['nullable', 'string', 'max:80'],
             'propietario' => ['nullable', 'string', 'max:200'],
+            'programacion' => ['nullable', 'string', 'max:12'],
             'solo_adicionales' => ['nullable', 'boolean'],
             'solo_salidas' => ['nullable', 'boolean'],
             'por_vencer' => ['nullable', 'boolean'],
@@ -571,6 +591,7 @@ class CambiosDestinosController extends Controller
         return $this->redirectQueryFromValidated([
             'id_producto' => $request->input('id_producto'),
             'propietario' => $request->input('propietario'),
+            'programacion' => $request->input('programacion'),
             'solo_adicionales' => $request->boolean('solo_adicionales'),
             'solo_salidas' => $request->boolean('solo_salidas'),
             'por_vencer' => $request->boolean('por_vencer'),
@@ -588,6 +609,11 @@ class CambiosDestinosController extends Controller
             'id_producto' => (string) ($validated['id_producto'] ?? ''),
             'propietario' => (string) ($validated['propietario'] ?? ''),
         ];
+
+        $programacion = trim((string) ($validated['programacion'] ?? ''));
+        if ($programacion !== '') {
+            $query['programacion'] = $programacion;
+        }
 
         if (! empty($validated['solo_adicionales'])) {
             $query['solo_adicionales'] = 1;
