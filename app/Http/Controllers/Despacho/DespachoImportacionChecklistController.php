@@ -52,6 +52,7 @@ class DespachoImportacionChecklistController extends Controller
                 'en_inventario' => true,
                 'propietario' => $resumen['propietario'],
                 'destino' => $resumen['destino'],
+                'programacion' => $resumen['programacion'],
                 'es_adicional' => $resumen['es_adicional'],
             ];
         }

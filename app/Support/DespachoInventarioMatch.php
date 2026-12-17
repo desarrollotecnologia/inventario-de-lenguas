@@ -256,6 +256,7 @@ SQL,
             'canonical_id_producto' => $canonical,
             'propietario' => $inv?->propietario,
             'destino' => $inv?->destino,
+            'programacion' => $inv?->programacion,
             'es_adicional' => (bool) ($inv?->es_adicional ?? false),
             'match_keys' => $keys,
         ];

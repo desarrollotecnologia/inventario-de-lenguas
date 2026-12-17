@@ -79,6 +79,7 @@ class DespachoLenguasController extends Controller
                 'en_inventario' => $resumen['en_inventario'],
                 'propietario' => $resumen['propietario'],
                 'destino' => $resumen['destino'],
+                'programacion' => $resumen['programacion'],
                 'es_adicional' => $resumen['es_adicional'],
             ];
         }

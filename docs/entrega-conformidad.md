@@ -41,13 +41,14 @@ También: **Importar Excel** en la misma pantalla de Entrega (tarjeta con arrast
 - Se retira antes si abren/imprimen el documento (modal, PDF 📄 o llave 🔑).
 - Pasados 10 minutos desaparece sola aunque no la hayan abierto.
 
-### Checklist de despacho — orden por Código
+### Checklist de despacho — orden por Código y Programación
 
 En **Despacho de lenguas** (checklist Colbeef o importación Excel, y lista manual):
 
 - Las filas se cargan **ordenadas por Código** (orden natural).
 - Al escanear/agregar un código, la fila se reubica en ese orden.
 - El encabezado **Código** es clicable para alternar ascendente / descendente.
+- Columna **Programación**: chip con la sigla del inventario local (`MxM`, `MxJ`…); `—` si no hay.
 
 ## Confirmación de cierre de despacho
 

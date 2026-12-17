@@ -74,7 +74,7 @@ php artisan inventario:sync-lenguas  # rellena plan de faena y programación del
 | Primera sync | Puede tardar algo más: relee SIRT por lotes para todo el stock (`INVENTARIO_REFRESCAR_DESTINOS_CHUNK`, default 150). Requiere conexión SIRT (VPN). Si falla, el aviso lo indica y la pantalla sigue funcionando; reintentar la sync. |
 | Filtro Programación en Destinos y etiquetas | Select junto a Propietario (misma lista que Inventario). Solo front/controlador; requiere `view:clear`. |
 | Botón «ir arriba» | Inventario: flecha verde fija abajo a la derecha al bajar >400 px; sube al inicio. Solo front; requiere `view:clear`. |
-| Despacho de lenguas | El checklist se ordena por **Código** y el encabezado alterna ↑/↓. Solo front/controladores, sin pasos extra. |
+| Despacho de lenguas | El checklist se ordena por **Código** y el encabezado alterna ↑/↓. Columna **Programación** (chip MxM/MxJ…). Solo front/controladores; `view:clear`. |
 | Verificar | Inventario: columnas Plan faena y Programación con datos; ejemplo `2612-03076` → `MxM` si su fecha programada cae en martes. |
 
 Doc: `docs/sincronizacion-inventario.md` · `docs/destinos-y-etiquetas.md` · `docs/entrega-conformidad.md`

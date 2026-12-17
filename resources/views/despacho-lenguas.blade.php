@@ -365,6 +365,25 @@
                 color: #fff0f0;
                 background: color-mix(in srgb, #8b1010 72%, transparent);
             }
+            .chip-prog {
+                display: inline-block;
+                padding: 0.1rem 0.45rem;
+                border-radius: 9999px;
+                font-size: 0.7rem;
+                font-weight: 800;
+                letter-spacing: 0.04em;
+                background: color-mix(in srgb, #38bdf8 28%, transparent);
+                color: #e0f4ff;
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, #7dd3fc 55%, transparent);
+                vertical-align: middle;
+            }
+            .dispatch-table th.col-programacion,
+            .dispatch-table td.col-programacion {
+                width: 1%;
+                white-space: nowrap;
+                vertical-align: middle;
+                text-align: center;
+            }
             .chip-adicional {
                 display: inline-block;
                 margin-left: 0.4rem;
@@ -965,6 +984,7 @@
                                     >Código</th>
                                     <th scope="col">Propietario</th>
                                     <th scope="col">Destino</th>
+                                    <th scope="col" class="col-programacion" title="Programación SIRT (MxM, MxJ, JxV…)">Programación</th>
                                     <th scope="col">Fecha despacho</th>
                                     <th scope="col" class="col-quitar">
                                         @if (! empty($checklistMode))
@@ -1037,6 +1057,13 @@
                                                     <div class="dispatch-cell">{{ $line['destino'] }}</div>
                                                 @else
                                                     <div class="dispatch-cell dispatch-cell--empty">Sin destino registrado</div>
+                                                @endif
+                                            </td>
+                                            <td class="col-programacion" data-label="Programación">
+                                                @if (! empty($line['programacion']))
+                                                    <span class="chip-prog">{{ $line['programacion'] }}</span>
+                                                @else
+                                                    <div class="dispatch-cell dispatch-cell--empty">—</div>
                                                 @endif
                                             </td>
                                             <td data-label="Estado">
@@ -2371,6 +2398,7 @@
                     var idNorm = raw;
                     var propietarioTxt = '';
                     var destinoTxt = '';
+                    var programacionTxt = '';
                     var encontrado = false;
                     var esDecomisado = false;
                     var esAdicional = false;
@@ -2404,6 +2432,10 @@
                             json.destino != null && String(json.destino).trim() !== ''
                                 ? String(json.destino).trim()
                                 : '';
+                        programacionTxt =
+                            json.programacion != null && String(json.programacion).trim() !== ''
+                                ? String(json.programacion).trim()
+                                : '';
                     } catch (err) {
                         alert('No se pudo consultar el inventario local. Revise la sesión o la red.');
                         return;
@@ -2434,6 +2466,9 @@
                     td2.setAttribute('data-label', 'Propietario');
                     var td3 = document.createElement('td');
                     td3.setAttribute('data-label', 'Destino');
+                    var tdProg = document.createElement('td');
+                    tdProg.className = 'col-programacion';
+                    tdProg.setAttribute('data-label', 'Programación');
                     var td4 = document.createElement('td');
                     td4.setAttribute('data-label', 'Fecha despacho');
                     var hiddenCod = document.createElement('input');
@@ -2461,6 +2496,14 @@
                         destinoTxt,
                         encontrado ? 'Sin destino registrado' : 'Sin fila en inventario',
                     );
+                    if (programacionTxt) {
+                        var chipProg = document.createElement('span');
+                        chipProg.className = 'chip-prog';
+                        chipProg.textContent = programacionTxt;
+                        tdProg.appendChild(chipProg);
+                    } else {
+                        tdProg.appendChild(dispatchCell('', '—'));
+                    }
                     var divFecha = dispatchCell(hoyTexto(), '');
                     var td5 = document.createElement('td');
                     td5.className = 'col-quitar';
@@ -2489,6 +2532,7 @@
                     tr.appendChild(td1);
                     tr.appendChild(td2);
                     tr.appendChild(td3);
+                    tr.appendChild(tdProg);
                     tr.appendChild(td4);
                     tr.appendChild(td5);
                     tbody.appendChild(tr);
