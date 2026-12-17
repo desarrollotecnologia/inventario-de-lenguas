@@ -25,7 +25,8 @@ En próximas a vencer / vencidas se listan **todas** las coincidencias (sin tope
 3. Las celdas quedan pendientes (dirty); confirme con **Guardar cambios**.
 
 El contador **SEL.** en la meta del listado muestra cuántas filas hay seleccionadas.  
-Los cambios de destino se registran en la bitácora `destino_cambios` (origen `manual`) para el **Historial del producto**.
+Los cambios de **destino**, **ADI.** y **SAL.** se registran en la bitácora `destino_cambios`
+(origen `manual`, con `tipo` destino/adicional/salida y fecha/hora) para el **Historial del producto**.
 
 ## Guardado
 
