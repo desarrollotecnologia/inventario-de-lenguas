@@ -234,6 +234,15 @@
                 font-size: 1.05rem;
                 font-weight: 700;
                 color: #f4fffa;
+                display: flex;
+                align-items: center;
+                gap: 0.45rem;
+            }
+            .module-card__emoji {
+                flex: 0 0 auto;
+                font-size: 1.2rem;
+                line-height: 1;
+                filter: saturate(1.05);
             }
             .module-card p {
                 margin: 0;
@@ -347,8 +356,14 @@
             @endif
             <div class="module-grid">
                 @forelse ($menuModulos as $modulo)
+                    @php
+                        $emojiModulo = (string) (config('modulos_por_rol.emojis.'.$modulo->clave) ?? '📦');
+                    @endphp
                     <a class="module-card" href="{{ route($modulo->route_name) }}">
-                        <h3>{{ $modulo->nombre }}</h3>
+                        <h3>
+                            <span class="module-card__emoji" aria-hidden="true">{{ $emojiModulo }}</span>
+                            <span>{{ $modulo->nombre }}</span>
+                        </h3>
                         @if ($modulo->descripcion !== null && $modulo->descripcion !== '')
                             <p>{{ $modulo->descripcion }}</p>
                         @endif

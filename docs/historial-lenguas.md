@@ -10,7 +10,7 @@ Clave de módulo: `historial_lenguas` (no confundir con `historial` = Historial 
 
 Reconstruye el recorrido con datos de la réplica local y la bitácora `destino_cambios`.
 
-La **ficha** se muestra como tabla Campo/Valor e incluye **plan de faena** (id y fecha desde SIRT cuando hay conexión; si no, `fecha_turno_referencia` local).
+La **ficha** se muestra como tabla Campo/Valor e incluye **plan de faena** (id y fecha desde SIRT cuando hay conexión; si no, fecha local) y **programación** (sigla `MxM`/`MxJ`/… del inventario local; sin dato → `—`).
 
 | Evento | Fuente |
 |--------|--------|

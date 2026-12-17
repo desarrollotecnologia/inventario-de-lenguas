@@ -241,6 +241,9 @@ final class HistorialLenguaConsulta
             'fecha_registro' => $ingreso->fecha_registro?->format('Y-m-d'),
             'hora_registro' => $ingreso->hora_registro !== null ? (string) $ingreso->hora_registro : null,
             'fecha_turno_referencia' => $ingreso->fecha_turno_referencia?->format('Y-m-d'),
+            'programacion' => $ingreso->programacion !== null && $ingreso->programacion !== ''
+                ? (string) $ingreso->programacion
+                : null,
             'id_plan_faena' => $plan['id_plan_faena'],
             'id_turno_plan' => $plan['id_turno'],
             'fecha_plan_faena' => $plan['fecha_plan'],

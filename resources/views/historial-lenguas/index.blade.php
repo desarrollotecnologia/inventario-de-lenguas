@@ -291,6 +291,18 @@
                 letter-spacing: 0.01em;
             }
             .ficha-table .val-muted { opacity: 0.55; font-weight: 500; }
+            .ficha-table .chip-prog {
+                display: inline-block;
+                padding: 0.1rem 0.45rem;
+                border-radius: 9999px;
+                font-size: 0.75rem;
+                font-weight: 800;
+                letter-spacing: 0.04em;
+                background: color-mix(in srgb, #38bdf8 28%, transparent);
+                color: #e0f4ff;
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, #7dd3fc 55%, transparent);
+                vertical-align: middle;
+            }
             .ficha-pill {
                 display: inline-flex;
                 align-items: center;
@@ -601,8 +613,14 @@
                                     <td>{{ $r['plan_faena_texto'] ?? '—' }}</td>
                                 </tr>
                                 <tr>
-                                    <th scope="row">Ref. turno (local)</th>
-                                    <td class="val-mono">{{ $r['fecha_turno_referencia'] ?? '—' }}</td>
+                                    <th scope="row">Programación</th>
+                                    <td>
+                                        @if (! empty($r['programacion']))
+                                            <span class="chip-prog">{{ $r['programacion'] }}</span>
+                                        @else
+                                            —
+                                        @endif
+                                    </td>
                                 </tr>
                                 <tr>
                                     <th scope="row">Fecha registro</th>

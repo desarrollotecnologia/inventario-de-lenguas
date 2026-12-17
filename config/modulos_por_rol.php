@@ -134,6 +134,24 @@ return [
         'user',
     ],
 
+    /**
+     * Emoji del menú principal por clave de módulo (solo presentación en menu.blade.php).
+     */
+    'emojis' => [
+        'dashboard' => '📊',
+        'gestion_usuarios' => '👥',
+        'observatorio' => '🔭',
+        'inventario' => '📦',
+        'cambios_destinos' => '🏷️',
+        'ingresos' => '📥',
+        'despacho' => '🚚',
+        'desposte' => '🏭',
+        'historial' => '📋',
+        'historial_lenguas' => '🔎',
+        'entrega' => '📄',
+        'decomisos' => '🚫',
+    ],
+
     /** Roles que se pueden asignar al crear un usuario (desde gestión). */
     'asignables' => [
         'super_admin' => 'Super administrador (control total)',

@@ -30,20 +30,22 @@ Además del rol, en **Gestión de usuarios → Editar** se pueden marcar **módu
 
 ## Catálogo de módulos (claves)
 
-| Clave | Nombre en menú | Notas |
-|-------|----------------|-------|
-| `dashboard` | Dashboard | KPIs |
-| `inventario` | Inventario de Lenguas | Réplica local; filtros Adicionales/Salidas con badge |
-| `cambios_destinos` | **Destinos y etiquetas** | Destino + ADI./SAL.; próximas a vencer / vencidas; propietario con datalist; destino masivo (SEL.). Doc: `docs/destinos-y-etiquetas.md`. Clave interna `cambios_destinos` (no renombrar). |
-| `ingresos` | Ingresos de Lenguas | Solo consulta SIRT |
-| `despacho` | Despacho de Lenguas | Placas / checklist |
-| `desposte` | Lenguas Desposte | Movimiento a planta |
-| `historial` | Historial de despacho | Incluye filtro por código de producto |
-| `historial_lenguas` | **Historial del producto** | Ficha por código: timeline (incl. cambios de destino SIRT/manual vía `destino_cambios`) + días en cava. Distinto de Historial de despacho. Doc: `docs/historial-lenguas.md`. |
-| `entrega` | Entrega de conformidad | PDF / manifiestos |
-| `decomisos` | Decomisos | Algunos roles solo lectura (`decomisos_solo_lectura`) |
-| `gestion_usuarios` | Gestión de usuarios | Solo `super_admin` |
-| `observatorio` | Observatorio | Solo `super_admin` |
+| Clave | Emoji | Nombre en menú | Notas |
+|-------|-------|----------------|-------|
+| `dashboard` | 📊 | Dashboard | KPIs |
+| `inventario` | 📦 | Inventario de Lenguas | Réplica local; filtros Adicionales/Salidas con badge |
+| `cambios_destinos` | 🏷️ | **Destinos y etiquetas** | Destino + ADI./SAL.; próximas a vencer / vencidas; propietario con datalist; destino masivo (SEL.). Doc: `docs/destinos-y-etiquetas.md`. Clave interna `cambios_destinos` (no renombrar). |
+| `ingresos` | 📥 | Ingresos de Lenguas | Solo consulta SIRT |
+| `despacho` | 🚚 | Despacho de Lenguas | Placas / checklist |
+| `desposte` | 🏭 | Lenguas Desposte | Movimiento a planta |
+| `historial` | 📋 | Historial de despacho | Incluye filtro por código de producto |
+| `historial_lenguas` | 🔎 | **Historial del producto** | Ficha por código: timeline (incl. cambios de destino SIRT/manual vía `destino_cambios`) + días en cava. Distinto de Historial de despacho. Doc: `docs/historial-lenguas.md`. |
+| `entrega` | 📄 | Entrega de conformidad | PDF / manifiestos |
+| `decomisos` | 🚫 | Decomisos | Algunos roles solo lectura (`decomisos_solo_lectura`) |
+| `gestion_usuarios` | 👥 | Gestión de usuarios | Solo `super_admin` |
+| `observatorio` | 🔭 | Observatorio | Solo `super_admin` |
+
+Los emojis del menú se definen en `config/modulos_por_rol.php` → `emojis` (solo presentación; no van a BD). Tras cambiarlos: `php artisan config:clear` y `view:clear`.
 
 Campos locales en `ingreso_lenguas_locales` (independientes de SIRT):
 
