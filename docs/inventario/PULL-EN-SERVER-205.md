@@ -28,7 +28,7 @@ php artisan modulos:sync-matriz
 
 | Paso | Por qué |
 |------|---------|
-| `php artisan migrate --force` | Tabla **`user_modulo`** (extras). Bitácora **`destino_cambios`**. Columna **`id_plan_faena`** en `ingreso_lenguas_locales` (UI Inventario / Destinos). Sin migrar fallan extras, timeline de destinos o la columna Plan de faena. Reset de contraseña usa `password_reset_tokens` (ya existe). |
+| `php artisan migrate --force` | Tabla **`user_modulo`** (extras). Bitácora **`destino_cambios`** (+ columna **`tipo`**: destino / adicional / salida). Columnas **`id_plan_faena`**, **`programacion`**, **`fecha_programacion_despacho`** en `ingreso_lenguas_locales`. Sin migrar fallan extras, timeline de Historial del producto o columnas Plan/Programación. Reset de contraseña usa `password_reset_tokens` (ya existe). |
 | Editar **`.env`** (SMTP + `APP_URL`) | Sin esto «¿Olvidaste tu contraseña?» no envía correo o el enlace apunta a localhost / otra IP. |
 | `php artisan config:clear` | Carga MAIL_* y APP_URL nuevos. |
 | `php artisan view:clear` | Login, olvido de clave, dashboard/observatorio (gráficas), menú WorkColbeef, Destinos y etiquetas (destino masivo / filtros). |
@@ -72,6 +72,8 @@ php artisan inventario:sync-lenguas  # rellena plan de faena y programación del
 | **Plan faena** | Columna estrecha con el `id_plan_faena` de SIRT (no la fecha). El filtro avanzado por fechas sigue usando la fecha del plan. Emergencia sin plan → `—`. |
 | **Programación** | Etiqueta `LxM / MxM / MxJ / JxV / VxS / SxD / DxL`, calculada con el día de la fecha de programación de despacho de SIRT y el siguiente. Sin fecha → `—`. Select de filtro en Inventario (incluye «Sin programación»). |
 | Primera sync | Puede tardar algo más: relee SIRT por lotes para todo el stock (`INVENTARIO_REFRESCAR_DESTINOS_CHUNK`, default 150). Requiere conexión SIRT (VPN). Si falla, el aviso lo indica y la pantalla sigue funcionando; reintentar la sync. |
+| Historial del producto — ADI./SAL. | Bitácora `destino_cambios.tipo` registra marcar/quitar ADI. y SAL. (y destino) con fecha/hora/usuario en la timeline. Migrar + `view:clear`. Doc: `docs/historial-lenguas.md`. |
+| Historial de despacho — Programación | Modal de detalle del movimiento incluye columna Programación (chip). Solo front/API; `view:clear`. |
 | Filtro Programación en Destinos y etiquetas | Select junto a Propietario (misma lista que Inventario). Solo front/controlador; requiere `view:clear`. |
 | Botón «ir arriba» | Inventario: flecha verde fija abajo a la derecha al bajar >400 px; sube al inicio. Solo front; requiere `view:clear`. |
 | Despacho de lenguas | El checklist se ordena por **Código** y el encabezado alterna ↑/↓. Columna **Programación** (chip MxM/MxJ…). Solo front/controladores; `view:clear`. |

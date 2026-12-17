@@ -374,22 +374,33 @@ final class HistorialLenguaConsulta
             ];
         }
 
-        $cambiosDestino = $this->cambiosDestinoDe($ingreso, (string) $ingreso->id_producto);
-        foreach ($cambiosDestino as $cambio) {
-            $eventos[] = $this->eventoDestinoCambio($cambio, $tz);
+        $cambiosBitacora = $this->cambiosBitacoraDe($ingreso, (string) $ingreso->id_producto);
+        $tieneCambioDestino = false;
+        $tieneCambioAdi = false;
+        $tieneCambioSal = false;
+        foreach ($cambiosBitacora as $cambio) {
+            $eventos[] = $this->eventoBitacoraCambio($cambio, $tz);
+            $tipoCambio = (string) ($cambio->tipo ?? DestinoCambioRegistrar::TIPO_DESTINO);
+            if ($tipoCambio === DestinoCambioRegistrar::TIPO_ADICIONAL) {
+                $tieneCambioAdi = true;
+            } elseif ($tipoCambio === DestinoCambioRegistrar::TIPO_SALIDA) {
+                $tieneCambioSal = true;
+            } else {
+                $tieneCambioDestino = true;
+            }
         }
 
-        // Etiquetas actuales (ADI./SAL.); el destino histórico va en la bitácora.
+        // Fallback solo si no hay bitácora aún (cambios previos al despliegue).
         $estadoBits = [];
-        if ($cambiosDestino->isEmpty() && trim((string) ($ingreso->destino ?? '')) !== '') {
+        if (! $tieneCambioDestino && trim((string) ($ingreso->destino ?? '')) !== '') {
             $estadoBits[] = 'Destino: '.$ingreso->destino
                 .((bool) $ingreso->destino_local ? ' (ajuste local)' : ' (SIRT)');
         }
-        if ($ingreso->es_adicional) {
-            $estadoBits[] = 'Etiqueta ADI.';
+        if (! $tieneCambioAdi && $ingreso->es_adicional) {
+            $estadoBits[] = 'Etiqueta ADI. (sin fecha de marcado; anterior a la bitácora)';
         }
-        if ($ingreso->es_salida) {
-            $estadoBits[] = 'Etiqueta SAL.';
+        if (! $tieneCambioSal && $ingreso->es_salida) {
+            $estadoBits[] = 'Etiqueta SAL. (sin fecha de marcado; anterior a la bitácora)';
         }
         if ($estadoBits !== [] && $ingreso->despachado_at === null && $decomiso === null) {
             $eventos[] = [
@@ -584,7 +595,7 @@ final class HistorialLenguaConsulta
     /**
      * @return Collection<int, DestinoCambio>
      */
-    private function cambiosDestinoDe(IngresoLenguaLocal $ingreso, string $codigo): Collection
+    private function cambiosBitacoraDe(IngresoLenguaLocal $ingreso, string $codigo): Collection
     {
         $keys = DespachoInventarioMatch::matchKeysForProductId($codigo);
 
@@ -608,11 +619,10 @@ final class HistorialLenguaConsulta
     /**
      * @return array<string, mixed>
      */
-    private function eventoDestinoCambio(DestinoCambio $cambio, string $tz): array
+    private function eventoBitacoraCambio(DestinoCambio $cambio, string $tz): array
     {
         $at = ($cambio->changed_at ?? $cambio->created_at)?->copy()->timezone($tz);
-        $de = $this->textoDestino($cambio->destino_anterior);
-        $a = $this->textoDestino($cambio->destino_nuevo);
+        $tipo = (string) ($cambio->tipo ?: DestinoCambioRegistrar::TIPO_DESTINO);
 
         $origenLabel = match ((string) $cambio->origen) {
             DestinoCambioRegistrar::ORIGEN_MANUAL => 'Destinos y etiquetas',
@@ -621,6 +631,32 @@ final class HistorialLenguaConsulta
             DestinoCambioRegistrar::ORIGEN_DEVOLUCION => 'Ingreso por devolución',
             default => (string) $cambio->origen,
         };
+
+        if ($tipo === DestinoCambioRegistrar::TIPO_ADICIONAL || $tipo === DestinoCambioRegistrar::TIPO_SALIDA) {
+            $etiqueta = $tipo === DestinoCambioRegistrar::TIPO_ADICIONAL ? 'ADI.' : 'SAL.';
+            $activado = $this->etiquetaActivada($cambio->destino_nuevo);
+            $titulo = $activado
+                ? "Etiqueta {$etiqueta} marcada"
+                : "Etiqueta {$etiqueta} quitada";
+            $detalle = $activado
+                ? "Se activó la marca {$etiqueta} · Origen: {$origenLabel}"
+                : "Se quitó la marca {$etiqueta} · Origen: {$origenLabel}";
+            if ($cambio->user?->name) {
+                $detalle .= ' · Usuario: '.$cambio->user->name;
+            }
+
+            return [
+                'tipo' => $tipo,
+                'titulo' => $titulo,
+                'detalle' => $detalle,
+                'at' => $at?->format('d/m/Y H:i:s') ?? '—',
+                'sort' => $at?->getTimestamp() ?? 0,
+                'origen' => (string) $cambio->origen,
+            ];
+        }
+
+        $de = $this->textoDestino($cambio->destino_anterior);
+        $a = $this->textoDestino($cambio->destino_nuevo);
 
         $esAlta = (string) $cambio->origen === DestinoCambioRegistrar::ORIGEN_SIRT_ALTA
             || $cambio->destino_anterior === null;
@@ -638,12 +674,19 @@ final class HistorialLenguaConsulta
             'tipo' => 'destino',
             'titulo' => $titulo,
             'detalle' => $detalle,
-            'at' => $at?->format('d/m/Y H:i') ?? '—',
+            'at' => $at?->format('d/m/Y H:i:s') ?? '—',
             'sort' => $at?->getTimestamp() ?? 0,
             'destino_anterior' => $cambio->destino_anterior,
             'destino_nuevo' => $cambio->destino_nuevo,
             'origen' => (string) $cambio->origen,
         ];
+    }
+
+    private function etiquetaActivada(?string $valor): bool
+    {
+        $v = mb_strtolower(trim((string) ($valor ?? '')));
+
+        return in_array($v, ['sí', 'si', '1', 'true', 'yes'], true);
     }
 
     private function textoDestino(?string $valor): string

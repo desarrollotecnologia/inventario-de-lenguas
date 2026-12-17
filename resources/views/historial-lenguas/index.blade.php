@@ -373,6 +373,14 @@
                 background: var(--brand-rose);
                 box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-rose) 22%, transparent);
             }
+            .timeline li[data-tipo="adicional"]::before {
+                background: #f0abfc;
+                box-shadow: 0 0 0 3px color-mix(in srgb, #f0abfc 28%, transparent);
+            }
+            .timeline li[data-tipo="salida"]::before {
+                background: #34d399;
+                box-shadow: 0 0 0 3px color-mix(in srgb, #34d399 28%, transparent);
+            }
             .timeline li[data-tipo="despacho"]::before,
             .timeline li[data-tipo="desposte"]::before {
                 background: #2f6f9f;

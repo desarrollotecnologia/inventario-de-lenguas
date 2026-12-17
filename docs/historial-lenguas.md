@@ -8,7 +8,7 @@ Clave de módulo: `historial_lenguas` (no confundir con `historial` = Historial 
 
 ## Qué muestra
 
-Reconstruye el recorrido con datos de la réplica local y la bitácora de destinos.
+Reconstruye el recorrido con datos de la réplica local y la bitácora `destino_cambios`.
 
 La **ficha** se muestra como tabla Campo/Valor e incluye **plan de faena** (id y fecha desde SIRT cuando hay conexión; si no, `fecha_turno_referencia` local).
 
@@ -17,24 +17,34 @@ La **ficha** se muestra como tabla Campo/Valor e incluye **plan de faena** (id y
 | Ingreso | `fecha_registro` / `hora_registro` |
 | Sync a réplica | `imported_at` |
 | Devolución | `es_devolucion` + meta |
-| Destino asignado / cambio | tabla `destino_cambios` (SIRT alta, sync SIRT, Destinos y etiquetas, devolución) |
-| Estado en stock | ADI. / SAL.; si aún no hay bitácora, muestra el destino actual |
+| Destino asignado / cambio | `destino_cambios` (`tipo=destino`) |
+| Etiqueta ADI. marcada / quitada | `destino_cambios` (`tipo=adicional`) con fecha/hora y usuario |
+| Etiqueta SAL. marcada / quitada | `destino_cambios` (`tipo=salida`) con fecha/hora y usuario |
+| Estado en stock (fallback) | Solo si no hay bitácora aún (cambios previos al despliegue) |
 | Despacho | `despacho_id` + `despachado_at` |
 | Desposte | `desposte_id` |
 | Decomiso | `decomisos_manuales` |
 
-### Cambios de destino
+Cada evento de bitácora muestra **fecha y hora** (`d/m/Y H:i:s`) y, si aplica, el usuario que lo hizo.
 
-Cada vez que el destino cambia se registra en `destino_cambios` con origen:
+### Bitácora (`destino_cambios`)
+
+| Campo | Uso |
+|-------|-----|
+| `tipo` | `destino` (default), `adicional`, `salida` |
+| `destino_anterior` / `destino_nuevo` | Texto del destino, o `Sí`/`No` para etiquetas |
+| `origen` | Ver tabla abajo |
+| `changed_at` | Momento del cambio |
+| `user_id` | Quién lo hizo (manual) |
 
 | Origen | Cuándo |
 |--------|--------|
 | `sirt_alta` | Alta nueva en inventario local desde SIRT |
 | `sirt` | Refresco / reprogramación de destino desde SIRT (sin override local) |
-| `manual` | Edición en **Destinos y etiquetas** (`destino_local=true`) |
+| `manual` | Edición en **Destinos y etiquetas** (destino, ADI., SAL.) |
 | `devolucion` | Alta o reapertura por devolución |
 
-**Nota:** los cambios anteriores a desplegar esta bitácora no se reconstruyen; desde el despliegue en adelante sí aparecen en la línea de tiempo (p. ej. de «cava» a un destino reprogramado en SIRT o ajustado a mano).
+**Nota:** los cambios anteriores a desplegar esta bitácora (o al ampliarla a ADI./SAL.) no se reconstruyen; desde el despliegue en adelante sí aparecen con fecha/hora.
 
 ### Gráfica de días en cava
 
@@ -51,11 +61,12 @@ La serie se arma en `HistorialLenguaConsulta::serieDiasEnCava` (campos `fecha`, 
 
 ```bash
 git pull
-php artisan migrate
-php artisan modulos:sync-matriz
-php artisan route:clear
+php artisan migrate --force
 php artisan view:clear
+php artisan route:clear
 ```
+
+Migración de tipado: `2026_12_17_190000_add_tipo_to_destino_cambios_table` (columna `tipo`, default `destino`; filas viejas siguen siendo cambios de destino).
 
 ## Archivos
 
@@ -63,5 +74,6 @@ php artisan view:clear
 - `app/Services/Inventario/DestinoCambioRegistrar.php`
 - `app/Models/DestinoCambio.php`
 - `app/Http/Controllers/Inventario/HistorialLenguasController.php`
+- `app/Http/Controllers/Inventario/CambiosDestinosController.php` (registra destino + ADI./SAL.)
 - `resources/views/historial-lenguas/index.blade.php`
 - `config/modulos_por_rol.php` · `app/Services/ModulosMatrizSynchronizer.php`

@@ -282,7 +282,14 @@ class CambiosDestinosController extends Controller
                 if ((bool) $ingreso->es_adicional === $marcar) {
                     continue;
                 }
+                $antes = (bool) $ingreso->es_adicional;
                 $ingreso->update(['es_adicional' => $marcar]);
+                $this->destinoCambioRegistrar->registrarEtiqueta(
+                    $ingreso,
+                    DestinoCambioRegistrar::TIPO_ADICIONAL,
+                    $antes,
+                    $marcar,
+                );
                 if ($marcar) {
                     $adiMarcar++;
                 } else {
@@ -305,7 +312,14 @@ class CambiosDestinosController extends Controller
                 if ((bool) $ingreso->es_salida === $marcar) {
                     continue;
                 }
+                $antes = (bool) $ingreso->es_salida;
                 $ingreso->update(['es_salida' => $marcar]);
+                $this->destinoCambioRegistrar->registrarEtiqueta(
+                    $ingreso,
+                    DestinoCambioRegistrar::TIPO_SALIDA,
+                    $antes,
+                    $marcar,
+                );
                 if ($marcar) {
                     $salMarcar++;
                 } else {
@@ -407,7 +421,14 @@ class CambiosDestinosController extends Controller
                 ->with('cambios_destinos_ok', $msg);
         }
 
+        $antes = (bool) $ingreso->es_adicional;
         $ingreso->update(['es_adicional' => $marcar]);
+        $this->destinoCambioRegistrar->registrarEtiqueta(
+            $ingreso,
+            DestinoCambioRegistrar::TIPO_ADICIONAL,
+            $antes,
+            $marcar,
+        );
 
         $msg = $marcar
             ? "Código «{$ingreso->id_producto}» marcado como adicional."
@@ -440,11 +461,26 @@ class CambiosDestinosController extends Controller
         $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
         $query = $this->redirectQueryFromValidated($validated);
 
-        $updated = IngresoLenguaLocal::query()
+        $filas = IngresoLenguaLocal::query()
             ->sinDespachar()
             ->whereIn('id', $ids)
             ->where('es_adicional', '!=', $marcar)
-            ->update(['es_adicional' => $marcar]);
+            ->get();
+
+        $updated = 0;
+        DB::transaction(function () use ($filas, $marcar, &$updated): void {
+            foreach ($filas as $ingreso) {
+                $antes = (bool) $ingreso->es_adicional;
+                $ingreso->update(['es_adicional' => $marcar]);
+                $this->destinoCambioRegistrar->registrarEtiqueta(
+                    $ingreso,
+                    DestinoCambioRegistrar::TIPO_ADICIONAL,
+                    $antes,
+                    $marcar,
+                );
+                $updated++;
+            }
+        });
 
         if ($updated === 0) {
             return redirect()
@@ -492,11 +528,26 @@ class CambiosDestinosController extends Controller
         $ids = array_values(array_unique(array_map('intval', $validated['ids'])));
         $query = $this->redirectQueryFromValidated($validated);
 
-        $updated = IngresoLenguaLocal::query()
+        $filas = IngresoLenguaLocal::query()
             ->sinDespachar()
             ->whereIn('id', $ids)
             ->where('es_salida', '!=', $marcar)
-            ->update(['es_salida' => $marcar]);
+            ->get();
+
+        $updated = 0;
+        DB::transaction(function () use ($filas, $marcar, &$updated): void {
+            foreach ($filas as $ingreso) {
+                $antes = (bool) $ingreso->es_salida;
+                $ingreso->update(['es_salida' => $marcar]);
+                $this->destinoCambioRegistrar->registrarEtiqueta(
+                    $ingreso,
+                    DestinoCambioRegistrar::TIPO_SALIDA,
+                    $antes,
+                    $marcar,
+                );
+                $updated++;
+            }
+        });
 
         if ($updated === 0) {
             return redirect()

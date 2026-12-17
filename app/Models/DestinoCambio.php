@@ -12,6 +12,7 @@ class DestinoCambio extends Model
     protected $fillable = [
         'ingreso_lengua_local_id',
         'id_producto',
+        'tipo',
         'destino_anterior',
         'destino_nuevo',
         'origen',

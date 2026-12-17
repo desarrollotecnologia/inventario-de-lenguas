@@ -424,6 +424,26 @@
                 vertical-align: middle;
                 white-space: nowrap;
             }
+            .hist-dialog__body .chip-prog {
+                display: inline-block;
+                padding: 0.1rem 0.45rem;
+                border-radius: 9999px;
+                font-size: 0.7rem;
+                font-weight: 800;
+                letter-spacing: 0.04em;
+                background: color-mix(in srgb, #38bdf8 28%, transparent);
+                color: #e0f4ff;
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, #7dd3fc 55%, transparent);
+                vertical-align: middle;
+                white-space: nowrap;
+            }
+            .hist-dialog__body .hist-detalle-table th.col-programacion,
+            .hist-dialog__body .hist-detalle-table td.col-programacion {
+                width: 1%;
+                white-space: nowrap;
+                text-align: center;
+                vertical-align: middle;
+            }
             .hist-dialog__body .hist-detalle-table th:first-child,
             .hist-dialog__body .hist-detalle-table td:first-child {
                 width: 0.01%;
@@ -763,20 +783,36 @@
                                 table.setAttribute('aria-label', 'Líneas del despacho');
                                 var thead = document.createElement('thead');
                                 var thr = document.createElement('tr');
-                                ['Id producto', 'Propietario', 'Destino'].forEach(function (label) {
+                                [
+                                    { label: 'Id producto', key: 'id_producto' },
+                                    { label: 'Propietario', key: 'propietario' },
+                                    { label: 'Destino', key: 'destino' },
+                                    { label: 'Programación', key: 'programacion', colClass: 'col-programacion' },
+                                ].forEach(function (col) {
                                     var th = document.createElement('th');
                                     th.scope = 'col';
-                                    th.textContent = label;
+                                    th.textContent = col.label;
+                                    if (col.colClass) {
+                                        th.className = col.colClass;
+                                    }
                                     thr.appendChild(th);
                                 });
                                 thead.appendChild(thr);
                                 var tbody = document.createElement('tbody');
                                 lineas.forEach(function (row) {
                                     var tr = document.createElement('tr');
-                                    ['id_producto', 'propietario', 'destino'].forEach(function (key) {
+                                    [
+                                        { key: 'id_producto' },
+                                        { key: 'propietario' },
+                                        { key: 'destino' },
+                                        { key: 'programacion', colClass: 'col-programacion' },
+                                    ].forEach(function (col) {
                                         var td = document.createElement('td');
-                                        var txt = celdaMostrar(row[key]);
-                                        if (key === 'propietario' && row.es_adicional) {
+                                        if (col.colClass) {
+                                            td.className = col.colClass;
+                                        }
+                                        var txt = celdaMostrar(row[col.key]);
+                                        if (col.key === 'propietario' && row.es_adicional) {
                                             td.textContent = '';
                                             td.appendChild(document.createTextNode(txt));
                                             td.appendChild(document.createTextNode(' '));
@@ -784,6 +820,12 @@
                                             chip.className = 'chip-adicional';
                                             chip.textContent = 'Adicional';
                                             td.appendChild(chip);
+                                        } else if (col.key === 'programacion' && txt !== '—') {
+                                            td.textContent = '';
+                                            var chipProg = document.createElement('span');
+                                            chipProg.className = 'chip-prog';
+                                            chipProg.textContent = txt;
+                                            td.appendChild(chipProg);
                                         } else {
                                             td.textContent = txt;
                                         }
