@@ -20,6 +20,11 @@ class ModuloAccesoLogger
             return;
         }
 
+        // El Observatorio consulta presencia en vivo; no debe inflar el propio pulso.
+        if (str_ends_with('/'.$request->path(), '/observatorio/conectados')) {
+            return;
+        }
+
         $cacheKey = 'modulo_acceso:'.$user->id.':'.$moduloClave;
         if (Cache::has($cacheKey)) {
             return;

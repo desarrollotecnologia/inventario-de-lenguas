@@ -29,7 +29,7 @@ Sistema web para el **inventario operativo de lenguas**: sincroniza desde SIRT/C
 | Alertas de vida útil | Vencen en **4 días** desde fecha de registro · rojo / naranja en listado |
 | Trazabilidad de salidas | Historial, entrega de conformidad (PDF) y manifiestos |
 | Control de acceso | Roles (`super_admin`, `admin`, `supervisor`, `gerencia`, `logistico`, `auxiliar`, `planillaje`, `calidad`); aliases `operador`/`user` |
-| Usabilidad (superadmin) | Módulo **Observatorio**: quién entra, a qué módulo y gráficas en el tiempo |
+| Usabilidad (superadmin) | Módulo **Observatorio**: conectados ahora, ficha del día, filtros y gráficas de visitas reales |
 
 ```text
   ┌─────────────┐     sync      ┌──────────────────┐
@@ -62,7 +62,7 @@ Sistema web para el **inventario operativo de lenguas**: sincroniza desde SIRT/C
 | **Entrega de conformidad** | Acta PDF y manifiestos de destino |
 | **Decomisos** | Manuales + consulta SIRT |
 | **Gestión de usuarios** | Solo **super_admin** |
-| **Observatorio** | Solo **super_admin** · usabilidad y gráficas |
+| **Observatorio** | Solo **super_admin** · conectados, recorrido del día y usabilidad |
 
 La matriz rol → módulo vive en [`config/modulos_por_rol.php`](config/modulos_por_rol.php).  
 Guía de roles (incl. **supervisor** y «Destinos y etiquetas»): **[docs/roles-y-modulos.md](docs/roles-y-modulos.md)**.
@@ -176,7 +176,8 @@ Detalle operativo: **[docs/sincronizacion-inventario.md](docs/sincronizacion-inv
   Ver más en [`.env.example`](.env.example).
 
 ### Observatorio
-- Registra entradas a módulos (con throttle) y muestra KPIs, heatmap, top usuarios, feed y **gráficas en el tiempo**.
+- Registra entradas a módulos (con throttle) y muestra conectados ahora (sesión + último módulo/IP), ficha del día al hacer clic en un usuario, filtros por usuario/rol y KPIs/heatmap/ranking de **visitas reales** (los refrescos automáticos van aparte).
+- Guía: [docs/observatorio.md](docs/observatorio.md).
 
 ---
 
@@ -207,6 +208,7 @@ docs/
   inventario/deploy-server-205.md
   inventario/filtro-id-producto-server.md
   inventario/nginx-query-string.md
+  observatorio.md
   inventario/reiniciar-desde-excel.md
   inventario/depurar-vencidos.md
   inventario/importar-excel-adicionales.md

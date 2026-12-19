@@ -170,7 +170,7 @@ Aplicativo web para gestionar el **inventario local de lenguas**, el **despacho 
 | **Entrega de conformidad** | Seguimiento de alistamientos, despachos, PDF/manifiestos, **importación Excel** para armar el checklist del logístico |
 | **Decomisos** | Consulta SIRT + registro manual (según rol) y Excel |
 | **Gestión de usuarios** | Alta/edición, activar/inactivar, reset de clave, módulos adicionales |
-| **Observatorio** | Indicadores de uso (solo super administración) |
+| **Observatorio** | Conectados ahora, ficha del día, filtros y usabilidad (solo super administración). Doc: `docs/observatorio.md` |
 
 #### Procesos operativos habituales
 
@@ -181,7 +181,7 @@ Aplicativo web para gestionar el **inventario local de lenguas**, el **despacho 
 5. **Calidad / roles autorizados** registran decomisos manuales cuando corresponde.
 6. **Planillaje / admin** ajustan destinos y etiquetas cuando el proceso de negocio lo requiere.
 
-Documentación detallada adicional: `docs/entrega-importar-excel.md`, `docs/entrega-conformidad.md`, `docs/roles-y-modulos.md`, `docs/sincronizacion-inventario.md`, `docs/historial-lenguas.md`, `docs/destinos-y-etiquetas.md`, `docs/manual-usuario-planillaje.md`.
+Documentación detallada adicional: `docs/entrega-importar-excel.md`, `docs/entrega-conformidad.md`, `docs/roles-y-modulos.md`, `docs/sincronizacion-inventario.md`, `docs/historial-lenguas.md`, `docs/destinos-y-etiquetas.md`, `docs/observatorio.md`, `docs/manual-usuario-planillaje.md`.
 
 ### 2.2 Manual de usuario por roles
 
@@ -284,7 +284,7 @@ El sistema se encuentra **en operación y funcionando**, a la espera de **nuevos
 |---------|------------------------|
 | Menú / perfil | `/menu`, `/mi-perfil`, `/cambiar-contrasena` |
 | Usuarios | `/gestion-de-usuarios` (+ CRUD, activar, reset) |
-| Dashboard / observatorio | `/dashboard`, `/observatorio` |
+| Dashboard / observatorio | `/dashboard`, `/observatorio`, `/observatorio/conectados` |
 | Inventario | `/inventario-de-lenguas`, Excel, importar-hoy, devoluciones |
 | Destinos | `/cambios-de-destinos` (+ patch / masivos) |
 | Ingresos | `/ingresos-de-lenguas` |

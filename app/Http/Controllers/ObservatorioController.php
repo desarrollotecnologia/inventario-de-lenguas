@@ -4,8 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Modulo;
 use App\Models\ModuloAcceso;
+use App\Models\User;
 use App\Services\ModulosMatrizSynchronizer;
+use App\Support\FechaHoraLocalUi;
+use App\Support\ObservatorioActividad;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -19,7 +24,7 @@ class ObservatorioController extends Controller
             $periodo = 'hoy';
         }
 
-        $tz = \App\Support\FechaHoraLocalUi::timezoneOperacion();
+        $tz = FechaHoraLocalUi::timezoneOperacion();
         $ahora = Carbon::now($tz);
         [$inicio, $fin, $periodoEtiqueta] = $this->rangoPeriodo($periodo, $ahora);
         // created_at se guarda sin zona, con el reloj de APP_TIMEZONE (UTC en el server 205;
@@ -30,17 +35,32 @@ class ObservatorioController extends Controller
         $inicio = $inicio->copy()->timezone($tzDb);
         $fin = $fin->copy()->timezone($tzDb);
 
-        $base = ModuloAcceso::query()
-            ->where('created_at', '>=', $inicio)
-            ->where('created_at', '<=', $fin);
+        $filtroModulo = substr($request->string('modulo')->trim()->toString(), 0, 64);
+        $filtroUsuario = max(0, (int) $request->query('usuario', 0));
+        $filtroRol = substr($request->string('rol')->trim()->toString(), 0, 32);
+        $rolesAsignables = $this->rolesAsignables();
+        if ($filtroRol !== '' && ! array_key_exists($filtroRol, $rolesAsignables) && ! in_array($filtroRol, ['operador', 'user'], true)) {
+            $filtroRol = '';
+        }
+        $verRefrescos = $request->boolean('refrescos');
+
+        $nombresModulo = $this->mapaNombresModulo();
+        $conectados = ObservatorioActividad::conectados($nombresModulo, $tz);
+        $enLineaAhora = count(array_filter($conectados, static fn (array $c): bool => $c['estado'] === 'en_linea'));
+        $sesionesAbiertas = count($conectados);
+
+        $baseTodos = $this->consultaPeriodo($inicio, $fin, $filtroUsuario, $filtroRol);
+        $base = ObservatorioActividad::soloVisitas(clone $baseTodos);
 
         $totalEntradas = (clone $base)->count();
+        $totalRefrescos = (clone $baseTodos)->count() - $totalEntradas;
         $usuariosDistintos = (int) (clone $base)->selectRaw('COUNT(DISTINCT user_id) as c')->value('c');
         $modulosTocados = (int) (clone $base)->selectRaw('COUNT(DISTINCT modulo_clave) as c')->value('c');
 
         $recientesDesde = $ahora->copy()->subMinutes(30)->timezone($tzDb);
-        $activosRecientes = (int) ModuloAcceso::query()
-            ->where('created_at', '>=', $recientesDesde)
+        $activosRecientes = (int) ObservatorioActividad::soloVisitas(
+            $this->consultaPeriodo($recientesDesde, $ahora->copy()->timezone($tzDb), $filtroUsuario, $filtroRol)
+        )
             ->selectRaw('COUNT(DISTINCT user_id) as c')
             ->value('c');
 
@@ -50,8 +70,6 @@ class ObservatorioController extends Controller
             ->orderByDesc('total')
             ->orderBy('modulo_clave')
             ->first();
-
-        $nombresModulo = $this->mapaNombresModulo();
 
         $heatmap = (clone $base)
             ->select('modulo_clave', DB::raw('COUNT(*) as total'))
@@ -73,11 +91,8 @@ class ObservatorioController extends Controller
 
         $maxHeat = max(1, collect($heatmap)->max('total') ?: 1);
 
-        $filtroModulo = substr($request->string('modulo')->trim()->toString(), 0, 64);
-        $feedQuery = ModuloAcceso::query()
+        $feedQuery = ($verRefrescos ? clone $baseTodos : clone $base)
             ->with('user:id,name,username,role')
-            ->where('created_at', '>=', $inicio)
-            ->where('created_at', '<=', $fin)
             ->when($filtroModulo !== '', fn ($q) => $q->where('modulo_clave', $filtroModulo))
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -85,16 +100,20 @@ class ObservatorioController extends Controller
 
         $feed = $feedQuery->get()->map(function (ModuloAcceso $a) use ($nombresModulo, $tz): array {
             $clave = (string) $a->modulo_clave;
+            $rol = $a->role ?: ($a->user?->role ?: '');
 
             return [
                 'id' => $a->id,
+                'user_id' => (int) $a->user_id,
                 'usuario' => $a->user?->name ?: ($a->user?->username ?: 'Usuario #'.$a->user_id),
                 'username' => $a->user?->username,
-                'role' => $a->role ?: ($a->user?->role ?: '—'),
-                'role_label' => $this->etiquetaRol($a->role ?: ($a->user?->role ?: '')),
+                'role' => $rol !== '' ? $rol : '—',
+                'role_label' => ObservatorioActividad::etiquetaRol($rol),
                 'modulo_clave' => $clave,
                 'modulo' => $nombresModulo[$clave] ?? $clave,
                 'ruta' => $a->ruta,
+                'ip' => (string) ($a->ip ?? ''),
+                'es_refresco' => ObservatorioActividad::esRefrescoAutomatico($a->ruta),
                 'hora' => $a->created_at?->timezone($tz)->format('d/m H:i:s') ?? '—',
                 'fecha_key' => $a->created_at?->timezone($tz)->format('Y-m-d') ?? '',
             ];
@@ -108,7 +127,7 @@ class ObservatorioController extends Controller
             ->get();
 
         $userIds = $topUsuarios->pluck('user_id')->all();
-        $users = \App\Models\User::query()
+        $users = User::query()
             ->whereIn('id', $userIds)
             ->get(['id', 'name', 'username', 'role'])
             ->keyBy('id');
@@ -117,9 +136,10 @@ class ObservatorioController extends Controller
             $u = $users->get((int) $row->user_id);
 
             return [
+                'user_id' => (int) $row->user_id,
                 'nombre' => $u?->name ?: ($u?->username ?: 'Usuario #'.$row->user_id),
                 'username' => $u?->username,
-                'role_label' => $this->etiquetaRol($u?->role ?: ''),
+                'role_label' => ObservatorioActividad::etiquetaRol($u?->role ?: ''),
                 'total' => (int) $row->total,
             ];
         })->values()->all();
@@ -132,19 +152,35 @@ class ObservatorioController extends Controller
             $fin,
             $tz,
             $filtroModulo !== '' ? $filtroModulo : null,
+            $filtroUsuario,
+            $filtroRol,
         );
         $maxSerieEntradas = max(1, collect($serieTemporal)->max('entradas') ?: 1);
         $maxSerieUsuarios = max(1, collect($serieTemporal)->max('usuarios') ?: 1);
         $pico = collect($serieTemporal)->sortByDesc('entradas')->first();
 
+        $usuariosFiltro = $this->usuariosParaFiltro($inicio, $fin, $conectados, $filtroUsuario);
+        $ficha = $filtroUsuario > 0
+            ? ObservatorioActividad::fichaUsuario($filtroUsuario, $nombresModulo, $tz, $tzDb)
+            : null;
+
         return view('observatorio', [
             'periodo' => $periodo,
             'periodoEtiqueta' => $periodoEtiqueta,
             'filtroModulo' => $filtroModulo,
+            'filtroUsuario' => $filtroUsuario,
+            'filtroRol' => $filtroRol,
+            'verRefrescos' => $verRefrescos,
+            'rolesAsignables' => $rolesAsignables,
+            'usuariosFiltro' => $usuariosFiltro,
+            'conectados' => $conectados,
+            'enLineaAhora' => $enLineaAhora,
+            'sesionesAbiertas' => $sesionesAbiertas,
             'activosRecientes' => $activosRecientes,
             'modulosTocados' => $modulosTocados,
             'usuariosDistintos' => $usuariosDistintos,
             'totalEntradas' => $totalEntradas,
+            'totalRefrescos' => max(0, $totalRefrescos),
             'topModuloNombre' => $topModulo
                 ? ($nombresModulo[(string) $topModulo->modulo_clave] ?? (string) $topModulo->modulo_clave)
                 : '—',
@@ -161,7 +197,39 @@ class ObservatorioController extends Controller
             'serieGranularidad' => $periodo === 'hoy' ? 'hora' : 'dia',
             'picoEtiqueta' => is_array($pico) ? (string) ($pico['etiqueta'] ?? '—') : '—',
             'picoEntradas' => is_array($pico) ? (int) ($pico['entradas'] ?? 0) : 0,
+            'ficha' => $ficha,
+            'conectadosUrl' => route('observatorio.conectados'),
         ]);
+    }
+
+    public function conectados(): JsonResponse
+    {
+        $tz = FechaHoraLocalUi::timezoneOperacion();
+        $filas = ObservatorioActividad::conectados($this->mapaNombresModulo(), $tz);
+
+        return response()->json([
+            'en_linea' => count(array_filter($filas, static fn (array $c): bool => $c['estado'] === 'en_linea')),
+            'sesiones_abiertas' => count($filas),
+            'actualizado' => Carbon::now($tz)->format('H:i:s'),
+            'usuarios' => $filas,
+        ]);
+    }
+
+    /**
+     * @return Builder<ModuloAcceso>
+     */
+    private function consultaPeriodo(Carbon $inicio, Carbon $fin, int $filtroUsuario, string $filtroRol): Builder
+    {
+        return ModuloAcceso::query()
+            ->where('created_at', '>=', $inicio)
+            ->where('created_at', '<=', $fin)
+            ->when($filtroUsuario > 0, fn ($q) => $q->where('user_id', $filtroUsuario))
+            ->when($filtroRol !== '', function ($q) use ($filtroRol): void {
+                $q->where(function ($w) use ($filtroRol): void {
+                    $w->where('role', $filtroRol)
+                        ->orWhereHas('user', fn ($u) => $u->where('role', $filtroRol));
+                });
+            });
     }
 
     /**
@@ -175,10 +243,12 @@ class ObservatorioController extends Controller
         Carbon $fin,
         string $tz,
         ?string $filtroModulo,
+        int $filtroUsuario,
+        string $filtroRol,
     ): array {
-        $accesos = ModuloAcceso::query()
-            ->where('created_at', '>=', $inicio)
-            ->where('created_at', '<=', $fin)
+        $accesos = ObservatorioActividad::soloVisitas(
+            $this->consultaPeriodo($inicio, $fin, $filtroUsuario, $filtroRol)
+        )
             ->when($filtroModulo !== null && $filtroModulo !== '', fn ($q) => $q->where('modulo_clave', $filtroModulo))
             ->get(['created_at', 'user_id']);
 
@@ -296,18 +366,52 @@ class ObservatorioController extends Controller
         return $map;
     }
 
-    private function etiquetaRol(string $role): string
+    /**
+     * @return array<string, string>
+     */
+    private function rolesAsignables(): array
     {
-        if ($role === '') {
-            return '—';
-        }
-
-        /** @var array<string, string>|null $asignables */
         $asignables = config('modulos_por_rol.asignables');
-        if (is_array($asignables) && isset($asignables[$role])) {
-            return (string) $asignables[$role];
+
+        return is_array($asignables) ? $asignables : [];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $conectados
+     * @return list<array{id: int, nombre: string}>
+     */
+    private function usuariosParaFiltro(Carbon $inicio, Carbon $fin, array $conectados, int $filtroUsuario): array
+    {
+        $ids = ModuloAcceso::query()
+            ->where('created_at', '>=', $inicio)
+            ->where('created_at', '<=', $fin)
+            ->distinct()
+            ->pluck('user_id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+
+        foreach ($conectados as $fila) {
+            $ids[] = (int) $fila['user_id'];
+        }
+        if ($filtroUsuario > 0) {
+            $ids[] = $filtroUsuario;
+        }
+        $ids = array_values(array_unique(array_filter($ids)));
+        if ($ids === []) {
+            return [];
         }
 
-        return $role;
+        return User::query()
+            ->whereIn('id', $ids)
+            ->orderBy('name')
+            ->get(['id', 'name', 'username'])
+            ->map(static function (User $u): array {
+                return [
+                    'id' => (int) $u->id,
+                    'nombre' => $u->name ?: ($u->username ?: 'Usuario #'.$u->id),
+                ];
+            })
+            ->values()
+            ->all();
     }
 }

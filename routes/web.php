@@ -86,6 +86,8 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('module:observatorio')->group(function () {
         Route::get('/observatorio', ObservatorioController::class)->name('observatorio');
+        Route::get('/observatorio/conectados', [ObservatorioController::class, 'conectados'])
+            ->name('observatorio.conectados');
     });
 
     Route::middleware('module:inventario')->group(function () {

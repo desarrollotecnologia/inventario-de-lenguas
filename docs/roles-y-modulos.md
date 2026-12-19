@@ -43,7 +43,7 @@ Además del rol, en **Gestión de usuarios → Editar** se pueden marcar **módu
 | `entrega` | 📄 | Entrega de conformidad | PDF / manifiestos |
 | `decomisos` | 🚫 | Decomisos | Algunos roles solo lectura (`decomisos_solo_lectura`) |
 | `gestion_usuarios` | 👥 | Gestión de usuarios | Solo `super_admin` |
-| `observatorio` | 🔭 | Observatorio | Solo `super_admin` |
+| `observatorio` | 🔭 | Observatorio | Solo `super_admin`. Presencia, ficha del día y usabilidad. Doc: `docs/observatorio.md`. |
 
 Los emojis del menú se definen en `config/modulos_por_rol.php` → `emojis` (solo presentación; no van a BD). Tras cambiarlos: `php artisan config:clear` y `view:clear`.
 

@@ -81,7 +81,8 @@ php artisan inventario:sync-lenguas  # rellena plan de faena y programación del
 | Despacho de lenguas | El checklist se ordena por **Código** y el encabezado alterna ↑/↓. Columna **Programación** (chip MxM/MxJ…). Solo front/controladores; `view:clear`. |
 | Entrega de conformidad — códigos en orden | El PDF del acta lista **Código** en orden natural (despacho cerrado e importación Excel previa). Solo controlador; no requiere migrate. Verificar abriendo el PDF de un despacho. Doc: `docs/entrega-conformidad.md`. |
 | Entrega de conformidad — buscar despachos | Barra **Buscar despachos**: al escribir lista N°, placa, conductor, operador, usuario, fecha o código. `view:clear`. No requiere migrate. Doc: `docs/entrega-conformidad.md`. |
-| Verificar | Inventario: columnas Plan faena y Programación con datos; ejemplo `2612-03076` → `MxM` si su fecha programada cae en martes. |
+| Observatorio — presencia y visitas reales | Conectados ahora (sesión, módulo, IP), ficha del día, filtros usuario/rol y ranking sin refrescos automáticos. `view:clear` + `route:clear`. No requiere migrate. Requiere `SESSION_DRIVER=database`. Doc: `docs/observatorio.md`. |
+| Verificar | Inventario: columnas Plan faena y Programación con datos; ejemplo `2612-03076` → `MxM` si su fecha programada cae en martes. Observatorio: el superadmin actual sale en **Conectados ahora**. |
 
 Doc: `docs/sincronizacion-inventario.md` · `docs/destinos-y-etiquetas.md` · `docs/entrega-conformidad.md`
 
@@ -177,7 +178,8 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - KPI **Devoluciones** (visible solo si hay stock) + paneles propietarios por vencer/vencidas.
 - Gráficas **lollipop** (despachos 7 días, ingresos 5 días, usabilidad Observatorio).
 - Enlace contextual **← Volver** / **← Dashboard** en módulos clave.
-- Doc: `docs/inventario/dashboard.md`
+- Observatorio: **Conectados ahora**, ficha del día, filtros usuario/rol; ranking/heatmap sin avisos ni `*-estado`. Tras pull: `view:clear` y `route:clear`. `SESSION_DRIVER=database`.
+- Doc: `docs/inventario/dashboard.md` · `docs/observatorio.md`
 
 ### Decomisos
 
@@ -211,6 +213,14 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 - Barra **Buscar despachos**: filtra el listado al escribir (N°, placa, conductor, operador, código, fecha). Tras pull: `php artisan view:clear`.
 - Doc: `docs/entrega-conformidad.md`
 
+### Observatorio
+
+- Tabla **Conectados ahora** (En línea / Inactivo, módulo, IP, equipo). JSON `/observatorio/conectados`.
+- Clic en usuario → recorrido de hoy.
+- Filtros por usuario y rol; checkbox para ver refrescos automáticos.
+- Tras pull: `php artisan view:clear` y `route:clear` (no requiere migrate).
+- Doc: `docs/observatorio.md`
+
 ### Otros
 
 - Checklist operativo completo: `docs/inventario/checklist-server.md`
@@ -229,7 +239,7 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 4. **Menú** → avatar → **WorkColbeef**; bienvenida también muestra el botón
 5. **Gestión de usuarios** → extras de módulos on/off
 6. **Dashboard** → gráficas lollipop despachos/ingresos; KPI Devoluciones si hay stock
-7. **Inventario** / **Decomisos** / **Entrega** (alistamiento no deja fila fantasma al salir)
+7. **Inventario** / **Decomisos** / **Entrega** (alistamiento no deja fila fantasma al salir) / **Observatorio** (conectados ahora + ficha del día)
    - Inventario: columnas **Plan faena** y **Programación** con datos tras `inventario:sync-lenguas`; select Programación filtra; Excel con ambas columnas.
    - Destinos y etiquetas: mismas columnas (solo etiqueta, sin fecha).
    - Despacho de lenguas (checklist): filas ordenadas por Código; clic en el encabezado invierte el orden.
