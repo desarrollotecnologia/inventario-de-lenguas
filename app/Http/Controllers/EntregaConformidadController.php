@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -24,11 +25,12 @@ class EntregaConformidadController extends Controller
     public function index(Request $request): View
     {
         $viendoTodos = $request->boolean('todos');
+        $busqueda = $this->busquedaDesdeRequest($request);
         $tz = (string) config('app.timezone', 'UTC');
         $inicioMes = Carbon::now($tz)->startOfMonth();
-        $despachos = $this->despachosBaseQuery($viendoTodos)->paginate(25)->withQueryString();
-        $alistamientos = DespachoAlistamientoEstado::active();
-        $importaciones = $this->importacionesPendientesVivas();
+        $despachos = $this->despachosBaseQuery($viendoTodos, $busqueda)->paginate(25)->withQueryString();
+        $alistamientos = $this->filtrarAlistamientos(DespachoAlistamientoEstado::active(), $busqueda);
+        $importaciones = $this->filtrarImportaciones($this->importacionesPendientesVivas(), $busqueda);
 
         $abrirImportacionId = (int) $request->query('importacion', 0);
         $abrirImportacion = null;
@@ -44,6 +46,7 @@ class EntregaConformidadController extends Controller
             'importaciones' => $importaciones,
             'abrirImportacion' => $abrirImportacion,
             'viendoTodos' => $viendoTodos,
+            'busqueda' => $busqueda,
             'mesEtiqueta' => $inicioMes->copy()->locale('es')->translatedFormat('F Y'),
         ]);
     }
@@ -51,10 +54,11 @@ class EntregaConformidadController extends Controller
     public function despachosEstado(Request $request): JsonResponse
     {
         $viendoTodos = $request->boolean('todos');
+        $busqueda = $this->busquedaDesdeRequest($request);
         $page = max(1, (int) $request->query('page', 1));
         $tz = (string) config('app.timezone', 'UTC');
 
-        $despachos = $this->despachosBaseQuery($viendoTodos)
+        $despachos = $this->despachosBaseQuery($viendoTodos, $busqueda)
             ->paginate(25, ['*'], 'page', $page)
             ->withQueryString();
 
@@ -86,10 +90,11 @@ class EntregaConformidadController extends Controller
     }
 
     /** JSON para refrescar en vivo las filas de importación Excel (evita fantasmas Pendiente). */
-    public function importacionesEstado(): JsonResponse
+    public function importacionesEstado(Request $request): JsonResponse
     {
         $tz = (string) config('app.timezone', 'UTC');
-        $rows = $this->importacionesPendientesVivas()->map(static function (DespachoImportacion $imp) use ($tz): array {
+        $busqueda = $this->busquedaDesdeRequest($request);
+        $rows = $this->filtrarImportaciones($this->importacionesPendientesVivas(), $busqueda)->map(static function (DespachoImportacion $imp) use ($tz): array {
             $operador = DespachoOperadorPlaca::operadorPorPlaca((string) ($imp->placa ?? ''));
 
             return [
@@ -119,9 +124,10 @@ class EntregaConformidadController extends Controller
         ]);
     }
 
-    public function alistamientosEstado(): JsonResponse
+    public function alistamientosEstado(Request $request): JsonResponse
     {
         $tz = (string) config('app.timezone', 'UTC');
+        $busqueda = $this->busquedaDesdeRequest($request);
         $rows = array_map(static function (array $a) use ($tz): array {
             $openedAt = (string) ($a['opened_at'] ?? '');
             $sinAvance = empty($a['activity_at']) || ((int) ($a['activity_count'] ?? 0) <= 0);
@@ -146,7 +152,7 @@ class EntregaConformidadController extends Controller
                 'lenguas_alistadas' => $alistadas,
                 'lenguas_text' => $alistadas.'/'.$total,
             ];
-        }, DespachoAlistamientoEstado::active());
+        }, $this->filtrarAlistamientos(DespachoAlistamientoEstado::active(), $busqueda));
 
         return response()->json([
             'ok' => true,
@@ -519,7 +525,7 @@ class EntregaConformidadController extends Controller
         return null;
     }
 
-    private function despachosBaseQuery(bool $viendoTodos)
+    private function despachosBaseQuery(bool $viendoTodos, string $busqueda = '')
     {
         $tz = (string) config('app.timezone', 'UTC');
         $inicioMes = Carbon::now($tz)->startOfMonth();
@@ -535,6 +541,187 @@ class EntregaConformidadController extends Controller
             $query->whereBetween('realizado_at', [$inicioMes, $finMes]);
         }
 
+        $this->aplicarBusquedaDespachos($query, $busqueda);
+
         return $query;
+    }
+
+    private function busquedaDesdeRequest(Request $request): string
+    {
+        return mb_substr(trim((string) $request->query('q', '')), 0, 80);
+    }
+
+    private function likeContains(string $q): string
+    {
+        return '%'.addcslashes($q, '%_\\').'%';
+    }
+
+    private function likeOperator(): string
+    {
+        return DB::getDriverName() === 'pgsql' ? 'ilike' : 'like';
+    }
+
+    private function placaNormalizada(string $valor): string
+    {
+        return strtoupper(preg_replace('/[\s\-]+/', '', trim($valor)) ?? '');
+    }
+
+    /** @param  \Illuminate\Database\Eloquent\Builder<\App\Models\Despacho>  $query */
+    private function aplicarBusquedaDespachos($query, string $busqueda): void
+    {
+        if ($busqueda === '') {
+            return;
+        }
+
+        $op = $this->likeOperator();
+        $like = $this->likeContains($busqueda);
+        $placaNeedle = $this->placaNormalizada($busqueda);
+        $placasOperador = $this->placasDeOperadorQueCoincide($busqueda);
+
+        $query->where(function ($w) use ($op, $like, $busqueda, $placaNeedle, $placasOperador): void {
+            $w->where('placa', $op, $like)
+                ->orWhere('conductor', $op, $like)
+                ->orWhere('empresa', $op, $like)
+                ->orWhereHas('user', static function ($u) use ($op, $like): void {
+                    $u->where('name', $op, $like);
+                })
+                ->orWhereHas('ingresos', static function ($ing) use ($op, $like): void {
+                    $ing->where('id_producto', $op, $like);
+                });
+
+            if ($placaNeedle !== '') {
+                $w->orWhereRaw(
+                    "UPPER(REPLACE(REPLACE(COALESCE(placa, ''), ' ', ''), '-', '')) LIKE ?",
+                    ['%'.$placaNeedle.'%']
+                );
+            }
+
+            if (DB::getDriverName() === 'pgsql') {
+                $w->orWhereRaw("to_char(realizado_at, 'DD/MM/YYYY HH24:MI') ILIKE ?", [$like]);
+            } else {
+                $w->orWhere('realizado_at', 'like', $like);
+            }
+
+            if ($placasOperador !== []) {
+                $placeholders = implode(',', array_fill(0, count($placasOperador), '?'));
+                $w->orWhereRaw(
+                    "UPPER(REPLACE(REPLACE(COALESCE(placa, ''), ' ', ''), '-', '')) IN ({$placeholders})",
+                    $placasOperador
+                );
+            }
+
+            if (preg_match('/^\d{1,6}$/', $busqueda) === 1) {
+                $numero = (int) $busqueda;
+                if ($numero > 0) {
+                    $id = (int) Despacho::query()->orderBy('id')->offset($numero - 1)->limit(1)->value('id');
+                    if ($id > 0) {
+                        $w->orWhere('id', $id);
+                    }
+                }
+            }
+        });
+    }
+
+    /** @return list<string> */
+    private function placasDeOperadorQueCoincide(string $busqueda): array
+    {
+        $placas = [];
+        foreach (DespachoOperadorPlaca::filasParaDespacho() as $fila) {
+            $operador = (string) ($fila['operador'] ?? '');
+            if ($operador === '' || mb_stripos($operador, $busqueda) === false) {
+                continue;
+            }
+            $placa = $this->placaNormalizada((string) ($fila['placa'] ?? ''));
+            if ($placa !== '') {
+                $placas[$placa] = $placa;
+            }
+        }
+
+        return array_values($placas);
+    }
+
+    /**
+     * @param  Collection<int, DespachoImportacion>  $importaciones
+     * @return Collection<int, DespachoImportacion>
+     */
+    private function filtrarImportaciones(Collection $importaciones, string $busqueda): Collection
+    {
+        if ($busqueda === '') {
+            return $importaciones;
+        }
+
+        return $importaciones
+            ->filter(fn (DespachoImportacion $imp): bool => $this->importacionCoincide($imp, $busqueda))
+            ->values();
+    }
+
+    private function importacionCoincide(DespachoImportacion $imp, string $busqueda): bool
+    {
+        $operador = DespachoOperadorPlaca::operadorPorPlaca((string) ($imp->placa ?? ''));
+        $textos = [
+            (string) $imp->numeroConsecutivo(),
+            (string) ($imp->placa ?? ''),
+            $this->placaNormalizada((string) ($imp->placa ?? '')),
+            (string) ($imp->conductor ?? ''),
+            $operador,
+            (string) ($imp->destino_general ?? ''),
+            (string) ($imp->archivo_original ?? ''),
+            (string) ($imp->user?->name ?? ''),
+            $imp->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '',
+        ];
+
+        foreach ($imp->codigos as $codigoRow) {
+            $textos[] = (string) ($codigoRow->codigo_excel ?? '');
+            $textos[] = (string) ($codigoRow->codigo_original ?? '');
+        }
+
+        return $this->algunTextoCoincide($textos, $busqueda);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $alistamientos
+     * @return list<array<string, mixed>>
+     */
+    private function filtrarAlistamientos(array $alistamientos, string $busqueda): array
+    {
+        if ($busqueda === '') {
+            return $alistamientos;
+        }
+
+        return array_values(array_filter(
+            $alistamientos,
+            function (array $a) use ($busqueda): bool {
+                return $this->algunTextoCoincide([
+                    (string) ($a['placa'] ?? ''),
+                    $this->placaNormalizada((string) ($a['placa'] ?? '')),
+                    (string) ($a['conductor'] ?? ''),
+                    (string) ($a['empresa'] ?? ''),
+                    (string) ($a['user_name'] ?? ''),
+                    (string) ($a['opened_at'] ?? ''),
+                ], $busqueda);
+            }
+        ));
+    }
+
+    /** @param  list<string>  $textos */
+    private function algunTextoCoincide(array $textos, string $busqueda): bool
+    {
+        $needle = mb_strtolower($busqueda);
+        $placaNeedle = $this->placaNormalizada($busqueda);
+
+        foreach ($textos as $texto) {
+            $valor = (string) $texto;
+            if ($valor !== '' && mb_stripos($valor, $busqueda) !== false) {
+                return true;
+            }
+            if ($placaNeedle !== '' && str_contains($this->placaNormalizada($valor), $placaNeedle)) {
+                return true;
+            }
+            if ($needle !== '' && str_contains(mb_strtolower($valor), $needle)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

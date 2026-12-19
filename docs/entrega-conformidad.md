@@ -40,6 +40,13 @@ También: **Importar Excel** en la misma pantalla de Entrega (tarjeta con arrast
 - Cada fila nueva entra subrayada + chip `NUEVO` durante **10 minutos** desde `realizado_at`.
 - Se retira antes si abren/imprimen el documento (modal, PDF 📄 o llave 🔑).
 - Pasados 10 minutos desaparece sola aunque no la hayan abierto.
+- Barra **Buscar despachos**: al escribir, la tabla lista las coincidencias sin recargar la pantalla.
+  - Campos: N° de despacho, placa, conductor, operador logístico, usuario, fecha (`d/m/Y`) y código de lengua.
+  - También filtra importaciones Excel pendientes y alistamientos en curso.
+  - Conserva **Mes actual** / **Ver todos**. La URL queda como `?q=` (y `todos=1` si aplica).
+  - Si no hay coincidencias: «No hay despachos que coincidan con …».
+  - El PDF 📄 y la llave 🔑 siguen abriendo desde la fila filtrada.
+  - Endpoints de polling aceptan el mismo `q`: `despachos-estado`, `importaciones-estado`, `alistamientos-estado`.
 
 ### Documento de conformidad — códigos en orden
 
@@ -70,9 +77,9 @@ En despacho, el `confirm()` nativo del navegador fue reemplazado por modal inter
 ## Endpoints involucrados
 
 - `POST /despacho-de-lenguas/alistamiento-estado` (`despacho.alistamiento.estado`)
-- `GET /entrega-de-conformidad/alistamientos-estado` (`entrega.conformidad.alistamientos_estado`)
-- `GET /entrega-de-conformidad/despachos-estado` (`entrega.conformidad.despachos_estado`)
-- `GET /entrega-de-conformidad/importaciones-estado` (`entrega.conformidad.importaciones_estado`)
+- `GET /entrega-de-conformidad/alistamientos-estado` (`entrega.conformidad.alistamientos_estado`) — acepta `q`
+- `GET /entrega-de-conformidad/despachos-estado` (`entrega.conformidad.despachos_estado`) — acepta `q`, `todos` y `page`
+- `GET /entrega-de-conformidad/importaciones-estado` (`entrega.conformidad.importaciones_estado`) — acepta `q`
 - `POST /entrega-de-conformidad/importar-excel` (`entrega.importar_excel.store`)
 - `GET /despacho-de-lenguas/checklist-importacion/{id}` (`despacho.checklist_importacion`)
 - `GET /despacho-de-lenguas/importaciones-estado` (listado en selección de placas)

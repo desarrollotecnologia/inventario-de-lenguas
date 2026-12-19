@@ -95,6 +95,33 @@
                 gap: 0.45rem;
                 align-items: center;
             }
+            .listado-buscar {
+                margin: 0 0 1rem;
+            }
+            .listado-buscar label {
+                display: block;
+                margin: 0 0 0.35rem;
+                font-size: 0.78rem;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+            }
+            .listado-buscar input[type="search"] {
+                width: 100%;
+                font: inherit;
+                font-size: 0.95rem;
+                padding: 0.7rem 0.9rem;
+                border-radius: 0.75rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 40%, transparent);
+                background: rgba(0, 0, 0, 0.28);
+                color: var(--text);
+            }
+            .listado-buscar input[type="search"]::placeholder {
+                color: color-mix(in srgb, var(--text) 48%, transparent);
+            }
+            .listado-buscar input[type="search"]:focus {
+                outline: 2px solid color-mix(in srgb, var(--brand-green) 55%, transparent);
+                outline-offset: 1px;
+            }
             .btn-vista {
                 font-size: 0.82rem;
                 font-weight: 600;
@@ -245,6 +272,9 @@
                 flex-wrap: wrap;
                 align-items: center;
                 gap: 0.65rem 1rem;
+            }
+            .pagination-wrap[hidden] {
+                display: none;
             }
             .pagination-wrap a {
                 color: var(--brand-rose);
@@ -639,15 +669,19 @@
 
         <section class="sheet">
             <div class="listado-toolbar">
-                <p class="muted">
+                <p class="muted" id="listado-resumen">
                     @if ($viendoTodos)
                         Mostrando <strong>todos</strong> los despachos.
                     @else
                         Mostrando despachos de <strong>{{ $mesEtiqueta }}</strong>.
                     @endif
                     @if (! $despachos->isEmpty())
-                        · <strong>{{ $despachos->total() }}</strong> despacho(s). Página {{ $despachos->currentPage() }} de
-                        {{ $despachos->lastPage() }}.
+                        · <strong id="listado-despachos-total">{{ $despachos->total() }}</strong> despacho(s). Página
+                        <span id="listado-pagina-actual">{{ $despachos->currentPage() }}</span> de
+                        <span id="listado-pagina-total">{{ $despachos->lastPage() }}</span>.
+                    @endif
+                    @if ($busqueda !== '')
+                        · Búsqueda: <strong id="listado-busqueda-texto">{{ $busqueda }}</strong>.
                     @endif
                     <span id="importaciones-pendientes-meta"@if ($importaciones->isEmpty()) style="display:none;" @endif>
                         · <strong id="importaciones-pendientes-count">{{ $importaciones->count() }}</strong> importación(es) pendiente(s).
@@ -656,20 +690,40 @@
                 <div class="listado-actions">
                     <a
                         class="btn-vista {{ ! $viendoTodos ? 'is-active' : '' }}"
-                        href="{{ route('entrega.conformidad') }}"
+                        id="btn-mes-actual"
+                        href="{{ route('entrega.conformidad', array_filter(['q' => $busqueda !== '' ? $busqueda : null])) }}"
                         @if (! $viendoTodos) aria-current="page" @endif
                     >Mes actual</a>
                     <a
                         class="btn-vista {{ $viendoTodos ? 'is-active' : '' }}"
-                        href="{{ route('entrega.conformidad', ['todos' => 1]) }}"
+                        id="btn-ver-todos"
+                        href="{{ route('entrega.conformidad', array_filter(['todos' => 1, 'q' => $busqueda !== '' ? $busqueda : null])) }}"
                         @if ($viendoTodos) aria-current="page" @endif
                     >Ver todos</a>
                 </div>
             </div>
 
+            <form class="listado-buscar" method="get" action="{{ route('entrega.conformidad') }}" role="search" autocomplete="off">
+                @if ($viendoTodos)
+                    <input type="hidden" name="todos" value="1" />
+                @endif
+                <label for="despachos-buscar">Buscar despachos</label>
+                <input
+                    id="despachos-buscar"
+                    type="search"
+                    name="q"
+                    value="{{ $busqueda }}"
+                    maxlength="80"
+                    placeholder="N°, placa, conductor, operador, código o fecha"
+                    @if ($busqueda !== '') autofocus @endif
+                />
+            </form>
+
             @if ($despachos->isEmpty() && $importaciones->isEmpty() && empty($alistamientos))
-                <p class="muted">
-                    @if ($viendoTodos)
+                <p class="muted" id="despachos-sin-resultados">
+                    @if ($busqueda !== '')
+                        No hay despachos que coincidan con <strong>{{ $busqueda }}</strong>.
+                    @elseif ($viendoTodos)
                         No hay despachos registrados. Importe un Excel o espere un despacho finalizado.
                     @else
                         No hay despachos en {{ $mesEtiqueta }}. Use <strong>Ver todos</strong> o importe un Excel arriba.
@@ -891,21 +945,25 @@
                         </tbody>
                     </table>
                 </div>
-                @if ($despachos->hasPages())
-                    <nav class="pagination-wrap" aria-label="Paginación">
-                        @if ($despachos->onFirstPage())
-                            <span class="page-now" style="opacity: 0.45">← Anterior</span>
-                        @else
-                            <a href="{{ $despachos->previousPageUrl() }}">← Anterior</a>
-                        @endif
-                        <span class="page-now">Página {{ $despachos->currentPage() }} de {{ $despachos->lastPage() }}</span>
-                        @if ($despachos->hasMorePages())
-                            <a href="{{ $despachos->nextPageUrl() }}">Siguiente →</a>
-                        @else
-                            <span class="page-now" style="opacity: 0.45">Siguiente →</span>
-                        @endif
-                    </nav>
-                @endif
+                <p class="muted" id="despachos-sin-resultados" style="display:none; margin-top:0.75rem;"></p>
+                <nav
+                    class="pagination-wrap"
+                    id="despachos-pagination"
+                    aria-label="Paginación"
+                    @if (! $despachos->hasPages()) hidden @endif
+                >
+                    @if ($despachos->onFirstPage())
+                        <span class="page-now" style="opacity: 0.45">← Anterior</span>
+                    @else
+                        <a href="{{ $despachos->previousPageUrl() }}">← Anterior</a>
+                    @endif
+                    <span class="page-now">Página {{ $despachos->currentPage() }} de {{ $despachos->lastPage() }}</span>
+                    @if ($despachos->hasMorePages())
+                        <a href="{{ $despachos->nextPageUrl() }}">Siguiente →</a>
+                    @else
+                        <span class="page-now" style="opacity: 0.45">Siguiente →</span>
+                    @endif
+                </nav>
             @endif
         </section>
 
@@ -952,6 +1010,8 @@
                 window.entregaConformidadImportacionesEstadoUrl = @json(route('entrega.conformidad.importaciones_estado', [], false));
                 window.entregaConformidadTodosFlag = @json($viendoTodos ? 1 : 0);
                 window.entregaConformidadPage = @json((int) $despachos->currentPage());
+                window.entregaConformidadBusqueda = @json($busqueda);
+                window.entregaConformidadMesEtiqueta = @json($mesEtiqueta);
                 window.entregaDocAbrir = @json($abrirPayload);
             </script>
             <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" crossorigin="anonymous"></script>
@@ -1340,7 +1400,13 @@
                         });
                     }
                     function refresh() {
-                        fetch(url + '?_=' + Date.now(), {
+                        var u = new URL(String(url), window.location.href);
+                        u.searchParams.set('_', String(Date.now()));
+                        var q = String(window.entregaConformidadBusqueda || '').trim();
+                        if (q) {
+                            u.searchParams.set('q', q);
+                        }
+                        fetch(u.toString(), {
                             credentials: 'same-origin',
                             headers: {
                                 Accept: 'application/json',
@@ -1354,6 +1420,7 @@
                             })
                             .catch(function () {});
                     }
+                    window.entregaConformidadRefreshAlistamientos = refresh;
                     refresh();
                     window.setInterval(refresh, 7000);
                 })();
@@ -1364,9 +1431,116 @@
                     var url = window.entregaConformidadDespachosEstadoUrl || '';
                     var urlImp = window.entregaConformidadImportacionesEstadoUrl || '';
                     var todos = Number(window.entregaConformidadTodosFlag || 0) === 1 ? 1 : 0;
-                    var page = Number(window.entregaConformidadPage || 1);
-                    if (!tbody || !url || Number.isNaN(page) || page <= 0 || typeof fetch !== 'function') {
+                    if (!tbody || !url || typeof fetch !== 'function') {
                         return;
+                    }
+
+                    function paginaActual() {
+                        var page = Number(window.entregaConformidadPage || 1);
+                        return Number.isNaN(page) || page <= 0 ? 1 : page;
+                    }
+
+                    function busquedaActual() {
+                        var input = document.getElementById('despachos-buscar');
+                        if (input) {
+                            return String(input.value || '').trim();
+                        }
+                        return String(window.entregaConformidadBusqueda || '').trim();
+                    }
+
+                    function urlListado(page) {
+                        var u = new URL(window.location.href);
+                        u.searchParams.delete('_');
+                        if (todos === 1) {
+                            u.searchParams.set('todos', '1');
+                        } else {
+                            u.searchParams.delete('todos');
+                        }
+                        var q = busquedaActual();
+                        if (q) {
+                            u.searchParams.set('q', q);
+                        } else {
+                            u.searchParams.delete('q');
+                        }
+                        if (page > 1) {
+                            u.searchParams.set('page', String(page));
+                        } else {
+                            u.searchParams.delete('page');
+                        }
+                        return u.pathname + u.search;
+                    }
+
+                    function actualizarResumen(meta) {
+                        var resumen = document.getElementById('listado-resumen');
+                        if (!resumen || !meta) {
+                            return;
+                        }
+                        var total = Number(meta.total || 0);
+                        var current = Number(meta.current_page || 1);
+                        var last = Number(meta.last_page || 1);
+                        var q = busquedaActual();
+                        var html = todos === 1
+                            ? 'Mostrando <strong>todos</strong> los despachos.'
+                            : 'Mostrando despachos de <strong>' + String(window.entregaConformidadMesEtiqueta || '') + '</strong>.';
+                        if (total > 0) {
+                            html += ' · <strong id="listado-despachos-total">' + total + '</strong> despacho(s). Página ' +
+                                '<span id="listado-pagina-actual">' + current + '</span> de ' +
+                                '<span id="listado-pagina-total">' + last + '</span>.';
+                        }
+                        if (q) {
+                            html += ' · Búsqueda: <strong id="listado-busqueda-texto"></strong>.';
+                        }
+                        html += ' <span id="importaciones-pendientes-meta"' +
+                            ((latestImportRows && latestImportRows.length) ? '' : ' style="display:none;"') +
+                            '> · <strong id="importaciones-pendientes-count">' +
+                            String(latestImportRows ? latestImportRows.length : 0) +
+                            '</strong> importación(es) pendiente(s).</span>';
+                        resumen.innerHTML = html;
+                        var qEl = document.getElementById('listado-busqueda-texto');
+                        if (qEl) {
+                            qEl.textContent = q;
+                        }
+                    }
+
+                    function actualizarPaginacion(meta) {
+                        var nav = document.getElementById('despachos-pagination');
+                        if (!nav || !meta) {
+                            return;
+                        }
+                        var current = Number(meta.current_page || 1);
+                        var last = Number(meta.last_page || 1);
+                        if (last <= 1) {
+                            nav.hidden = true;
+                            nav.innerHTML = '';
+                            return;
+                        }
+                        nav.hidden = false;
+                        var prev = current <= 1
+                            ? '<span class="page-now" style="opacity: 0.45">← Anterior</span>'
+                            : '<a href="' + urlListado(current - 1) + '">← Anterior</a>';
+                        var next = current >= last
+                            ? '<span class="page-now" style="opacity: 0.45">Siguiente →</span>'
+                            : '<a href="' + urlListado(current + 1) + '">Siguiente →</a>';
+                        nav.innerHTML = prev +
+                            '<span class="page-now">Página ' + current + ' de ' + last + '</span>' +
+                            next;
+                    }
+
+                    function actualizarSinResultados() {
+                        var aviso = document.getElementById('despachos-sin-resultados');
+                        if (!aviso) {
+                            return;
+                        }
+                        var q = busquedaActual();
+                        var sinDespachos = !latestDespachoRows || latestDespachoRows.length === 0;
+                        var sinImports = !latestImportRows || latestImportRows.length === 0;
+                        if (q && sinDespachos && sinImports) {
+                            aviso.style.display = '';
+                            aviso.textContent = 'No hay despachos que coincidan con “' + q + '”.';
+                        } else {
+                            aviso.style.display = 'none';
+                            aviso.textContent = '';
+                        }
                     }
 
                     var knownIds = new Set();
@@ -1568,6 +1742,7 @@
                         });
                         despachos.forEach(appendDespachoRow);
                         updateImportMeta(imports.length);
+                        actualizarSinResultados();
                         saveSets();
                     }
 
@@ -1575,7 +1750,13 @@
                         var u = new URL(String(url), window.location.href);
                         u.searchParams.set('_', String(Date.now()));
                         u.searchParams.set('todos', String(todos));
-                        u.searchParams.set('page', String(page));
+                        u.searchParams.set('page', String(paginaActual()));
+                        var q = busquedaActual();
+                        if (q) {
+                            u.searchParams.set('q', q);
+                        } else {
+                            u.searchParams.delete('q');
+                        }
                         fetch(u.toString(), {
                             credentials: 'same-origin',
                             headers: {
@@ -1587,6 +1768,11 @@
                             .then(function (json) {
                                 if (!json || !json.ok) return;
                                 latestDespachoRows = json.rows || [];
+                                if (json.meta) {
+                                    window.entregaConformidadPage = Number(json.meta.current_page || 1);
+                                    actualizarResumen(json.meta);
+                                    actualizarPaginacion(json.meta);
+                                }
                                 rebuildTable();
                             })
                             .catch(function () {});
@@ -1598,7 +1784,13 @@
                             rebuildTable();
                             return;
                         }
-                        fetch(urlImp + (urlImp.indexOf('?') >= 0 ? '&' : '?') + '_=' + Date.now(), {
+                        var uImp = new URL(String(urlImp), window.location.href);
+                        uImp.searchParams.set('_', String(Date.now()));
+                        var qImp = busquedaActual();
+                        if (qImp) {
+                            uImp.searchParams.set('q', qImp);
+                        }
+                        fetch(uImp.toString(), {
                             credentials: 'same-origin',
                             headers: {
                                 Accept: 'application/json',
@@ -1614,6 +1806,8 @@
                             .catch(function () {});
                     }
 
+                    window.entregaConformidadRefreshDespachos = refreshDespachos;
+                    window.entregaConformidadRefreshImportaciones = refreshImportaciones;
                     refreshDespachos();
                     refreshImportaciones();
                     window.setInterval(refreshDespachos, 7000);
@@ -1627,6 +1821,72 @@
                 })();
             </script>
         @endif
+
+        <script>
+            (function () {
+                var input = document.getElementById('despachos-buscar');
+                var form = input ? input.form : null;
+                if (!input) {
+                    return;
+                }
+                var timer = null;
+
+                function aplicarBusqueda() {
+                    var q = String(input.value || '').trim();
+                    window.entregaConformidadBusqueda = q;
+                    window.entregaConformidadPage = 1;
+                    var u = new URL(window.location.href);
+                    if (q) {
+                        u.searchParams.set('q', q);
+                    } else {
+                        u.searchParams.delete('q');
+                    }
+                    u.searchParams.delete('page');
+                    window.history.replaceState({}, '', u.toString());
+
+                    var mes = document.getElementById('btn-mes-actual');
+                    var todosBtn = document.getElementById('btn-ver-todos');
+                    if (mes) {
+                        var mesUrl = new URL(mes.href, window.location.href);
+                        if (q) mesUrl.searchParams.set('q', q); else mesUrl.searchParams.delete('q');
+                        mesUrl.searchParams.delete('page');
+                        mes.href = mesUrl.pathname + mesUrl.search;
+                    }
+                    if (todosBtn) {
+                        var todosUrl = new URL(todosBtn.href, window.location.href);
+                        todosUrl.searchParams.set('todos', '1');
+                        if (q) todosUrl.searchParams.set('q', q); else todosUrl.searchParams.delete('q');
+                        todosUrl.searchParams.delete('page');
+                        todosBtn.href = todosUrl.pathname + todosUrl.search;
+                    }
+
+                    var live = typeof window.entregaConformidadRefreshDespachos === 'function';
+                    if (!live) {
+                        window.location.assign(u.toString());
+                        return;
+                    }
+                    window.entregaConformidadRefreshDespachos();
+                    if (typeof window.entregaConformidadRefreshImportaciones === 'function') {
+                        window.entregaConformidadRefreshImportaciones();
+                    }
+                    if (typeof window.entregaConformidadRefreshAlistamientos === 'function') {
+                        window.entregaConformidadRefreshAlistamientos();
+                    }
+                }
+
+                input.addEventListener('input', function () {
+                    window.clearTimeout(timer);
+                    timer = window.setTimeout(aplicarBusqueda, 280);
+                });
+                if (form) {
+                    form.addEventListener('submit', function (ev) {
+                        ev.preventDefault();
+                        window.clearTimeout(timer);
+                        aplicarBusqueda();
+                    });
+                }
+            })();
+        </script>
 
     </body>
 </html>
