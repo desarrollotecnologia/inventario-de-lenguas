@@ -17,7 +17,7 @@
 | Ver cruce (detalle) | Entrega | mismo | `GET /entrega-de-conformidad/importacion/{id}` (opcional) |
 | Abrir checklist | Despacho | logístico | `GET /despacho-de-lenguas/checklist-importacion/{id}` |
 | Cerrar despacho | Despacho | logístico | `POST /despacho-de-lenguas/finalizar-inventario` + `despacho_importacion_id` |
-| PDF / avisos | Entrega | auxiliar | igual que despachos cerrados actuales |
+| PDF / avisos | Entrega | auxiliar | igual que despachos cerrados actuales; el PDF lista **Código** en orden natural |
 
 ## Reglas de código (Excel)
 

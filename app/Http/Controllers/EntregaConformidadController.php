@@ -161,6 +161,7 @@ class EntregaConformidadController extends Controller
 
         $lineas = IngresoLenguaLocal::query()
             ->where('despacho_id', $despacho->id)
+            ->orderBy('id_producto')
             ->orderBy('id')
             ->get(['id_producto', 'destino', 'fecha_registro', 'hora_registro']);
 
@@ -495,7 +496,9 @@ class EntregaConformidadController extends Controller
             $lineas->push($row);
         }
 
-        return $lineas->values();
+        return $lineas
+            ->sortBy(static fn (IngresoLenguaLocal $r): string => (string) $r->id_producto, SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 
     private function logoInstitucionalDataUri(): ?string

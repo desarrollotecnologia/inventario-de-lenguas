@@ -41,6 +41,15 @@ También: **Importar Excel** en la misma pantalla de Entrega (tarjeta con arrast
 - Se retira antes si abren/imprimen el documento (modal, PDF 📄 o llave 🔑).
 - Pasados 10 minutos desaparece sola aunque no la hayan abierto.
 
+### Documento de conformidad — códigos en orden
+
+El PDF de **Entrega de conformidad** lista la columna **Código** en orden natural (`2612-07219`, `2612-07221`, …):
+
+- Despacho cerrado: `GET /entrega-de-conformidad/{despacho}/pdf` — lenguas del despacho ordenadas por `id_producto`.
+- Importación Excel previa (antes del cierre): `GET /entrega-de-conformidad/importacion/{importacion}/pdf` — mismas líneas de inventario, mismo orden.
+
+El acta conserva destino, fecha de beneficio y el resto del contenido, con las filas ordenadas por Código. Tras `git pull` en el server: `php artisan view:clear` (no requiere migrate).
+
 ### Checklist de despacho — orden por Código y Programación
 
 En **Despacho de lenguas** (checklist Colbeef o importación Excel, y lista manual):

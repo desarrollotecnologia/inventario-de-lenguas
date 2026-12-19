@@ -426,7 +426,7 @@ Guías: `docs/inventario/deploy-server-205.md`, `docs/inventario/PULL-EN-SERVER-
 |-----------|-----------|
 | `docs/roles-y-modulos.md` | Matriz de roles y extras |
 | `docs/entrega-importar-excel.md` | Flujo Excel → checklist |
-| `docs/entrega-conformidad.md` | Tiempo real Entrega / NUEVO |
+| `docs/entrega-conformidad.md` | Tiempo real Entrega / NUEVO / PDF con códigos en orden |
 | `docs/sincronizacion-inventario.md` | Sync y limpieza |
 | `docs/auth-reset-password.md` | Correo y reset |
 | `docs/SSO_WORKCOLBEEF.md` | SSO |

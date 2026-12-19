@@ -79,6 +79,7 @@ php artisan inventario:sync-lenguas  # rellena plan de faena y programación del
 | Filtro Programación en Destinos y etiquetas | Select junto a Propietario (misma lista que Inventario). Solo front/controlador; requiere `view:clear`. |
 | Botón «ir arriba» | Inventario: flecha verde fija abajo a la derecha al bajar >400 px; sube al inicio. Solo front; requiere `view:clear`. |
 | Despacho de lenguas | El checklist se ordena por **Código** y el encabezado alterna ↑/↓. Columna **Programación** (chip MxM/MxJ…). Solo front/controladores; `view:clear`. |
+| Entrega de conformidad — códigos en orden | El PDF del acta lista **Código** en orden natural (despacho cerrado e importación Excel previa). Solo controlador; no requiere migrate. Verificar abriendo el PDF de un despacho. Doc: `docs/entrega-conformidad.md`. |
 | Verificar | Inventario: columnas Plan faena y Programación con datos; ejemplo `2612-03076` → `MxM` si su fecha programada cae en martes. |
 
 Doc: `docs/sincronizacion-inventario.md` · `docs/destinos-y-etiquetas.md` · `docs/entrega-conformidad.md`
@@ -205,6 +206,7 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 
 - Fix filas fantasma «Alistando (sin avance)» vacías tras salir del checklist: `close` fiable (`pagehide` + `sendBeacon`); heartbeat ya no recrea sesión cerrada; limpieza si no hay heartbeat ~2 min.
 - Tras pull: `php artisan view:clear` (no requiere migrate).
+- PDF del acta: columna **Código** en orden natural (despacho cerrado e importación Excel).
 - Doc: `docs/entrega-conformidad.md`
 
 ### Otros
