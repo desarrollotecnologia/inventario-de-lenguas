@@ -9,6 +9,7 @@ use App\Models\DespachoImportacion;
 use App\Services\Despacho\DespachoParteProductoVehiculoConsulta;
 use App\Support\DespachoAlistamientoEstado;
 use App\Support\DespachoInventarioMatch;
+use App\Support\FechaHoraLocalUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -231,7 +232,7 @@ class DespachoFinalizarInventarioController extends Controller
                 'placa' => (string) ($despachoAvisado?->placa ?? ''),
                 'conductor' => (string) ($despachoAvisado?->conductor ?? ''),
                 'pdf_url' => route('entrega.conformidad.pdf', $despachoId),
-                'realizado_at' => now()->timezone(config('app.timezone'))->format('H:i:s'),
+                'realizado_at' => FechaHoraLocalUi::fechaHora(now(), 'H:i:s'),
                 'ts' => now()->getTimestamp(),
             ], now()->addHours(6));
 

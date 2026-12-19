@@ -139,7 +139,7 @@
 
         <p class="hint">
             Vista para imprimir (Ctrl+P). Despacho #{{ $numero ?? $despacho->id }} —
-            {{ $despacho->realizado_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}.
+            {{ \App\Support\FechaHoraLocalUi::fechaHora($despacho->realizado_at, 'd/m/Y H:i') }}.
         </p>
     </body>
 </html>

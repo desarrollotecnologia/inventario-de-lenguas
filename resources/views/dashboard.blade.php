@@ -695,8 +695,9 @@
             $pWarn = (int) round(($porVencer / $inv) * 100);
             $pDanger = (int) round(($vencidas / $inv) * 100);
             $maxSerie = max(1, collect($serieDespachos)->max('total'));
-            $hoyYmd = now()->timezone(config('app.timezone'))->format('Y-m-d');
-            $mesPref = now()->timezone(config('app.timezone'))->format('Y-m');
+            $tzOp = \App\Support\FechaHoraLocalUi::timezoneOperacion();
+            $hoyYmd = now()->timezone($tzOp)->format('Y-m-d');
+            $mesPref = now()->timezone($tzOp)->format('Y-m');
         @endphp
 
         <div class="dash" id="dash-root">
@@ -934,14 +935,14 @@
                     <ul class="actividad" id="lista-actividad">
                         @foreach ($ultimosDespachos as $d)
                             @php
-                                $fechaKey = $d->realizado_at?->timezone(config('app.timezone'))->format('Y-m-d') ?? '';
-                                $mesKey = $d->realizado_at?->timezone(config('app.timezone'))->format('Y-m') ?? '';
+                                $fechaKey = $d->realizado_at ? \App\Support\FechaHoraLocalUi::fechaHora($d->realizado_at, 'Y-m-d') : '';
+                                $mesKey = $d->realizado_at ? \App\Support\FechaHoraLocalUi::fechaHora($d->realizado_at, 'Y-m') : '';
                             @endphp
                             <li data-fecha="{{ $fechaKey }}" data-mes="{{ $mesKey }}">
                                 <span class="dot" aria-hidden="true"></span>
                                 <div>
                                     <p class="t">
-                                        {{ $d->realizado_at?->timezone(config('app.timezone'))->format('d/m H:i') ?? '—' }}
+                                        {{ \App\Support\FechaHoraLocalUi::fechaHora($d->realizado_at, 'd/m H:i') }}
                                         · {{ $d->placa ?: 'Sin placa' }}
                                     </p>
                                     <p class="d">

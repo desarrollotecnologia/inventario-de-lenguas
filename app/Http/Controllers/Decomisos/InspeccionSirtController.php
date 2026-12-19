@@ -7,6 +7,7 @@ use App\Models\DecomisoManual;
 use App\Models\IngresoLenguaLocal;
 use App\Support\DespachoCodigoBarras;
 use App\Support\DespachoInventarioMatch;
+use App\Support\FechaHoraLocalUi;
 use App\Support\SimpleXlsxWriter;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +40,7 @@ class InspeccionSirtController extends Controller
         $idParte = (int) config('decomisos.id_parte_producto');
         $idDictamen = (int) config('decomisos.id_dictamen');
 
-        $ahora = Carbon::now();
+        $ahora = $this->ahoraOperacion();
         $inicioMes = $ahora->copy()->startOfMonth()->toDateString();
         $finMes = $ahora->copy()->endOfMonth()->toDateString();
 
@@ -418,19 +419,19 @@ class InspeccionSirtController extends Controller
                     return;
                 }
 
-                $ahora = now();
+                $registradoEn = now()->timezone(FechaHoraLocalUi::timezoneOperacion());
 
                 DecomisoManual::query()->create([
                     'id_producto' => $idProducto,
-                    'fecha_registro' => $ahora->toDateString(),
-                    'hora_registro' => $ahora->format('H:i:s'),
+                    'fecha_registro' => $registradoEn->toDateString(),
+                    'hora_registro' => $registradoEn->format('H:i:s'),
                     'nombre_dictamen' => $nombreDictamen,
                     'nombre_enfermedad' => $nombreEnfermedad,
                     'ingreso_lengua_local_id' => $ingreso->id,
                     'user_id' => $request->user()?->id,
                 ]);
 
-                $ingreso->despachado_at = $ahora;
+                $ingreso->despachado_at = now();
                 $ingreso->despacho_id = null;
                 $ingreso->save();
                 $ok = true;
@@ -558,7 +559,7 @@ SQL,
         $idParte = (int) config('decomisos.id_parte_producto');
         $idDictamen = (int) config('decomisos.id_dictamen');
 
-        $ahora = Carbon::now();
+        $ahora = $this->ahoraOperacion();
         $inicioMes = $ahora->copy()->startOfMonth()->toDateString();
         $finMes = $ahora->copy()->endOfMonth()->toDateString();
 
@@ -1032,5 +1033,10 @@ SQL,
         }
 
         return ['removed' => $removed, 'error' => null];
+    }
+
+    private function ahoraOperacion(): Carbon
+    {
+        return Carbon::now(FechaHoraLocalUi::timezoneOperacion());
     }
 }

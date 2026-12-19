@@ -760,7 +760,7 @@
                                         $lenguasTxt = $alistadasLenguas.'/'.$totalLenguas;
                                     @endphp
                                     <tr>
-                                        <td>{{ ! empty($a['opened_at']) ? \Carbon\Carbon::parse($a['opened_at'])->timezone(config('app.timezone'))->format('d/m/Y H:i') : '—' }}</td>
+                                        <td>{{ ! empty($a['opened_at']) ? \App\Support\FechaHoraLocalUi::fechaHora(\Carbon\Carbon::parse($a['opened_at']), 'd/m/Y H:i') : '—' }}</td>
                                         <td class="col-empresa">{{ ! empty($a['empresa']) ? $a['empresa'] : '—' }}</td>
                                         <td>{{ ! empty($a['conductor']) ? $a['conductor'] : '—' }}</td>
                                         <td>{{ ! empty($a['placa']) ? $a['placa'] : '—' }}</td>
@@ -838,7 +838,7 @@
                                     style="cursor:pointer;"
                                 >
                                     <td><strong>{{ $numeroImp }}</strong></td>
-                                    <td>{{ $imp->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}</td>
+                                    <td>{{ \App\Support\FechaHoraLocalUi::fechaHora($imp->created_at, 'd/m/Y H:i') }}</td>
                                     <td class="col-empresa">{{ $operadorImp !== '' ? $operadorImp : '—' }}</td>
                                     <td>{{ $imp->conductor !== null && $imp->conductor !== '' ? $imp->conductor : '—' }}</td>
                                     <td>{{ $imp->placa !== null && $imp->placa !== '' ? $imp->placa : '—' }}</td>
@@ -891,7 +891,7 @@
                                     style="cursor:pointer;"
                                 >
                                     <td><strong>{{ $numeroDesp }}</strong></td>
-                                    <td>{{ $d->realizado_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}</td>
+                                    <td>{{ \App\Support\FechaHoraLocalUi::fechaHora($d->realizado_at, 'd/m/Y H:i') }}</td>
                                     <td class="col-empresa">{{ $empresaDesp !== '' ? $empresaDesp : '—' }}</td>
                                     <td>{{ $d->conductor !== null && $d->conductor !== '' ? $d->conductor : '—' }}</td>
                                     <td>{{ $d->placa !== null && $d->placa !== '' ? $d->placa : '—' }}</td>

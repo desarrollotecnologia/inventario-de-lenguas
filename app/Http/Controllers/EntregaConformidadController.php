@@ -9,6 +9,7 @@ use App\Models\IngresoLenguaLocal;
 use App\Support\DespachoAlistamientoEstado;
 use App\Support\DespachoInventarioMatch;
 use App\Support\DestinoEntregaParser;
+use App\Support\FechaHoraLocalUi;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -26,7 +27,7 @@ class EntregaConformidadController extends Controller
     {
         $viendoTodos = $request->boolean('todos');
         $busqueda = $this->busquedaDesdeRequest($request);
-        $tz = (string) config('app.timezone', 'UTC');
+        $tz = FechaHoraLocalUi::timezoneOperacion();
         $inicioMes = Carbon::now($tz)->startOfMonth();
         $despachos = $this->despachosBaseQuery($viendoTodos, $busqueda)->paginate(25)->withQueryString();
         $alistamientos = $this->filtrarAlistamientos(DespachoAlistamientoEstado::active(), $busqueda);
@@ -56,7 +57,7 @@ class EntregaConformidadController extends Controller
         $viendoTodos = $request->boolean('todos');
         $busqueda = $this->busquedaDesdeRequest($request);
         $page = max(1, (int) $request->query('page', 1));
-        $tz = (string) config('app.timezone', 'UTC');
+        $tz = FechaHoraLocalUi::timezoneOperacion();
 
         $despachos = $this->despachosBaseQuery($viendoTodos, $busqueda)
             ->paginate(25, ['*'], 'page', $page)
@@ -92,7 +93,7 @@ class EntregaConformidadController extends Controller
     /** JSON para refrescar en vivo las filas de importación Excel (evita fantasmas Pendiente). */
     public function importacionesEstado(Request $request): JsonResponse
     {
-        $tz = (string) config('app.timezone', 'UTC');
+        $tz = FechaHoraLocalUi::timezoneOperacion();
         $busqueda = $this->busquedaDesdeRequest($request);
         $rows = $this->filtrarImportaciones($this->importacionesPendientesVivas(), $busqueda)->map(static function (DespachoImportacion $imp) use ($tz): array {
             $operador = DespachoOperadorPlaca::operadorPorPlaca((string) ($imp->placa ?? ''));
@@ -126,7 +127,7 @@ class EntregaConformidadController extends Controller
 
     public function alistamientosEstado(Request $request): JsonResponse
     {
-        $tz = (string) config('app.timezone', 'UTC');
+        $tz = FechaHoraLocalUi::timezoneOperacion();
         $busqueda = $this->busquedaDesdeRequest($request);
         $rows = array_map(static function (array $a) use ($tz): array {
             $openedAt = (string) ($a['opened_at'] ?? '');
@@ -171,7 +172,7 @@ class EntregaConformidadController extends Controller
             ->orderBy('id')
             ->get(['id_producto', 'destino', 'fecha_registro', 'hora_registro']);
 
-        $expedicionAt = now()->timezone(config('app.timezone'));
+        $expedicionAt = now()->timezone(FechaHoraLocalUi::timezoneOperacion());
 
         $numero = $despacho->numeroOperativo();
 
@@ -198,7 +199,7 @@ class EntregaConformidadController extends Controller
     public function pdfImportacion(DespachoImportacion $importacion): Response
     {
         $lineas = $this->lineasInventarioDesdeImportacion($importacion);
-        $expedicionAt = ($importacion->fecha_expedicion ?? now())->timezone(config('app.timezone'));
+        $expedicionAt = ($importacion->fecha_expedicion ?? now())->timezone(FechaHoraLocalUi::timezoneOperacion());
         $numero = $importacion->numeroConsecutivo();
 
         $despachoLike = (object) [
@@ -349,7 +350,7 @@ class EntregaConformidadController extends Controller
                 (string) ($d->placa ?? ''),
                 (string) ($d->conductor ?? ''),
                 route('entrega.conformidad.pdf', $d),
-                optional($d->realizado_at)?->timezone(config('app.timezone'))->format('H:i:s') ?? '',
+                $d->realizado_at ? FechaHoraLocalUi::fechaHora($d->realizado_at, 'H:i:s') : '',
                 null,
             );
         })->values()->all();
@@ -527,7 +528,7 @@ class EntregaConformidadController extends Controller
 
     private function despachosBaseQuery(bool $viendoTodos, string $busqueda = '')
     {
-        $tz = (string) config('app.timezone', 'UTC');
+        $tz = FechaHoraLocalUi::timezoneOperacion();
         $inicioMes = Carbon::now($tz)->startOfMonth();
         $finMes = Carbon::now($tz)->endOfMonth();
 
@@ -597,7 +598,12 @@ class EntregaConformidadController extends Controller
             }
 
             if (DB::getDriverName() === 'pgsql') {
-                $w->orWhereRaw("to_char(realizado_at, 'DD/MM/YYYY HH24:MI') ILIKE ?", [$like]);
+                // realizado_at se guarda sin zona en la zona de la app (UTC en el 205); se busca
+                // contra la misma hora local de operación que ve el usuario en pantalla.
+                $w->orWhereRaw(
+                    "to_char((realizado_at AT TIME ZONE ?) AT TIME ZONE ?, 'DD/MM/YYYY HH24:MI') ILIKE ?",
+                    [(string) config('app.timezone', 'UTC'), FechaHoraLocalUi::timezoneOperacion(), $like]
+                );
             } else {
                 $w->orWhere('realizado_at', 'like', $like);
             }
@@ -667,7 +673,7 @@ class EntregaConformidadController extends Controller
             (string) ($imp->destino_general ?? ''),
             (string) ($imp->archivo_original ?? ''),
             (string) ($imp->user?->name ?? ''),
-            $imp->created_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '',
+            FechaHoraLocalUi::fechaHora($imp->created_at, 'd/m/Y H:i'),
         ];
 
         foreach ($imp->codigos as $codigoRow) {

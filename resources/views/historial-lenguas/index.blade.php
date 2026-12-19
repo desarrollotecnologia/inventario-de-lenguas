@@ -33,26 +33,28 @@
                 padding: 1rem 1.25rem 2rem;
             }
             .page-bar {
-                max-width: 56rem;
+                max-width: 90rem;
                 margin: 0 auto 1rem;
                 display: flex;
                 flex-wrap: wrap;
-                align-items: flex-start;
+                align-items: center;
                 justify-content: space-between;
                 gap: 0.75rem;
             }
             .page-bar h1 {
                 margin: 0;
-                font-size: clamp(1.45rem, 3vw, 1.85rem);
-                font-weight: 800;
-                letter-spacing: -0.02em;
+                font-size: 1.15rem;
+                font-weight: 700;
+                text-shadow:
+                    0 0 28px color-mix(in srgb, var(--brand-green) 35%, transparent),
+                    0 2px 8px rgba(0, 0, 0, 0.45);
             }
             .page-bar .sub {
-                margin: 0.4rem 0 0;
-                font-size: 0.9rem;
+                margin: 0.35rem 0 0;
+                font-size: 0.82rem;
                 line-height: 1.45;
                 opacity: 0.88;
-                max-width: 36rem;
+                max-width: 52rem;
             }
             .link-menu {
                 font-size: 0.875rem;
@@ -64,13 +66,20 @@
                 border: 1px solid color-mix(in srgb, var(--brand-rose) 45%, transparent);
                 background: color-mix(in srgb, var(--brand-rose) 8%, transparent);
             }
+            .link-menu:hover {
+                background: color-mix(in srgb, var(--brand-rose) 16%, transparent);
+            }
             .sheet {
-                max-width: 56rem;
+                max-width: 90rem;
                 margin: 0 auto;
                 background: var(--welcome-surface);
-                padding: 1.35rem 1.4rem 1.75rem;
+                padding: 1.25rem 1.35rem 1.5rem;
                 border-radius: 1.25rem;
                 border: 1px solid color-mix(in srgb, var(--brand-green) 35%, transparent);
+                box-shadow:
+                    0 0 0 1px color-mix(in srgb, var(--brand-rose) 12%, transparent) inset,
+                    0 24px 56px rgba(0, 0, 0, 0.45);
+                backdrop-filter: blur(16px);
             }
             .search {
                 position: relative;
@@ -503,13 +512,16 @@
     </head>
     <body>
         @include('partials.logo-institucional')
-        <div class="page-bar">
+        <header class="page-bar">
             <div>
                 <h1>Historial del producto</h1>
                 <p class="sub">Consulta el recorrido de un código: ingreso, días en cava y salida (despacho, desposte o decomiso).</p>
             </div>
-            <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
-        </div>
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
+                @include('partials.link-volver')
+                <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
+            </div>
+        </header>
 
         <section class="sheet" aria-label="Historial por código">
             <form class="search" method="get" action="{{ route('historial.lenguas') }}" autocomplete="off">

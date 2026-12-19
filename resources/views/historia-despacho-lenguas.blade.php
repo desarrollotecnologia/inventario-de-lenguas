@@ -630,7 +630,7 @@
                         <tbody>
                             @foreach ($movimientos as $m)
                                 <tr>
-                                    <td>{{ $m->realizado_at?->timezone(config('app.timezone'))->format('d/m/Y H:i') ?? '—' }}</td>
+                                    <td>{{ \App\Support\FechaHoraLocalUi::fechaHora($m->realizado_at, 'd/m/Y H:i') }}</td>
                                     <td class="col-tipo">
                                         @if ($m->movimiento_tipo === 'desposte')
                                             <span class="badge-tipo badge-tipo--desposte">Desposte</span>

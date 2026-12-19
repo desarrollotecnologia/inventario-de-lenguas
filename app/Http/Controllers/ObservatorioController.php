@@ -19,9 +19,16 @@ class ObservatorioController extends Controller
             $periodo = 'hoy';
         }
 
-        $tz = (string) config('app.timezone', 'America/Bogota');
+        $tz = \App\Support\FechaHoraLocalUi::timezoneOperacion();
         $ahora = Carbon::now($tz);
         [$inicio, $fin, $periodoEtiqueta] = $this->rangoPeriodo($periodo, $ahora);
+        // created_at se guarda sin zona, con el reloj de APP_TIMEZONE (UTC en el server 205;
+        // puede ser America/Bogota en un equipo de pruebas). El rango se arma en la zona de
+        // operación (Bogotá) y se convierte a la zona de la app para consultar sin cortar
+        // la tarde (después de las 19:00 en el server).
+        $tzDb = (string) config('app.timezone', 'UTC');
+        $inicio = $inicio->copy()->timezone($tzDb);
+        $fin = $fin->copy()->timezone($tzDb);
 
         $base = ModuloAcceso::query()
             ->where('created_at', '>=', $inicio)
@@ -31,7 +38,7 @@ class ObservatorioController extends Controller
         $usuariosDistintos = (int) (clone $base)->selectRaw('COUNT(DISTINCT user_id) as c')->value('c');
         $modulosTocados = (int) (clone $base)->selectRaw('COUNT(DISTINCT modulo_clave) as c')->value('c');
 
-        $recientesDesde = $ahora->copy()->subMinutes(30);
+        $recientesDesde = $ahora->copy()->subMinutes(30)->timezone($tzDb);
         $activosRecientes = (int) ModuloAcceso::query()
             ->where('created_at', '>=', $recientesDesde)
             ->selectRaw('COUNT(DISTINCT user_id) as c')
