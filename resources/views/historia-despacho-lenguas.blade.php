@@ -742,114 +742,131 @@
 
                 var dialogTitleEl = document.getElementById('hist-dialog-title');
 
+                function cargarDetalle(url, title) {
+                    if (dialogTitleEl && title) {
+                        dialogTitleEl.textContent = title;
+                    }
+                    if (!url || !bodyEl) return;
+                    bodyEl.innerHTML = '<p class="muted" style="margin:0">Cargando…</p>';
+                    openModal();
+                    fetch(url, {
+                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                        credentials: 'same-origin',
+                    })
+                        .then(function (r) {
+                            return r.json();
+                        })
+                        .then(function (json) {
+                            if (!json.ok) {
+                                bodyEl.innerHTML =
+                                    '<p class="hist-msg-err">' + esc(json.message || 'Error al cargar.') + '</p>';
+                                return;
+                            }
+                            var lineas = json.lineas || [];
+                            if (!lineas.length) {
+                                bodyEl.innerHTML =
+                                    '<p class="muted" style="margin:0">Sin líneas asociadas a este despacho.</p>';
+                                return;
+                            }
+                            function celdaMostrar(v) {
+                                if (v == null) return '—';
+                                var t = String(v).trim();
+                                return t === '' ? '—' : t;
+                            }
+                            var wrap = document.createElement('div');
+                            wrap.style.overflowX = 'auto';
+                            var table = document.createElement('table');
+                            table.className = 'hist-detalle-table';
+                            table.setAttribute('aria-label', 'Líneas del despacho');
+                            var thead = document.createElement('thead');
+                            var thr = document.createElement('tr');
+                            [
+                                { label: 'Id producto', key: 'id_producto' },
+                                { label: 'Propietario', key: 'propietario' },
+                                { label: 'Destino', key: 'destino' },
+                                { label: 'Programación', key: 'programacion', colClass: 'col-programacion' },
+                            ].forEach(function (col) {
+                                var th = document.createElement('th');
+                                th.scope = 'col';
+                                th.textContent = col.label;
+                                if (col.colClass) {
+                                    th.className = col.colClass;
+                                }
+                                thr.appendChild(th);
+                            });
+                            thead.appendChild(thr);
+                            var tbody = document.createElement('tbody');
+                            lineas.forEach(function (row) {
+                                var tr = document.createElement('tr');
+                                [
+                                    { key: 'id_producto' },
+                                    { key: 'propietario' },
+                                    { key: 'destino' },
+                                    { key: 'programacion', colClass: 'col-programacion' },
+                                ].forEach(function (col) {
+                                    var td = document.createElement('td');
+                                    if (col.colClass) {
+                                        td.className = col.colClass;
+                                    }
+                                    var txt = celdaMostrar(row[col.key]);
+                                    if (col.key === 'propietario' && row.es_adicional) {
+                                        td.textContent = '';
+                                        td.appendChild(document.createTextNode(txt));
+                                        td.appendChild(document.createTextNode(' '));
+                                        var chip = document.createElement('span');
+                                        chip.className = 'chip-adicional';
+                                        chip.textContent = 'Adicional';
+                                        td.appendChild(chip);
+                                    } else if (col.key === 'programacion' && txt !== '—') {
+                                        td.textContent = '';
+                                        var chipProg = document.createElement('span');
+                                        chipProg.className = 'chip-prog';
+                                        chipProg.textContent = txt;
+                                        td.appendChild(chipProg);
+                                    } else {
+                                        td.textContent = txt;
+                                    }
+                                    tr.appendChild(td);
+                                });
+                                tbody.appendChild(tr);
+                            });
+                            table.appendChild(thead);
+                            table.appendChild(tbody);
+                            wrap.appendChild(table);
+                            bodyEl.innerHTML = '';
+                            var intro = document.createElement('p');
+                            intro.className = 'muted';
+                            intro.style.margin = '0 0 0.5rem';
+                            intro.textContent = lineas.length + ' lengua(s) en este movimiento.';
+                            bodyEl.appendChild(intro);
+                            bodyEl.appendChild(wrap);
+                        })
+                        .catch(function () {
+                            bodyEl.innerHTML =
+                                '<p class="hist-msg-err">No se pudo cargar el detalle. Revise la sesión o la red.</p>';
+                        });
+                }
+
                 document.querySelectorAll('.btn-detalle').forEach(function (btn) {
                     btn.addEventListener('click', function () {
-                        var url = btn.getAttribute('data-detalle-url');
-                        var title = btn.getAttribute('data-dialog-title');
-                        if (dialogTitleEl && title) {
-                            dialogTitleEl.textContent = title;
-                        }
-                        if (!url || !bodyEl) return;
-                        bodyEl.innerHTML = '<p class="muted" style="margin:0">Cargando…</p>';
-                        openModal();
-                        fetch(url, {
-                            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                            credentials: 'same-origin',
-                        })
-                            .then(function (r) {
-                                return r.json();
-                            })
-                            .then(function (json) {
-                                if (!json.ok) {
-                                    bodyEl.innerHTML =
-                                        '<p class="hist-msg-err">' + esc(json.message || 'Error al cargar.') + '</p>';
-                                    return;
-                                }
-                                var lineas = json.lineas || [];
-                                if (!lineas.length) {
-                                    bodyEl.innerHTML =
-                                        '<p class="muted" style="margin:0">Sin líneas asociadas a este despacho.</p>';
-                                    return;
-                                }
-                                function celdaMostrar(v) {
-                                    if (v == null) return '—';
-                                    var t = String(v).trim();
-                                    return t === '' ? '—' : t;
-                                }
-                                var wrap = document.createElement('div');
-                                wrap.style.overflowX = 'auto';
-                                var table = document.createElement('table');
-                                table.className = 'hist-detalle-table';
-                                table.setAttribute('aria-label', 'Líneas del despacho');
-                                var thead = document.createElement('thead');
-                                var thr = document.createElement('tr');
-                                [
-                                    { label: 'Id producto', key: 'id_producto' },
-                                    { label: 'Propietario', key: 'propietario' },
-                                    { label: 'Destino', key: 'destino' },
-                                    { label: 'Programación', key: 'programacion', colClass: 'col-programacion' },
-                                ].forEach(function (col) {
-                                    var th = document.createElement('th');
-                                    th.scope = 'col';
-                                    th.textContent = col.label;
-                                    if (col.colClass) {
-                                        th.className = col.colClass;
-                                    }
-                                    thr.appendChild(th);
-                                });
-                                thead.appendChild(thr);
-                                var tbody = document.createElement('tbody');
-                                lineas.forEach(function (row) {
-                                    var tr = document.createElement('tr');
-                                    [
-                                        { key: 'id_producto' },
-                                        { key: 'propietario' },
-                                        { key: 'destino' },
-                                        { key: 'programacion', colClass: 'col-programacion' },
-                                    ].forEach(function (col) {
-                                        var td = document.createElement('td');
-                                        if (col.colClass) {
-                                            td.className = col.colClass;
-                                        }
-                                        var txt = celdaMostrar(row[col.key]);
-                                        if (col.key === 'propietario' && row.es_adicional) {
-                                            td.textContent = '';
-                                            td.appendChild(document.createTextNode(txt));
-                                            td.appendChild(document.createTextNode(' '));
-                                            var chip = document.createElement('span');
-                                            chip.className = 'chip-adicional';
-                                            chip.textContent = 'Adicional';
-                                            td.appendChild(chip);
-                                        } else if (col.key === 'programacion' && txt !== '—') {
-                                            td.textContent = '';
-                                            var chipProg = document.createElement('span');
-                                            chipProg.className = 'chip-prog';
-                                            chipProg.textContent = txt;
-                                            td.appendChild(chipProg);
-                                        } else {
-                                            td.textContent = txt;
-                                        }
-                                        tr.appendChild(td);
-                                    });
-                                    tbody.appendChild(tr);
-                                });
-                                table.appendChild(thead);
-                                table.appendChild(tbody);
-                                wrap.appendChild(table);
-                                bodyEl.innerHTML = '';
-                                var intro = document.createElement('p');
-                                intro.className = 'muted';
-                                intro.style.margin = '0 0 0.5rem';
-                                intro.textContent = lineas.length + ' lengua(s) en este movimiento.';
-                                bodyEl.appendChild(intro);
-                                bodyEl.appendChild(wrap);
-                            })
-                            .catch(function () {
-                                bodyEl.innerHTML =
-                                    '<p class="hist-msg-err">No se pudo cargar el detalle. Revise la sesión o la red.</p>';
-                            });
+                        cargarDetalle(
+                            btn.getAttribute('data-detalle-url'),
+                            btn.getAttribute('data-dialog-title')
+                        );
                     });
                 });
+
+                var abrirParam = new URLSearchParams(window.location.search).get('abrir') || '';
+                var abrirMatch = /^(despacho|desposte):(\d+)$/.exec(abrirParam.trim());
+                if (abrirMatch) {
+                    var abrirUrl = abrirMatch[1] === 'desposte'
+                        ? '/historia-despacho-lenguas/desposte/' + abrirMatch[2] + '/detalle'
+                        : '/historia-despacho-lenguas/' + abrirMatch[2] + '/detalle';
+                    var abrirTitle = abrirMatch[1] === 'desposte'
+                        ? 'Detalle — Planta de Desposte'
+                        : 'Detalle del despacho';
+                    cargarDetalle(abrirUrl, abrirTitle);
+                }
 
                 if (closeBtn) closeBtn.addEventListener('click', closeModal);
                 if (backdrop) {

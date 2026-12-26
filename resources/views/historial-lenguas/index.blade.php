@@ -508,6 +508,143 @@
                 font-weight: 600;
             }
             .sug-list a:hover { color: var(--brand-green); }
+            .hl-backdrop {
+                position: fixed;
+                inset: 0;
+                z-index: 1000;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 1rem;
+                background: rgba(0, 0, 0, 0.65);
+                backdrop-filter: blur(4px);
+            }
+            .hl-backdrop.is-open { display: flex; }
+            .hl-dialog {
+                width: 100%;
+                max-width: 44rem;
+                max-height: min(85vh, 32rem);
+                display: flex;
+                flex-direction: column;
+                border-radius: 1rem;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 40%, transparent);
+                background: rgba(6, 18, 14, 0.96);
+                box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+            }
+            .hl-dialog__head {
+                padding: 0.85rem 1rem;
+                border-bottom: 1px solid color-mix(in srgb, var(--brand-green) 25%, transparent);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.75rem;
+            }
+            .hl-dialog__head h2 {
+                margin: 0;
+                font-size: 0.95rem;
+                font-weight: 700;
+            }
+            .hl-dialog__body {
+                flex: 1;
+                overflow: auto;
+                padding: 0.75rem 1rem 1rem;
+                font-size: 0.84rem;
+                line-height: 1.5;
+            }
+            .hl-dialog__meta {
+                margin: 0 0 0.55rem;
+                font-size: 0.78rem;
+                color: color-mix(in srgb, var(--text) 78%, transparent);
+            }
+            .hl-detalle-table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.78rem;
+            }
+            .hl-detalle-table th,
+            .hl-detalle-table td {
+                border: 1px solid color-mix(in srgb, var(--brand-green) 28%, rgba(0, 0, 0, 0.5));
+                padding: 0.35rem 0.45rem;
+                text-align: left;
+                vertical-align: middle;
+                word-break: break-word;
+                overflow-wrap: anywhere;
+            }
+            .hl-detalle-table th {
+                background: color-mix(in srgb, var(--brand-green) 18%, transparent);
+                font-weight: 800;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                font-size: 0.62rem;
+            }
+            .hl-detalle-table th:first-child,
+            .hl-detalle-table td:first-child,
+            .hl-detalle-table th:last-child,
+            .hl-detalle-table td:last-child {
+                width: 0.01%;
+                white-space: nowrap;
+                word-break: normal;
+                overflow-wrap: normal;
+            }
+            .hl-detalle-table tr.is-current-code td {
+                background: color-mix(in srgb, var(--brand-green) 16%, transparent);
+                font-weight: 700;
+            }
+            .hl-chip-adicional {
+                display: inline-block;
+                margin-left: 0.35rem;
+                padding: 0.1rem 0.4rem;
+                border-radius: 9999px;
+                font-size: 0.62rem;
+                font-weight: 800;
+                text-transform: uppercase;
+                background: color-mix(in srgb, var(--brand-rose) 22%, transparent);
+                color: #ffe9fc;
+                white-space: nowrap;
+            }
+            .hl-chip-prog {
+                display: inline-block;
+                padding: 0.1rem 0.45rem;
+                border-radius: 9999px;
+                font-size: 0.68rem;
+                font-weight: 800;
+                background: color-mix(in srgb, #38bdf8 28%, transparent);
+                color: #e0f4ff;
+                box-shadow: inset 0 0 0 1px color-mix(in srgb, #7dd3fc 55%, transparent);
+                white-space: nowrap;
+            }
+            .hl-dialog__foot {
+                padding: 0.65rem 1rem;
+                border-top: 1px solid color-mix(in srgb, var(--brand-green) 22%, transparent);
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: space-between;
+                gap: 0.5rem;
+            }
+            .hl-dialog__foot a {
+                font-size: 0.78rem;
+                font-weight: 700;
+                color: var(--brand-rose);
+                text-decoration: none;
+            }
+            .hl-dialog__foot a:hover { text-decoration: underline; }
+            .hl-btn-close {
+                padding: 0.4rem 0.85rem;
+                border-radius: 6px;
+                border: 1px solid color-mix(in srgb, var(--brand-rose) 45%, transparent);
+                background: color-mix(in srgb, var(--brand-rose) 12%, transparent);
+                color: var(--brand-rose);
+                font-size: 0.75rem;
+                font-weight: 700;
+                cursor: pointer;
+                font-family: inherit;
+            }
+            .hl-msg-err {
+                margin: 0;
+                color: #fecaca;
+                font-weight: 600;
+            }
         </style>
     </head>
     <body>
@@ -670,6 +807,9 @@
                         @if (! empty($r['pdf_url']) && $canEntrega)
                             <a href="{{ $r['pdf_url'] }}" target="_blank" rel="noopener">PDF conformidad</a>
                         @endif
+                        @if (! empty($r['llave_url']) && $canEntrega)
+                            <a href="{{ $r['llave_url'] }}" target="_blank" rel="noopener">Llave de destinos</a>
+                        @endif
                         @if (! empty($r['historial_despacho_url']) && $canHistorialDespacho)
                             <a href="{{ $r['historial_despacho_url'] }}">Ver en historial de despacho</a>
                         @endif
@@ -685,10 +825,21 @@
                             <p class="det">
                                 {{ $ev['detalle'] }}
                                 @if (! empty($ev['url']) && $canHistorialDespacho)
-                                    · <a href="{{ $ev['url'] }}">Detalle</a>
+                                    · <a
+                                        href="{{ $ev['url'] }}"
+                                        @if (! empty($ev['detalle_json_url']))
+                                            class="js-hl-detalle"
+                                            data-detalle-url="{{ $ev['detalle_json_url'] }}"
+                                            data-dialog-title="{{ $ev['detalle_titulo'] ?? 'Detalle del movimiento' }}"
+                                            data-current-code="{{ $r['id_producto'] }}"
+                                        @endif
+                                    >Detalle</a>
                                 @endif
                                 @if (! empty($ev['pdf_url']) && $canEntrega)
                                     · <a href="{{ $ev['pdf_url'] }}" target="_blank" rel="noopener">PDF</a>
+                                @endif
+                                @if (! empty($ev['llave_url']) && $canEntrega)
+                                    · <a href="{{ $ev['llave_url'] }}" target="_blank" rel="noopener">Llave</a>
                                 @endif
                             </p>
                         </li>
@@ -723,6 +874,21 @@
                 </div>
             @endif
         </section>
+
+        <div class="hl-backdrop" id="hl-backdrop" role="presentation" aria-hidden="true" hidden>
+            <div class="hl-dialog" role="dialog" aria-modal="true" aria-labelledby="hl-dialog-title" id="hl-dialog">
+                <div class="hl-dialog__head">
+                    <h2 id="hl-dialog-title">Detalle del movimiento</h2>
+                </div>
+                <div class="hl-dialog__body" id="hl-dialog-body">
+                    <p class="muted" style="margin:0">Cargando…</p>
+                </div>
+                <div class="hl-dialog__foot">
+                    <a id="hl-dialog-full-link" href="#">Abrir en Historial de despacho →</a>
+                    <button type="button" class="hl-btn-close" id="hl-dialog-close">Cerrar</button>
+                </div>
+            </div>
+        </div>
 
         <script>
             (function () {
@@ -1075,6 +1241,181 @@
                 if (hint) {
                     hint.textContent = 'Colores: verde = vida útil · ámbar = próxima a vencer · rojo = vencida · morado = devolución. X: día · Y: días en cava.';
                 }
+            })();
+
+            (function () {
+                var backdrop = document.getElementById('hl-backdrop');
+                var dialog = document.getElementById('hl-dialog');
+                var titleEl = document.getElementById('hl-dialog-title');
+                var bodyEl = document.getElementById('hl-dialog-body');
+                var fullLinkEl = document.getElementById('hl-dialog-full-link');
+                var closeBtn = document.getElementById('hl-dialog-close');
+                if (!backdrop || !bodyEl) return;
+
+                function openModal() {
+                    backdrop.hidden = false;
+                    backdrop.removeAttribute('hidden');
+                    backdrop.classList.add('is-open');
+                    backdrop.setAttribute('aria-hidden', 'false');
+                    document.body.style.overflow = 'hidden';
+                }
+
+                function closeModal() {
+                    backdrop.classList.remove('is-open');
+                    backdrop.hidden = true;
+                    backdrop.setAttribute('hidden', 'hidden');
+                    backdrop.setAttribute('aria-hidden', 'true');
+                    document.body.style.overflow = '';
+                }
+
+                function esc(s) {
+                    var d = document.createElement('div');
+                    d.textContent = s == null ? '' : String(s);
+                    return d.innerHTML;
+                }
+
+                function celda(v) {
+                    if (v == null) return '—';
+                    var t = String(v).trim();
+                    return t === '' ? '—' : t;
+                }
+
+                document.querySelectorAll('.js-hl-detalle').forEach(function (link) {
+                    link.addEventListener('click', function (ev) {
+                        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) {
+                            return;
+                        }
+                        var jsonUrl = link.getAttribute('data-detalle-url');
+                        if (!jsonUrl) return;
+                        ev.preventDefault();
+
+                        var title = link.getAttribute('data-dialog-title') || 'Detalle del movimiento';
+                        var currentCode = String(link.getAttribute('data-current-code') || '').trim().toUpperCase();
+                        if (titleEl) titleEl.textContent = title;
+                        if (fullLinkEl) {
+                            var href = link.getAttribute('href') || '';
+                            fullLinkEl.href = href;
+                            fullLinkEl.hidden = !href;
+                        }
+                        bodyEl.innerHTML = '<p class="muted" style="margin:0">Cargando detalle…</p>';
+                        openModal();
+
+                        fetch(jsonUrl, {
+                            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                            credentials: 'same-origin',
+                        })
+                            .then(function (r) {
+                                if (!r.ok) throw new Error('HTTP ' + r.status);
+                                return r.json();
+                            })
+                            .then(function (json) {
+                                if (!json || !json.ok) {
+                                    bodyEl.innerHTML = '<p class="hl-msg-err">' + esc((json && json.message) || 'No se pudo cargar el detalle.') + '</p>';
+                                    return;
+                                }
+                                var lineas = Array.isArray(json.lineas) ? json.lineas : [];
+                                var meta = [];
+                                if (json.fecha_texto && json.fecha_texto !== '—') meta.push(json.fecha_texto);
+                                if (json.placa) meta.push('Placa: ' + json.placa);
+                                if (json.conductor) meta.push('Conductor: ' + json.conductor);
+                                if (json.empresa) meta.push('Operador: ' + json.empresa);
+                                if (json.usuario) meta.push('Usuario: ' + json.usuario);
+
+                                bodyEl.innerHTML = '';
+                                if (meta.length) {
+                                    var metaP = document.createElement('p');
+                                    metaP.className = 'hl-dialog__meta';
+                                    metaP.textContent = meta.join(' · ');
+                                    bodyEl.appendChild(metaP);
+                                }
+                                var intro = document.createElement('p');
+                                intro.className = 'muted';
+                                intro.style.margin = '0 0 0.55rem';
+                                intro.textContent = lineas.length + ' lengua(s) en este movimiento.';
+                                bodyEl.appendChild(intro);
+
+                                if (!lineas.length) {
+                                    return;
+                                }
+
+                                var wrap = document.createElement('div');
+                                wrap.style.overflowX = 'auto';
+                                var table = document.createElement('table');
+                                table.className = 'hl-detalle-table';
+                                table.setAttribute('aria-label', 'Líneas del movimiento');
+                                var thead = document.createElement('thead');
+                                var thr = document.createElement('tr');
+                                ['Id producto', 'Propietario', 'Destino', 'Programación'].forEach(function (lbl) {
+                                    var th = document.createElement('th');
+                                    th.scope = 'col';
+                                    th.textContent = lbl;
+                                    thr.appendChild(th);
+                                });
+                                thead.appendChild(thr);
+                                table.appendChild(thead);
+
+                                var tbody = document.createElement('tbody');
+                                lineas.forEach(function (row) {
+                                    var tr = document.createElement('tr');
+                                    var codeStr = String(row.id_producto || '').trim().toUpperCase();
+                                    if (currentCode && codeStr === currentCode) {
+                                        tr.className = 'is-current-code';
+                                    }
+
+                                    var tdCode = document.createElement('td');
+                                    tdCode.textContent = celda(row.id_producto);
+                                    tr.appendChild(tdCode);
+
+                                    var tdProp = document.createElement('td');
+                                    tdProp.textContent = celda(row.propietario);
+                                    if (row.es_adicional) {
+                                        var chip = document.createElement('span');
+                                        chip.className = 'hl-chip-adicional';
+                                        chip.textContent = 'Adicional';
+                                        tdProp.appendChild(chip);
+                                    }
+                                    tr.appendChild(tdProp);
+
+                                    var tdDest = document.createElement('td');
+                                    tdDest.textContent = celda(row.destino);
+                                    tr.appendChild(tdDest);
+
+                                    var tdProg = document.createElement('td');
+                                    var progTxt = celda(row.programacion);
+                                    if (progTxt !== '—') {
+                                        var chipP = document.createElement('span');
+                                        chipP.className = 'hl-chip-prog';
+                                        chipP.textContent = progTxt;
+                                        tdProg.appendChild(chipP);
+                                    } else {
+                                        tdProg.textContent = '—';
+                                    }
+                                    tr.appendChild(tdProg);
+
+                                    tbody.appendChild(tr);
+                                });
+                                table.appendChild(tbody);
+                                wrap.appendChild(table);
+                                bodyEl.appendChild(wrap);
+                            })
+                            .catch(function () {
+                                bodyEl.innerHTML = '<p class="hl-msg-err">No se pudo cargar el detalle. Revise la sesión o la red.</p>';
+                            });
+                    });
+                });
+
+                if (closeBtn) closeBtn.addEventListener('click', closeModal);
+                backdrop.addEventListener('click', function (e) {
+                    if (e.target === backdrop) closeModal();
+                });
+                if (dialog) {
+                    dialog.addEventListener('click', function (e) { e.stopPropagation(); });
+                }
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && backdrop.classList.contains('is-open')) {
+                        closeModal();
+                    }
+                });
             })();
         </script>
     </body>

@@ -260,13 +260,14 @@ final class HistorialLenguaConsulta
             'despacho_id' => $ingreso->despacho_id ? (int) $ingreso->despacho_id : null,
             'desposte_id' => $ingreso->desposte_id ? (int) $ingreso->desposte_id : null,
             'pdf_url' => $ingreso->despacho_id
-                ? route('entrega.conformidad.pdf', $ingreso->despacho_id)
+                ? route('entrega.conformidad.pdf', $ingreso->despacho_id, false)
                 : null,
-            'historial_despacho_url' => $ingreso->despacho_id
-                ? route('historia.despacho.lenguas.detalle', $ingreso->despacho_id)
-                : ($ingreso->desposte_id
-                    ? route('historia.desposte.lenguas.detalle', $ingreso->desposte_id)
-                    : null),
+            'llave_url' => $ingreso->despacho_id
+                ? route('entrega.conformidad.destinos_manifest', $ingreso->despacho_id, false)
+                : null,
+            'historial_despacho_url' => ($ingreso->despacho_id || $ingreso->desposte_id)
+                ? route('historia.despacho.lenguas', ['codigo' => (string) $ingreso->id_producto], false)
+                : null,
         ];
     }
 
@@ -445,7 +446,12 @@ final class HistorialLenguaConsulta
                     .($desposte?->user?->name ? ' · Usuario: '.$desposte->user->name : ''),
                 'at' => $at->format('d/m/Y H:i'),
                 'sort' => $at->getTimestamp(),
-                'url' => route('historia.desposte.lenguas.detalle', $ingreso->desposte_id),
+                'url' => route('historia.despacho.lenguas', [
+                    'codigo' => (string) $ingreso->id_producto,
+                    'abrir' => 'desposte:'.$ingreso->desposte_id,
+                ], false),
+                'detalle_json_url' => route('historia.desposte.lenguas.detalle', $ingreso->desposte_id, false),
+                'detalle_titulo' => 'Detalle — Planta de Desposte',
             ];
         } elseif ($ingreso->despacho_id) {
             $despacho = $ingreso->despacho ?? Despacho::query()->find($ingreso->despacho_id);
@@ -469,8 +475,14 @@ final class HistorialLenguaConsulta
                 'detalle' => $bits !== [] ? implode(' · ', $bits) : 'Salida por despacho a conformidad.',
                 'at' => $at->format('d/m/Y H:i'),
                 'sort' => $at->getTimestamp(),
-                'url' => route('historia.despacho.lenguas.detalle', $ingreso->despacho_id),
-                'pdf_url' => route('entrega.conformidad.pdf', $ingreso->despacho_id),
+                'url' => route('historia.despacho.lenguas', [
+                    'codigo' => (string) $ingreso->id_producto,
+                    'abrir' => 'despacho:'.$ingreso->despacho_id,
+                ], false),
+                'detalle_json_url' => route('historia.despacho.lenguas.detalle', $ingreso->despacho_id, false),
+                'detalle_titulo' => $numero ? 'Detalle del despacho N° '.$numero : 'Detalle del despacho',
+                'pdf_url' => route('entrega.conformidad.pdf', $ingreso->despacho_id, false),
+                'llave_url' => route('entrega.conformidad.destinos_manifest', $ingreso->despacho_id, false),
             ];
         } elseif ($ingreso->despachado_at !== null) {
             $at = $ingreso->despachado_at->copy()->timezone($tz);

@@ -27,6 +27,19 @@ La **ficha** se muestra como tabla Campo/Valor e incluye **plan de faena** (id y
 
 Cada evento de bitácora muestra **fecha y hora** (`d/m/Y H:i:s`) y, si aplica, el usuario que lo hizo.
 
+### Accesos directos y modal de detalle
+
+Cuando el producto tiene salida por **despacho** (o **Planta de Desposte**):
+
+- **En la ficha (`article.ficha > div.links`)**:
+  - **PDF conformidad** (`/entrega-de-conformidad/{despacho}/pdf`, permiso `entrega`).
+  - **Llave de destinos** (`/entrega-de-conformidad/{despacho}/destinos`, permiso `entrega`): abre en pestaña nueva la vista imprimible del manifiesto de destinos.
+  - **Ver en historial de despacho** (`/historia-despacho-lenguas?codigo={id_producto}`, permiso `historial`): abre el listado unificado ya filtrado por el código consultado.
+- **En la línea de tiempo**:
+  - **Detalle**: abre un modal dentro de la misma página consultando el endpoint JSON (`historia.despacho.lenguas.detalle` o `historia.desposte.lenguas.detalle`), muestra cabecera del movimiento (fecha, placa, conductor, operador, usuario), el listado de lenguas con la fila del código actual resaltada y el enlace **Abrir en Historial de despacho →** (`?codigo=...&abrir=despacho:{id}` o `desposte:{id}`).
+  - **PDF** y **Llave** (si corresponde a un despacho y el usuario tiene permiso `entrega`).
+- **Acceso directo por URL a `/detalle`**: si se navega directamente en el navegador a `/historia-despacho-lenguas/{despacho}/detalle` o `/historia-despacho-lenguas/desposte/{desposte}/detalle` (petición HTML no-AJAX), el controlador redirige a `/historia-despacho-lenguas?abrir=despacho:{id}` (o `desposte:{id}`), donde la vista abre automáticamente el modal de detalle en lugar de mostrar JSON crudo.
+
 ### Bitácora (`destino_cambios`)
 
 | Campo | Uso |
@@ -75,5 +88,7 @@ Migración de tipado: `2026_12_17_190000_add_tipo_to_destino_cambios_table` (col
 - `app/Models/DestinoCambio.php`
 - `app/Http/Controllers/Inventario/HistorialLenguasController.php`
 - `app/Http/Controllers/Inventario/CambiosDestinosController.php` (registra destino + ADI./SAL.)
+- `app/Http/Controllers/Despacho/HistoriaDespachoLenguasController.php` (JSON de detalle + redirección a `?abrir=...`)
 - `resources/views/historial-lenguas/index.blade.php`
+- `resources/views/historia-despacho-lenguas.blade.php` (autoapertura del modal con `?abrir=`)
 - `config/modulos_por_rol.php` · `app/Services/ModulosMatrizSynchronizer.php`

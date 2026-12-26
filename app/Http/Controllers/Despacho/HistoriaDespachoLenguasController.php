@@ -7,8 +7,10 @@ use App\Models\Despacho;
 use App\Models\Desposte;
 use App\Models\IngresoLenguaLocal;
 use App\Support\DespachoInventarioMatch;
+use App\Support\FechaHoraLocalUi;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
@@ -279,10 +281,19 @@ class HistoriaDespachoLenguasController extends Controller
         }
     }
 
-    public function detalle(Despacho $despacho): JsonResponse
+    public function detalle(Request $request, Despacho $despacho): JsonResponse|RedirectResponse
     {
+        if (! $request->expectsJson() && ! $request->ajax()) {
+            return redirect()->route('historia.despacho.lenguas', [
+                'abrir' => 'despacho:'.$despacho->id,
+            ]);
+        }
+
+        $despacho->loadMissing('user:id,name,username');
+
         $lineas = IngresoLenguaLocal::query()
             ->where('despacho_id', $despacho->id)
+            ->orderBy('id_producto')
             ->orderBy('id')
             ->get(['id_producto', 'propietario', 'destino', 'programacion', 'es_adicional'])
             ->map(static fn (IngresoLenguaLocal $r): array => [
@@ -298,15 +309,30 @@ class HistoriaDespachoLenguasController extends Controller
         return response()->json([
             'ok' => true,
             'despacho_id' => $despacho->id,
+            'numero' => $despacho->numeroOperativo(),
+            'placa' => (string) ($despacho->placa ?? ''),
+            'conductor' => (string) ($despacho->conductor ?? ''),
+            'empresa' => (string) ($despacho->empresa ?? ''),
+            'usuario' => (string) ($despacho->user?->name ?? ''),
+            'fecha_texto' => FechaHoraLocalUi::fechaHora($despacho->realizado_at, 'd/m/Y H:i'),
             'realizado_at' => $despacho->realizado_at?->toIso8601String(),
             'lineas' => $lineas,
         ]);
     }
 
-    public function detalleDesposte(Desposte $desposte): JsonResponse
+    public function detalleDesposte(Request $request, Desposte $desposte): JsonResponse|RedirectResponse
     {
+        if (! $request->expectsJson() && ! $request->ajax()) {
+            return redirect()->route('historia.despacho.lenguas', [
+                'abrir' => 'desposte:'.$desposte->id,
+            ]);
+        }
+
+        $desposte->loadMissing('user:id,name,username');
+
         $lineas = IngresoLenguaLocal::query()
             ->where('desposte_id', $desposte->id)
+            ->orderBy('id_producto')
             ->orderBy('id')
             ->get(['id_producto', 'propietario', 'destino', 'programacion', 'es_adicional'])
             ->map(static fn (IngresoLenguaLocal $r): array => [
@@ -322,6 +348,8 @@ class HistoriaDespachoLenguasController extends Controller
         return response()->json([
             'ok' => true,
             'desposte_id' => $desposte->id,
+            'usuario' => (string) ($desposte->user?->name ?? ''),
+            'fecha_texto' => FechaHoraLocalUi::fechaHora($desposte->realizado_at, 'd/m/Y H:i'),
             'realizado_at' => $desposte->realizado_at?->toIso8601String(),
             'lineas' => $lineas,
         ]);
