@@ -362,6 +362,7 @@
                 display: flex;
             }
             .hist-dialog {
+                position: relative;
                 width: 100%;
                 max-width: 36rem;
                 max-height: min(85vh, 28rem);
@@ -476,6 +477,44 @@
             .hist-msg-err {
                 color: #ffb4b4;
                 font-weight: 600;
+            }
+            .btn-ir-arriba {
+                position: absolute;
+                right: 1.5rem;
+                bottom: 4.1rem;
+                z-index: 5;
+                width: 2.55rem;
+                height: 2.55rem;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+                border-radius: 9999px;
+                cursor: pointer;
+                color: #04261c;
+                background: linear-gradient(180deg, color-mix(in srgb, var(--brand-green) 92%, #fff), var(--brand-green));
+                border: 1px solid color-mix(in srgb, var(--brand-green) 60%, #fff);
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), 0 0 14px color-mix(in srgb, var(--brand-green) 45%, transparent);
+                opacity: 0;
+                transform: translateY(0.6rem);
+                pointer-events: none;
+                transition: opacity 0.2s ease, transform 0.2s ease, filter 0.15s ease;
+            }
+            .btn-ir-arriba.is-visible {
+                opacity: 1;
+                transform: translateY(0);
+                pointer-events: auto;
+            }
+            .btn-ir-arriba:hover {
+                filter: brightness(1.08);
+            }
+            .btn-ir-arriba:focus-visible {
+                outline: 2px solid #fff;
+                outline-offset: 2px;
+            }
+            .btn-ir-arriba svg {
+                width: 1.2rem;
+                height: 1.2rem;
             }
         </style>
     </head>
@@ -684,6 +723,18 @@
                 <div class="hist-dialog__body" id="hist-dialog-body">
                     <p class="muted" style="margin: 0">Cargando…</p>
                 </div>
+                <button
+                    type="button"
+                    id="hist-btn-ir-arriba"
+                    class="btn-ir-arriba"
+                    title="Ir al inicio"
+                    aria-label="Volver al inicio del listado"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 19V5" />
+                        <path d="M5 12l7-7 7 7" />
+                    </svg>
+                </button>
                 <div class="hist-dialog__foot">
                     <button type="button" class="btn-close-hist" id="hist-dialog-close">Cerrar</button>
                 </div>
@@ -717,6 +768,21 @@
                 var bodyEl = document.getElementById('hist-dialog-body');
                 var closeBtn = document.getElementById('hist-dialog-close');
                 var dialog = document.getElementById('hist-dialog');
+                var btnArriba = document.getElementById('hist-btn-ir-arriba');
+                var umbralArriba = 120;
+
+                function actualizarBtnArriba() {
+                    if (!btnArriba || !bodyEl) return;
+                    btnArriba.classList.toggle('is-visible', bodyEl.scrollTop > umbralArriba);
+                }
+
+                if (bodyEl && btnArriba) {
+                    bodyEl.addEventListener('scroll', actualizarBtnArriba, { passive: true });
+                    btnArriba.addEventListener('click', function () {
+                        var reducir = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                        bodyEl.scrollTo({ top: 0, behavior: reducir ? 'auto' : 'smooth' });
+                    });
+                }
 
                 function openModal() {
                     backdrop.hidden = false;
@@ -724,6 +790,8 @@
                     backdrop.classList.add('is-open');
                     backdrop.setAttribute('aria-hidden', 'false');
                     document.body.style.overflow = 'hidden';
+                    if (bodyEl) bodyEl.scrollTop = 0;
+                    actualizarBtnArriba();
                 }
 
                 function closeModal() {
@@ -732,6 +800,7 @@
                     backdrop.setAttribute('hidden', 'hidden');
                     backdrop.setAttribute('aria-hidden', 'true');
                     document.body.style.overflow = '';
+                    actualizarBtnArriba();
                 }
 
                 function esc(s) {
