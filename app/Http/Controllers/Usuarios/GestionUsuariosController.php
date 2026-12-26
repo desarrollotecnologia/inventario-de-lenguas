@@ -38,11 +38,17 @@ class GestionUsuariosController extends Controller
         $rolesValidos = array_keys(config('modulos_por_rol.asignables', []));
 
         $name = trim($request->string('name')->toString());
-        $usernameNorm = Str::lower(trim($request->string('username')->toString()));
-        if ($usernameNorm === '') {
-            $usernameNorm = self::usernameDesdeNombre($name);
+        $usernameRaw = Str::lower(trim($request->string('username')->toString()));
+        $usernameAuto = $request->input('username_mode') === 'auto';
+
+        if ($usernameRaw === '') {
+            $usernameNorm = self::asegurarUsernameUnico(self::usernameDesdeNombre($name));
+        } elseif ($usernameAuto && ! str_contains($usernameRaw, '@')) {
+            $usernameNorm = self::asegurarUsernameUnico($usernameRaw);
+        } else {
+            $usernameNorm = $usernameRaw;
         }
-        $usernameNorm = self::asegurarUsernameUnico($usernameNorm);
+
         $request->merge([
             'name' => $name,
             'username' => $usernameNorm,
@@ -51,13 +57,7 @@ class GestionUsuariosController extends Controller
         $validated = $request->validate(
             [
                 'name' => ['required', 'string', 'max:255'],
-                'username' => [
-                    'required',
-                    'string',
-                    'max:191',
-                    'regex:/^[a-z0-9._-]+$/',
-                    Rule::unique('users', 'username'),
-                ],
+                'username' => self::reglasValidacionUsername(),
                 'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
                 'password' => ['required', 'string', 'min:8', 'confirmed'],
                 'role' => ['required', 'string', Rule::in($rolesValidos)],
@@ -65,7 +65,6 @@ class GestionUsuariosController extends Controller
             [
                 'name.required' => 'Indique el nombre completo.',
                 'username.required' => 'Indique el nombre de usuario.',
-                'username.regex' => 'El usuario solo puede tener letras minúsculas, números, punto, guion y guion bajo.',
                 'username.unique' => 'Ese nombre de usuario ya está en uso.',
                 'email.required' => 'Indique el correo electrónico.',
                 'email.email' => 'El correo electrónico no es válido.',
@@ -126,13 +125,17 @@ class GestionUsuariosController extends Controller
         }
 
         $name = trim($request->string('name')->toString());
-        $usernameNorm = Str::lower(trim($request->string('username')->toString()));
-        if ($usernameNorm === '') {
-            $usernameNorm = self::usernameDesdeNombre($name);
+        $usernameRaw = Str::lower(trim($request->string('username')->toString()));
+        $usernameAuto = $request->input('username_mode') === 'auto';
+
+        if ($usernameRaw === '') {
+            $usernameNorm = self::asegurarUsernameUnicoExcepto(self::usernameDesdeNombre($name), $user->id);
+        } elseif ($usernameAuto && ! str_contains($usernameRaw, '@') && $usernameRaw !== Str::lower((string) $user->username)) {
+            $usernameNorm = self::asegurarUsernameUnicoExcepto($usernameRaw, $user->id);
+        } else {
+            $usernameNorm = $usernameRaw;
         }
-        if ($usernameNorm !== Str::lower((string) $user->username)) {
-            $usernameNorm = self::asegurarUsernameUnicoExcepto($usernameNorm, $user->id);
-        }
+
         $request->merge([
             'name' => $name,
             'username' => $usernameNorm,
@@ -141,13 +144,7 @@ class GestionUsuariosController extends Controller
         $validated = $request->validate(
             [
                 'name' => ['required', 'string', 'max:255'],
-                'username' => [
-                    'required',
-                    'string',
-                    'max:191',
-                    'regex:/^[a-z0-9._-]+$/',
-                    Rule::unique('users', 'username')->ignore($user->id),
-                ],
+                'username' => self::reglasValidacionUsername($user->id),
                 'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
                 'role' => ['required', 'string', Rule::in($rolesValidos)],
                 'modulos_extra' => ['nullable', 'array'],
@@ -156,7 +153,6 @@ class GestionUsuariosController extends Controller
             [
                 'name.required' => 'Indique el nombre completo.',
                 'username.required' => 'Indique el nombre de usuario.',
-                'username.regex' => 'El usuario solo puede tener letras minúsculas, números, punto, guion y guion bajo.',
                 'username.unique' => 'Ese nombre de usuario ya está en uso.',
                 'email.required' => 'Indique el correo electrónico.',
                 'email.email' => 'El correo electrónico no es válido.',
@@ -275,6 +271,41 @@ class GestionUsuariosController extends Controller
                 'status',
                 'Contraseña restablecida. Temporal: el mismo nombre de usuario ('.$username.'). Al ingresar deberá definir una nueva.'
             );
+    }
+
+    /**
+     * Reglas para el campo username: acepta usuario clásico (a-z, 0-9, ., _, -)
+     * o un correo electrónico válido (en minúsculas).
+     *
+     * @return list<mixed>
+     */
+    public static function reglasValidacionUsername(?int $ignoreUserId = null): array
+    {
+        $unique = Rule::unique('users', 'username');
+        if ($ignoreUserId !== null) {
+            $unique = $unique->ignore($ignoreUserId);
+        }
+
+        return [
+            'required',
+            'string',
+            'max:191',
+            static function (string $attribute, mixed $value, \Closure $fail): void {
+                $val = (string) $value;
+                if (str_contains($val, '@')) {
+                    if (preg_match('/\s/', $val) || filter_var($val, FILTER_VALIDATE_EMAIL) === false) {
+                        $fail('Si usa un correo como usuario, debe ser un correo electrónico válido.');
+                    }
+
+                    return;
+                }
+
+                if (! preg_match('/^[a-z0-9._-]+$/', $val)) {
+                    $fail('El usuario solo puede tener letras minúsculas, números, punto, guion y guion bajo, o ser un correo electrónico válido.');
+                }
+            },
+            $unique,
+        ];
     }
 
     /** Convierte "Juan Carreño" → "juan.carreno" (login). */

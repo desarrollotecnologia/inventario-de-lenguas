@@ -59,6 +59,12 @@
                             <p class="err">{{ $message }}</p>
                         @enderror
                     </div>
+                    @php
+                        $editUsernameMode = old('username_mode', 'manual');
+                        if (! in_array($editUsernameMode, ['auto', 'email', 'manual'], true)) {
+                            $editUsernameMode = 'manual';
+                        }
+                    @endphp
                     <div class="field field--full">
                         <label for="gu-username">Nombre de usuario (login)</label>
                         <input
@@ -71,7 +77,18 @@
                             autocomplete="username"
                             spellcheck="false"
                             autocapitalize="none"
+                            placeholder="Usuario (ej. juan.carreno) o correo electrónico…"
                         />
+                        <input type="hidden" id="gu-username-mode" name="username_mode" value="{{ $editUsernameMode }}" />
+                        <div class="username-tools" role="group" aria-label="Opciones rápidas de nombre de usuario">
+                            <button type="button" class="username-chip {{ $editUsernameMode === 'auto' ? 'is-on' : '' }}" id="gu-mode-auto" aria-pressed="{{ $editUsernameMode === 'auto' ? 'true' : 'false' }}">
+                                Generar del nombre
+                            </button>
+                            <button type="button" class="username-chip {{ $editUsernameMode === 'email' ? 'is-on' : '' }}" id="gu-mode-email" aria-pressed="{{ $editUsernameMode === 'email' ? 'true' : 'false' }}">
+                                Usar el correo
+                            </button>
+                        </div>
+                        <p class="field-hint">Acepta usuario normal (ej. <code>juan.carreno</code>) o un correo electrónico válido.</p>
                         @error('username')
                             <p class="err">{{ $message }}</p>
                         @enderror
@@ -237,6 +254,88 @@
                     roleSelect.addEventListener('change', syncUi);
                 }
                 syncUi();
+
+                var nameEl = document.getElementById('gu-name');
+                var userEl = document.getElementById('gu-username');
+                var emailEl = document.getElementById('gu-email');
+                var modeEl = document.getElementById('gu-username-mode');
+                var btnAuto = document.getElementById('gu-mode-auto');
+                var btnEmail = document.getElementById('gu-mode-email');
+                if (nameEl && userEl) {
+                    var mode = modeEl ? String(modeEl.value || 'manual') : 'manual';
+
+                    function slugUsername(raw) {
+                        var map = {
+                            á: 'a', à: 'a', ä: 'a', â: 'a', ã: 'a',
+                            é: 'e', è: 'e', ë: 'e', ê: 'e',
+                            í: 'i', ì: 'i', ï: 'i', î: 'i',
+                            ó: 'o', ò: 'o', ö: 'o', ô: 'o', õ: 'o',
+                            ú: 'u', ù: 'u', ü: 'u', û: 'u',
+                            ñ: 'n', ç: 'c',
+                        };
+                        var s = String(raw || '').toLowerCase();
+                        s = s.replace(/[áàäâãéèëêíìïîóòöôõúùüûñç]/g, function (c) {
+                            return map[c] || c;
+                        });
+                        s = s.replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '').replace(/\.{2,}/g, '.');
+                        return s.slice(0, 180);
+                    }
+
+                    function emailUsername(raw) {
+                        return String(raw || '').trim().toLowerCase().slice(0, 191);
+                    }
+
+                    function setMode(next) {
+                        mode = next;
+                        if (modeEl) modeEl.value = mode;
+                        if (btnAuto) {
+                            btnAuto.classList.toggle('is-on', mode === 'auto');
+                            btnAuto.setAttribute('aria-pressed', mode === 'auto' ? 'true' : 'false');
+                        }
+                        if (btnEmail) {
+                            btnEmail.classList.toggle('is-on', mode === 'email');
+                            btnEmail.setAttribute('aria-pressed', mode === 'email' ? 'true' : 'false');
+                        }
+                    }
+
+                    nameEl.addEventListener('input', function () {
+                        if (mode !== 'auto') return;
+                        userEl.value = slugUsername(nameEl.value);
+                    });
+
+                    if (emailEl) {
+                        emailEl.addEventListener('input', function () {
+                            if (mode !== 'email') return;
+                            userEl.value = emailUsername(emailEl.value);
+                        });
+                    }
+
+                    userEl.addEventListener('input', function () {
+                        setMode('manual');
+                    });
+
+                    if (btnAuto) {
+                        btnAuto.addEventListener('click', function () {
+                            setMode('auto');
+                            userEl.value = slugUsername(nameEl.value);
+                        });
+                    }
+
+                    if (btnEmail) {
+                        btnEmail.addEventListener('click', function () {
+                            setMode('email');
+                            if (emailEl) {
+                                var mail = emailUsername(emailEl.value);
+                                userEl.value = mail;
+                                if (!mail) {
+                                    emailEl.focus();
+                                }
+                            }
+                        });
+                    }
+
+                    setMode(mode);
+                }
             })();
         </script>
 

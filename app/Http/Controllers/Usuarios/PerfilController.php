@@ -8,7 +8,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -27,12 +26,14 @@ class PerfilController extends Controller
         abort_unless($user !== null, 403);
 
         $name = trim($request->string('name')->toString());
-        $usernameNorm = Str::lower(trim($request->string('username')->toString()));
-        if ($usernameNorm === '') {
-            $usernameNorm = GestionUsuariosController::usernameDesdeNombre($name);
-        }
-        if ($usernameNorm !== Str::lower((string) $user->username)) {
-            $usernameNorm = GestionUsuariosController::asegurarUsernameUnicoExcepto($usernameNorm, $user->id);
+        $usernameRaw = Str::lower(trim($request->string('username')->toString()));
+        if ($usernameRaw === '') {
+            $usernameNorm = GestionUsuariosController::asegurarUsernameUnicoExcepto(
+                GestionUsuariosController::usernameDesdeNombre($name),
+                $user->id
+            );
+        } else {
+            $usernameNorm = $usernameRaw;
         }
         $request->merge([
             'name' => $name,
@@ -44,13 +45,7 @@ class PerfilController extends Controller
         $validated = $request->validate(
             [
                 'name' => ['required', 'string', 'max:255'],
-                'username' => [
-                    'required',
-                    'string',
-                    'max:191',
-                    'regex:/^[a-z0-9._-]+$/',
-                    Rule::unique('users', 'username')->ignore($user->id),
-                ],
+                'username' => GestionUsuariosController::reglasValidacionUsername($user->id),
                 'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
                 'password' => [
                     'nullable',
@@ -72,7 +67,6 @@ class PerfilController extends Controller
             [
                 'name.required' => 'Indique su nombre completo.',
                 'username.required' => 'Indique el nombre de usuario.',
-                'username.regex' => 'El usuario solo puede tener letras minúsculas, números, punto, guion y guion bajo.',
                 'username.unique' => 'Ese nombre de usuario ya está en uso.',
                 'email.required' => 'Indique el correo electrónico.',
                 'email.email' => 'El correo electrónico no es válido.',

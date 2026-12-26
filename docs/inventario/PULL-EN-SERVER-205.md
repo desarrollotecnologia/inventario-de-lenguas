@@ -82,6 +82,7 @@ php artisan inventario:sync-lenguas  # rellena plan de faena y programación del
 | Entrega de conformidad — códigos en orden | El PDF del acta lista **Código** en orden natural (despacho cerrado e importación Excel previa). Solo controlador; no requiere migrate. Verificar abriendo el PDF de un despacho. Doc: `docs/entrega-conformidad.md`. |
 | Entrega de conformidad — buscar despachos | Barra **Buscar despachos**: al escribir lista N°, placa, conductor, operador, usuario, fecha o código. `view:clear`. No requiere migrate. Doc: `docs/entrega-conformidad.md`. |
 | Observatorio — presencia y visitas reales | Conectados ahora (sesión, módulo, IP), ficha del día, filtros usuario/rol y ranking sin refrescos automáticos. `view:clear` + `route:clear`. No requiere migrate. Requiere `SESSION_DRIVER=database`. Doc: `docs/observatorio.md`. |
+| Gestión de usuarios — correo como usuario y listado adaptable | `#gu-username` conserva generación automática y permite usar el correo como login (botón **Usar el correo** o manual; compatible con Mi perfil). Listado `/gestion-de-usuarios` se autoajusta hasta `78rem` con columnas compactas en una línea. `view:clear`. No requiere migrate. Doc: `docs/roles-y-modulos.md`. |
 | Verificar | Inventario: columnas Plan faena y Programación con datos; ejemplo `2612-03076` → `MxM` si su fecha programada cae en martes. Observatorio: el superadmin actual sale en **Conectados ahora**. |
 
 Doc: `docs/sincronizacion-inventario.md` · `docs/destinos-y-etiquetas.md` · `docs/entrega-conformidad.md`
@@ -192,6 +193,8 @@ Detalle técnico: `docs/inventario/nginx-query-string.md`
 ### Gestión de usuarios / menú
 
 - **Extras por usuario**: en Editar usuario → «Módulos del rol» (solo lectura) + «Módulos adicionales» (marcar/desmarcar). Acceso = rol ∪ extras. No incluye Gestión de usuarios ni Observatorio.
+- **Nombre de usuario (login)**: sigue generándose automático desde el nombre y ahora también permite usar un **correo electrónico** (botón **Usar el correo** o escritura directa en crear/editar; compatible con Mi perfil).
+- **Listado de usuarios**: la tabla de `/gestion-de-usuarios` se autoajusta al ancho de pantalla (hasta `78rem`) con wrap en registros largos y acciones en una sola línea. Tras pull: `php artisan view:clear` (no requiere migrate).
 - Migración: `2026_12_04_190000_create_user_modulo_table`.
 - Menú de cuenta → enlace **Work** (verde) **Colbeef** (rojo) → `http://192.168.20.205:8000/site.html`.
 - Doc: `docs/roles-y-modulos.md`

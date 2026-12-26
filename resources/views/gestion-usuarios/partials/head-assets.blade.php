@@ -206,6 +206,42 @@
                 outline: 2px solid var(--brand-green);
                 outline-offset: 1px;
             }
+            .username-tools {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.35rem;
+                align-items: center;
+                margin-top: 0.1rem;
+            }
+            .username-chip {
+                display: inline-flex;
+                align-items: center;
+                padding: 0.22rem 0.55rem;
+                border-radius: 9999px;
+                font-size: 0.68rem;
+                font-weight: 700;
+                letter-spacing: 0.02em;
+                cursor: pointer;
+                font-family: inherit;
+                border: 1px solid color-mix(in srgb, var(--brand-green) 38%, transparent);
+                background: rgba(0, 0, 0, 0.26);
+                color: color-mix(in srgb, var(--text) 85%, transparent);
+            }
+            .username-chip:hover {
+                border-color: color-mix(in srgb, var(--brand-green) 65%, transparent);
+                color: var(--text);
+            }
+            .username-chip.is-on {
+                background: color-mix(in srgb, var(--brand-green) 22%, rgba(0, 0, 0, 0.35));
+                border-color: color-mix(in srgb, var(--brand-green) 70%, transparent);
+                color: var(--text);
+            }
+            .field-hint {
+                margin: 0;
+                font-size: 0.72rem;
+                line-height: 1.35;
+                color: color-mix(in srgb, var(--text) 68%, transparent);
+            }
             .err {
                 margin: 0;
                 font-size: 0.75rem;
@@ -445,6 +481,30 @@
             }
             .list-toolbar .section-title {
                 margin-bottom: 0;
+            }
+            .page-bar--list,
+            .sheet--list {
+                width: min(100%, 78rem);
+                max-width: 78rem;
+            }
+            .page-bar--list .sub {
+                max-width: 48rem;
+            }
+            table.data td {
+                vertical-align: middle;
+            }
+            .col-wrap {
+                overflow-wrap: anywhere;
+                word-break: break-word;
+            }
+            .col-nowrap {
+                white-space: nowrap;
+            }
+            .sheet--list .row-actions {
+                flex-wrap: nowrap;
+            }
+            .sheet--list .pill {
+                line-height: 1.3;
             }
             a.btn-submit {
                 text-decoration: none;

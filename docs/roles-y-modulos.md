@@ -87,3 +87,24 @@ php artisan modulos:sync-matriz
 php artisan config:clear
 php artisan view:clear
 ```
+
+---
+
+## Gestión de usuarios — nombre de usuario y listado
+
+Pantallas: `/gestion-de-usuarios`, `/gestion-de-usuarios/crear`, `/gestion-de-usuarios/{user}/editar`.
+
+### Nombre de usuario (login)
+
+El campo `#gu-username` (`users.username`, `varchar(191)` único) permite dos formatos:
+
+1. **Automático / clásico**: se genera solo desde el nombre completo (`juan.carreno`, caracteres `a-z`, `0-9`, `.`, `_`, `-`). Si ya existe y sigue en modo automático (`username_mode=auto`), el servidor desempata con `.2`, `.3`, etc.
+2. **Correo electrónico como usuario**: puede escribirse directo en `#gu-username` o elegirse con el botón **Usar el correo** (copia el campo Correo electrónico en minúsculas y se mantiene sincronizado). Si ya existe, se rechaza con mensaje de duplicado sin alterarlo.
+
+La regla central vive en `GestionUsuariosController::reglasValidacionUsername()` y la reutiliza `PerfilController` para que los usuarios cuyo login sea su correo puedan editar su perfil sin error. Login y restablecimiento de contraseña ya operan sobre `username` normalizado en minúsculas.
+
+### Listado adaptable
+
+- En `/gestion-de-usuarios`, `.page-bar--list` y `.sheet--list` se ajustan al ancho de pantalla hasta `78rem` (~1248 px), manteniendo los formularios de crear y editar en `56rem`.
+- **Nombre**, **Usuario** y **Correo** envuelven texto largo (`overflow-wrap: anywhere`) sin romper la tarjeta; **Estado**, **Alta** y **Acciones** se mantienen en una sola línea.
+- Tras `git pull` en el server: `php artisan view:clear` (no requiere migración).

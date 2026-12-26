@@ -10,18 +10,18 @@
     </head>
     <body>
         @include('partials.logo-institucional')
-        <header class="page-bar">
+        <header class="page-bar page-bar--list">
             <div>
                 <h1>Gestión de usuarios</h1>
                 <p class="sub">
-                    Listado de cuentas del sistema. El acceso es por <strong>nombre de usuario</strong> (no por correo).
+                    Listado de cuentas del sistema. El acceso es por <strong>nombre de usuario</strong> (alias o correo configurado).
                     Use <strong>Crear usuario</strong> para el formulario de alta. Solo el super administrador puede inactivar o eliminar cuentas.
                 </p>
             </div>
             <a class="link-menu" href="{{ route('menu') }}">← Menú</a>
         </header>
 
-        <section class="sheet" aria-labelledby="lista-usuarios">
+        <section class="sheet sheet--list" aria-labelledby="lista-usuarios">
             @if (session('status'))
                 <p class="alert alert--ok" role="status">{{ session('status') }}</p>
             @endif
@@ -52,21 +52,21 @@
                     <tbody>
                         @forelse ($usuarios as $u)
                             <tr>
-                                <td>{{ $u->name }}</td>
-                                <td>{{ $u->username }}</td>
-                                <td>{{ $u->email }}</td>
+                                <td class="col-wrap">{{ $u->name }}</td>
+                                <td class="col-wrap">{{ $u->username }}</td>
+                                <td class="col-wrap">{{ $u->email }}</td>
                                 <td>
                                     <span class="pill">{{ $rolesAsignables[$u->role] ?? ($u->role === 'user' ? 'Usuario (legado)' : $u->role) }}</span>
                                 </td>
-                                <td>
+                                <td class="col-nowrap">
                                     @if ($u->is_active)
                                         <span class="pill" style="background: color-mix(in srgb, var(--brand-green) 22%, transparent)">Activo</span>
                                     @else
                                         <span class="pill" style="opacity: 0.85">Inactivo</span>
                                     @endif
                                 </td>
-                                <td>{{ $u->created_at?->timezone(config('app.timezone'))->format('Y-m-d H:i') ?? '—' }}</td>
-                                <td>
+                                <td class="col-nowrap">{{ $u->created_at?->timezone(config('app.timezone'))->format('Y-m-d H:i') ?? '—' }}</td>
+                                <td class="col-nowrap">
                                     <div class="row-actions">
                                         <a
                                             class="btn-icon"

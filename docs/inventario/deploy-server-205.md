@@ -56,6 +56,7 @@ Entrar siempre por: `http://192.168.20.205:8007/`
 | Restablecer contraseña por correo (usuario → SMTP) | `docs/auth-reset-password.md` · **requiere** MAIL_* + `APP_URL` en `.env` + `config:clear` |
 | Gráficas lollipop dashboard/observatorio | `view:clear` |
 | Observatorio: conectados, ficha del día, filtros y visitas reales | `docs/observatorio.md` · `view:clear` + `route:clear` · `SESSION_DRIVER=database` |
+| Gestión de usuarios: correo como usuario y listado autoajustable | `docs/roles-y-modulos.md` · `view:clear` (sin migrate) |
 | Decomisos: sugerencias, Decomisado default, fecha beneficio | `docs/decomisos-manual.md` |
 | Nginx `try_files` (sugerencias/filtros en :8007) | `docs/inventario/nginx-query-string.md` |
 | Checklist post-pull producción | `docs/inventario/PULL-EN-SERVER-205.md` |
